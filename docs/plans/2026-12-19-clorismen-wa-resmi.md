@@ -84,12 +84,16 @@ Perlu dicek dulu: lokasi repo panel dan cara deploy-nya di Coolify.
 
 ## Template
 
-| Kejadian | Kategori | Isi |
-|---|---|---|
-| Lunas | Utility | Halo {{nama}}, terima kasih sudah membeli {{produk}} di Clorismen. Pesanan {{nomor}} sedang kami siapkan. Ada yang mau ditanyakan? Balas pesan ini ya. |
-| Dikirim | Utility | Halo {{nama}}, pesanan {{nomor}} sudah dikirim lewat {{kurir}} dengan nomor resi {{resi}}. Pantau perjalanannya lewat tombol di bawah. |
-| Belum selesai | Utility | Halo {{nama}}, pesanan {{produk}} Anda belum selesai. Kalau masih mau, lanjutkan lewat tombol di bawah. Kalau tidak jadi, abaikan saja pesan ini. |
-| Sekitar 30 hari | Marketing | Halo {{nama}}, {{produk}} Anda sudah sekitar sebulan. Kalau mulai menipis dan mau pesan lagi, balas pesan ini, kami bantu. |
+Nama variabel {{v1}}..{{vN}} mengikuti urutan parameter panel (MetaWhatsAppService::TEMPLAT_CHATGERCEP, jalur "chatgercep").
+
+| Nama template | Kejadian | Kategori | Isi |
+|---|---|---|---|
+| terima_kasih_pesanan_clorismen | Lunas | Utility | Halo {{v1}}, terima kasih sudah belanja di Clorismen! Pembayaran pesanan {{v2}} untuk {{v3}} sudah kami terima dan sedang kami siapkan. Detail login Member Area kami kirim ke email {{v4}}, dan status pesanan bisa dicek di {{v5}} kapan saja. Ada pertanyaan? Balas pesan ini ya. |
+| resi_pesanan_clorismen | Dikirim | Utility | Halo {{v1}}, pesanan {{v2}} sudah kami kirim lewat {{v3}} dengan nomor resi {{v4}}. Pantau perjalanan paketnya di {{v5}} ya. Kalau ada kendala pengiriman, balas pesan ini. |
+| pesanan_belum_selesai_clorismen | Belum bayar | Utility | Halo {{v1}}, pesanan Clorismen {{v2}} senilai {{v3}} belum selesai. Kalau masih mau, balas pesan ini dan kami bantu lanjutkan. Kalau tidak jadi, abaikan saja pesan ini. |
+| ajakan_beli_lagi_clorismen | H+30 / H+45 | Marketing | Halo {{v1}}, sudah sekitar sebulan sejak pesanan Clorismen {{v2}}. Kalau produknya mulai menipis dan mau pesan lagi, balas pesan ini ya, kami bantu. (footer: Balas STOP untuk berhenti) |
+
+Password Member Area tidak pernah lewat WhatsApp: hanya lewat email.
 
 Kata seperti "gagal bayar", "tagihan", dan "tunggakan" dihindari di nama maupun isi, karena filter SendWia membacanya sebagai penagihan utang.
 
