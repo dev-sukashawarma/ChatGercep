@@ -229,9 +229,11 @@ export interface TemplatKirim {
   nama: string;
   bahasa: string;
   variabel: Record<string, string>;
+  /** Isi {{1}} tombol URL dinamis (nomor resmi SendWia). */
+  tombol?: string | null;
 }
 
-/** `kode` membedakan penyedia: "meta" (wa-resmi.ts) dan "sendwia" (nomor WhatsApp resmi CRM, crm-wa.ts). */
+/** `kode` membedakan pendaftar: "meta" (jalur resmi per nomor, wa-resmi.ts: Meta & SendWia) dan "sendwia" (nomor WhatsApp resmi CRM, crm-wa.ts). */
 export function pasangJalurLuar(j: JalurLuar, kode = "meta"): void {
   if (!(st.luar instanceof Map)) st.luar = new Map();
   st.luar.set(kode, j);

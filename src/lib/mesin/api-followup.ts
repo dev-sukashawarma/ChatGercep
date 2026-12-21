@@ -3,7 +3,7 @@ import type { NextResponse } from "next/server";
 import { BATAS_SETELAN_USAHA, type BarisUsaha, type SetelanUsaha, type StatusUsaha } from "../followup-def";
 import { PenggunaError } from "../pengguna";
 import { WaError } from "../wa";
-import type { BarisTemplat, StatusResmi } from "../wa-resmi";
+import type { BarisTemplat, StatusResmi, StatusSendwia } from "../wa-resmi";
 import { type Konteks, galat } from "./api";
 
 /**
@@ -28,6 +28,7 @@ export function jalurApi(numberId: number, s: StatusResmi) {
   return {
     nomor_id: String(numberId),
     jalur: s.jalur,
+    penyedia: s.penyedia,
     kebijakan: s.kebijakan,
     phone_number_id: s.phone_number_id,
     waba_id: s.waba_id,
@@ -51,7 +52,26 @@ export const templatApi = (t: BarisTemplat) => ({
   isi: t.isi,
   status: t.status,
   alasan: t.alasan,
+  tombol: t.ekstra?.tombol ?? null,
+  footer: t.ekstra?.footer ?? null,
   diperbarui: t.diperbarui,
+});
+
+/** Status jatah & pengalihan nomor SendWia (GET/PATCH /nomor/{id}/jalur/sendwia). */
+export const sendwiaApi = (numberId: number, s: StatusSendwia) => ({
+  nomor_id: String(numberId),
+  akun_id: s.akun_id,
+  terhubung: s.terhubung,
+  saldo: s.saldo,
+  bulan: `${String(s.bulan).slice(0, 4)}-${String(s.bulan).slice(4)}`,
+  jatah_gratis: s.jatah,
+  templat_terkirim: s.templat,
+  tautan_terkirim: s.tautan,
+  biaya: s.biaya,
+  mode: s.mode,
+  nomor_cadangan_id: s.nomor_cadangan_id === null ? null : String(s.nomor_cadangan_id),
+  nomor_cadangan: s.nomor_cadangan,
+  pesan_pindah: s.pesan_pindah,
 });
 
 // ---------- Follow-up ----------

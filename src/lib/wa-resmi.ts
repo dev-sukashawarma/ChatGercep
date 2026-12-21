@@ -6,6 +6,7 @@ import { kirimNotif } from "./notifikasi";
 import { type Nomor, catatPercobaan, nomorById, semuaNomor, setJalur } from "./numbers";
 import { pancarkan } from "./peristiwa";
 import { dekripsiKredensial, enkripsiKredensial, samarkan } from "./rahasia";
+import { tandaSahSendwia } from "./sendwia";
 import { type Foto, MAKS_FOTO_BYTE, MIME_FOTO, type SesiNomor } from "./types";
 import {
   type Audio,
@@ -17,10 +18,51 @@ import {
   ackDariLuar,
   bahayaDariLuar,
   digitWa,
+  infoSesi,
   kabariDariLuar,
   logout,
   pasangJalurLuar,
 } from "./wa";
+import {
+  type HasilTemplatSw,
+  type KredSw,
+  ajukanTemplatSw,
+  ajukanUlangSw,
+  cekTemplatSw,
+  daftarWebhookSw,
+  hapusTemplatSw,
+  hapusWebhookSw,
+  kirimSw,
+  pakaiBulanIni,
+  pilihAkun,
+  saldoSw,
+  statusAkunSw,
+  unggahSw,
+} from "./wa-resmi-sendwia";
+import {
+  BATAS_GRATIS_BAWAAN,
+  type EkstraTemplat,
+  JATAH_GRATIS,
+  JEDA_AI_DIALIHKAN_DTK,
+  JEDA_TAUTAN_DTK,
+  type KategoriSendwia,
+  type ModeJatah,
+  POLA_KEY_SENDWIA,
+  type Penyedia,
+  type SetelanSendwia,
+  ackSendwia,
+  isiPesanPindah,
+  komponenSendwia,
+  modeJatah,
+  nilaiTemplat,
+  rapikanNilaiSw,
+  rapikanTombol,
+  tautanPindah,
+  teksAwalPindah,
+  teksTemplat,
+  tombolDinamis,
+  variabelKurang,
+} from "./wa-resmi-sendwia-def";
 import {
   GRAPH_VERSI_BAWAAN,
   type IsiWebhook,
@@ -55,6 +97,8 @@ import {
  */
 
 interface Kred {
+  /** meta = Cloud API langsung; sendwia = lewat SendWia (pnid = id akun SendWia, token = API key, rahasia = rahasia webhook). */
+  penyedia: Penyedia;
   numberId: number;
   sesi: string;
   userId: number | null;
@@ -73,6 +117,11 @@ interface Kred {
   alasan: string | null;
   bahaya: { pada: number; alasan: string } | null;
   sejak: number;
+  webhookId: string | null;
+  /** Nomor QR tujuan pindah saat jatah balasan gratis hampir habis (SendWia). */
+  cadanganId: number | null;
+  batasGratis: number;
+  pesanPindah: string | null;
 }
 
 export interface BarisTemplat {
@@ -84,6 +133,8 @@ export interface BarisTemplat {
   status: string;
   alasan: string | null;
   diperbarui: number;
+  /** Tombol URL & footer (template nomor SendWia). */
+  ekstra: EkstraTemplat | null;
 }
 
 interface Keadaan {
@@ -98,6 +149,8 @@ interface Keadaan {
   rantai: Map<string, Promise<void>>;
   kuota: Map<string, { n: number; pada: number }>;
   timer: ReturnType<typeof setInterval> | null;
+  /** Cek berkala nomor SendWia: template yang menunggu Meta & nomor yang terputus. */
+  timerSw?: ReturnType<typeof setInterval> | null;
 }
 const g = globalThis as unknown as { __waResmi?: Keadaan };
 const st: Keadaan = (g.__waResmi ??= {
@@ -115,11 +168,13 @@ const st: Keadaan = (g.__waResmi ??= {
 const KUNCI_KEBIJAKAN = "jalur_wa";
 const MAKS_TERLIHAT = 5_000;
 const CEK_STATUS_MS = 6 * 3600_000;
+const CEK_SENDWIA_MS = 10 * 60_000;
 
 const graphDasar = (): string => (process.env.META_GRAPH_URL || `https://graph.facebook.com/${process.env.META_GRAPH_VERSI || GRAPH_VERSI_BAWAAN}`).replace(/\/+$/, "");
 // Mesin self-host: alamat publik mesin itu sendiri (ALAMAT_PUBLIK), supaya webhook Meta developer langsung ke mesinnya.
 const asalApp = (): string => (process.env.APP_URL || (modeMesin() ? process.env.ALAMAT_PUBLIK : "") || "https://chatgercep.com").trim().replace(/\/+$/, "");
 export const urlWebhook = (kunci: string): string => `${asalApp()}/api/wa/meta/${kunci}`;
+export const urlWebhookSw = (kunci: string): string => `${asalApp()}/api/wa/sendwia/${kunci}`;
 
 // ---------- Kebijakan admin ----------
 
@@ -176,6 +231,11 @@ async function graph<T>(token: string, metode: "GET" | "POST" | "DELETE", jalur:
 // ---------- Muat & daftar ----------
 
 interface BarisResmi {
+  penyedia: Penyedia;
+  webhook_id: string | null;
+  cadangan_id: number | null;
+  batas_gratis: number;
+  pesan_pindah: string | null;
   number_id: number;
   phone_number_id: string;
   waba_id: string;
@@ -194,6 +254,7 @@ interface BarisResmi {
 
 function jadiKred(b: BarisResmi, n: Nomor): Kred {
   return {
+    penyedia: b.penyedia === "sendwia" ? "sendwia" : "meta",
     numberId: n.id,
     sesi: n.sesi,
     userId: n.user_id,
@@ -212,6 +273,10 @@ function jadiKred(b: BarisResmi, n: Nomor): Kred {
     alasan: b.alasan,
     bahaya: null,
     sejak: Date.now(),
+    webhookId: b.webhook_id,
+    cadanganId: b.cadangan_id,
+    batasGratis: b.batas_gratis ?? BATAS_GRATIS_BAWAAN,
+    pesanPindah: b.pesan_pindah,
   };
 }
 
@@ -258,7 +323,8 @@ export function muatResmi(): Promise<void> {
     const [baris, nomor] = await Promise.all([
       sql<BarisResmi[]>`
         SELECT r.number_id, r.phone_number_id, r.waba_id, r.token_enkrip, r.rahasia_enkrip, r.kunci_webhook, r.verify_token,
-               r.nomor_tampil, r.nama_tampil, r.kualitas, r.tier, r.status, r.alasan, r.diperbarui
+               r.nomor_tampil, r.nama_tampil, r.kualitas, r.tier, r.status, r.alasan, r.diperbarui,
+               r.penyedia, r.webhook_id, r.cadangan_id, r.batas_gratis, r.pesan_pindah
           FROM nomor_resmi r JOIN numbers n ON n.id = r.number_id
          WHERE r.aktif AND n.jalur = 'resmi'`,
       semuaNomor(),
@@ -277,6 +343,10 @@ export function muatResmi(): Promise<void> {
     if (!st.timer) {
       st.timer = setInterval(() => void segarkanSemua(), CEK_STATUS_MS);
       st.timer.unref?.();
+    }
+    if (!st.timerSw) {
+      st.timerSw = setInterval(() => void cekSendwia().catch(() => {}), CEK_SENDWIA_MS);
+      st.timerSw.unref?.();
     }
     if (baris.length) console.info(`[wa-resmi] ${st.perSesi.size} nomor memakai WhatsApp resmi`);
   })().catch((e) => {
@@ -369,28 +439,34 @@ const jalur: JalurLuar = {
   },
   async kirimTeks(nama, alamat, teks, padaId, kutipId) {
     const k = kredDari(nama);
+    if (k.penyedia === "sendwia") return kirimLewatSw(k, alamat, { type: "text", text: { body: teks }, ...(kutipId ? { context: { message_id: kutipId } } : {}) }, padaId);
     return kirimPesan(k, { to: tujuan(alamat), type: "text", text: { body: teks, preview_url: false }, ...(kutipId ? { context: { message_id: kutipId } } : {}) }, padaId);
   },
   async kirimGambar(nama, alamat, gambar, mime, caption, padaId) {
     const k = kredDari(nama);
+    if (k.penyedia === "sendwia") return mediaSw(k, alamat, "image", gambar, mime, `foto.${mime.split("/")[1] || "jpg"}`, caption, padaId);
     const to = tujuan(alamat);
     const id = await unggahMedia(k, gambar, mime, `foto.${mime.split("/")[1] || "jpg"}`);
     return kirimPesan(k, { to, type: "image", image: { id, ...(caption ? { caption } : {}) } }, padaId);
   },
   async kirimVideo(nama, alamat, video, mime, caption, padaId) {
     const k = kredDari(nama);
+    if (k.penyedia === "sendwia") return mediaSw(k, alamat, "video", video, mime, "video.mp4", caption, padaId);
     const to = tujuan(alamat);
     const id = await unggahMedia(k, video, mime, "video.mp4");
     return kirimPesan(k, { to, type: "video", video: { id, ...(caption ? { caption } : {}) } }, padaId);
   },
   async kirimDokumen(nama, alamat, dokumen, mime, namaBerkas, caption, padaId) {
     const k = kredDari(nama);
+    // SendWia memakai caption dokumen sebagai nama berkas.
+    if (k.penyedia === "sendwia") return mediaSw(k, alamat, "document", dokumen, mime, namaBerkas, caption || namaBerkas, padaId);
     const to = tujuan(alamat);
     const id = await unggahMedia(k, dokumen, mime, namaBerkas);
     return kirimPesan(k, { to, type: "document", document: { id, filename: namaBerkas, ...(caption ? { caption } : {}) } }, padaId);
   },
   async kirimTemplat(nama, alamat, t: TemplatKirim, padaId) {
     const k = kredDari(nama);
+    if (k.penyedia === "sendwia") return templatSw(k, alamat, t, padaId);
     const to = tujuan(alamat);
     const parameters = Object.entries(t.variabel).map(([n, v]) => ({ type: "text", parameter_name: n, text: v }));
     const id = await kirimPesan(
@@ -403,6 +479,7 @@ const jalur: JalurLuar = {
   },
   async tandaiDibaca(nama, ids) {
     const k = kredDari(nama);
+    if (k.penyedia === "sendwia") return; // SendWia tidak punya tanda baca lewat API
     // Cukup pesan terakhir: Meta menandai pesan sebelumnya ikut terbaca.
     const id = ids[ids.length - 1];
     if (id) await graph(k.token, "POST", `${k.pnid}/messages`, { messaging_product: "whatsapp", status: "read", message_id: id });
@@ -469,7 +546,7 @@ async function kredTidakAktif(kunci: string): Promise<{ verify: string } | null>
 export async function terimaWebhook(kunci: string, body: string, tanda: string | null): Promise<number> {
   await muatResmi();
   const k = st.perKunci.get(kunci);
-  if (!k) return 404;
+  if (!k || k.penyedia !== "meta") return 404;
   if (!tandaSahMeta(body, tanda, k.rahasia)) return 401;
   let isi: unknown;
   try {
@@ -677,7 +754,17 @@ export async function pasangResmi(numberId: number, m: MasukanKredensial): Promi
 export async function lepasResmi(numberId: number): Promise<void> {
   const n = await nomorById(numberId);
   const sql = await db();
-  await sql`UPDATE nomor_resmi SET aktif = false, diperbarui = ${sekarang()} WHERE number_id = ${numberId}`;
+  // SendWia: webhook-nya dicabut supaya SendWia berhenti mengirim event ke sini (nomornya di SendWia tidak disentuh).
+  const [b] = await sql<{ penyedia: string; token_enkrip: string; webhook_id: string | null }[]>`
+    SELECT penyedia, token_enkrip, webhook_id FROM nomor_resmi WHERE number_id = ${numberId} AND aktif`;
+  if (b?.penyedia === "sendwia" && b.webhook_id) {
+    try {
+      await hapusWebhookSw(dekripsiKredensial(b.token_enkrip), b.webhook_id);
+    } catch {
+      // kredensial tidak bisa dibuka: tetap dilepas
+    }
+  }
+  await sql`UPDATE nomor_resmi SET aktif = false, webhook_id = CASE WHEN penyedia = 'sendwia' THEN NULL ELSE webhook_id END, diperbarui = ${sekarang()} WHERE number_id = ${numberId}`;
   if (n) {
     buangDariMemori(n.sesi);
     if (n.jalur === "resmi") await setJalur(numberId, "baileys");
@@ -689,6 +776,20 @@ export async function segarkanStatus(numberId: number): Promise<void> {
   const k = [...st.perSesi.values()].find((x) => x.numberId === numberId);
   if (!k) return;
   const sql = await db();
+  if (k.penyedia === "sendwia") {
+    const a = await statusAkunSw(kredSw(k));
+    if (!a) k.alasan = "SendWia tidak menjawab";
+    else {
+      k.status = a.status;
+      k.namaTampil = a.nama ?? k.namaTampil;
+      k.alasan = null;
+      const sakit = alasanTidakSehat(k);
+      if (sakit) tandaiBahaya(k, sakit);
+      else k.bahaya = null;
+    }
+    await sql`UPDATE nomor_resmi SET status = ${k.status}, nama_tampil = ${k.namaTampil}, alasan = ${k.alasan}, diperbarui = ${sekarang()} WHERE number_id = ${numberId}`;
+    return;
+  }
   try {
     const info = await graph<InfoNomorMeta>(k.token, "GET", `${k.pnid}?fields=${FIELD_NOMOR}`);
     k.kualitas = info.quality_rating ?? k.kualitas;
@@ -753,6 +854,7 @@ export const nomorResmi = (sesi: string): boolean => st.perSesi.has(sesi);
 
 export interface StatusResmi {
   jalur: "baileys" | "resmi";
+  penyedia: Penyedia | null;
   kebijakan: KebijakanJalur;
   phone_number_id: string | null;
   waba_id: string | null;
@@ -773,10 +875,12 @@ export async function statusResmi(numberId: number): Promise<StatusResmi> {
   const k = n ? st.perSesi.get(n.sesi) : undefined;
   if (!n || !k) {
     const sql = await db();
-    const [b] = await sql<{ phone_number_id: string; waba_id: string; kunci_webhook: string; verify_token: string; nomor_tampil: string | null; nama_tampil: string | null }[]>`
-      SELECT phone_number_id, waba_id, kunci_webhook, verify_token, nomor_tampil, nama_tampil FROM nomor_resmi WHERE number_id = ${numberId}`;
+    const [b] = await sql<{ penyedia: Penyedia; phone_number_id: string; waba_id: string; kunci_webhook: string; verify_token: string; nomor_tampil: string | null; nama_tampil: string | null }[]>`
+      SELECT penyedia, phone_number_id, waba_id, kunci_webhook, verify_token, nomor_tampil, nama_tampil FROM nomor_resmi WHERE number_id = ${numberId}`;
+    const sw = b?.penyedia === "sendwia";
     return {
       jalur: "baileys",
+      penyedia: b?.penyedia ?? null,
       kebijakan,
       phone_number_id: b?.phone_number_id ?? null,
       waba_id: b?.waba_id ?? null,
@@ -787,14 +891,16 @@ export async function statusResmi(numberId: number): Promise<StatusResmi> {
       tier: null,
       status: null,
       alasan: null,
-      webhook_url: b ? urlWebhook(b.kunci_webhook) : null,
-      verify_token: b?.verify_token ?? null,
+      webhook_url: b ? (sw ? urlWebhookSw(b.kunci_webhook) : urlWebhook(b.kunci_webhook)) : null,
+      verify_token: b && !sw ? b.verify_token : null,
       kuota: null,
     };
   }
   const batas = angkaTier(k.tier);
+  const sw = k.penyedia === "sendwia";
   return {
     jalur: "resmi",
+    penyedia: k.penyedia,
     kebijakan,
     phone_number_id: k.pnid,
     waba_id: k.waba,
@@ -805,8 +911,8 @@ export async function statusResmi(numberId: number): Promise<StatusResmi> {
     tier: k.tier,
     status: k.status,
     alasan: k.bahaya?.alasan ?? k.alasan,
-    webhook_url: urlWebhook(k.kunciWebhook),
-    verify_token: k.verify,
+    webhook_url: sw ? urlWebhookSw(k.kunciWebhook) : urlWebhook(k.kunciWebhook),
+    verify_token: sw ? null : k.verify,
     kuota: { terpakai: await kuotaTerpakai(k.waba), batas: batas === null ? null : Number.isFinite(batas) ? batas : null },
   };
 }
@@ -822,7 +928,7 @@ export async function bolehResmi(adalahAdmin: boolean): Promise<boolean> {
 export async function daftarTemplat(numberId: number): Promise<BarisTemplat[]> {
   const sql = await db();
   const b = await sql<BarisTemplat[]>`
-    SELECT nama, bahasa, kategori, kode_tahap, isi, status, alasan, diperbarui FROM templat_wa
+    SELECT nama, bahasa, kategori, kode_tahap, isi, status, alasan, diperbarui, ekstra FROM templat_wa
      WHERE number_id = ${numberId} ORDER BY kode_tahap NULLS LAST, nama, bahasa LIMIT 200`;
   return [...b];
 }
@@ -835,18 +941,30 @@ const kredNomor = async (numberId: number): Promise<Kred> => {
 };
 
 /** Simpan (dan ajukan ke Meta) template. Isi divalidasi; template yang sudah ada diganti lalu diajukan ulang. */
-export async function simpanTemplat(numberId: number, t: { nama: string; isi: string; kode_tahap?: string | null; bahasa?: string }): Promise<BarisTemplat> {
+export interface MasukanTemplat {
+  nama: string;
+  isi: string;
+  kode_tahap?: string | null;
+  bahasa?: string;
+  /** Khusus nomor SendWia: kategori Meta, contoh isi variabel, tombol URL & footer. */
+  kategori?: KategoriSendwia;
+  contoh?: Record<string, unknown>;
+  ekstra?: EkstraTemplat;
+}
+
+export async function simpanTemplat(numberId: number, t: MasukanTemplat): Promise<BarisTemplat> {
   const nama = t.nama.trim().toLowerCase();
   if (!NAMA_TEMPLAT_POLA.test(nama)) throw new WaError("Nama template hanya huruf kecil, angka, dan garis bawah (maks 100).", "Template name: lowercase letters, digits and underscores only.");
   const isi = t.isi.trim();
-  const salah = periksaIsiTemplat(isi);
+  const k = await kredNomor(numberId);
+  const salah = periksaIsiTemplat(isi, k.penyedia === "sendwia");
   if (salah) throw new WaError(salah);
   const kode = t.kode_tahap && TEMPLAT_BAWAAN.some((x) => x.kode === t.kode_tahap) ? (t.kode_tahap as KodeTahap) : null;
   const bahasa = /^[a-z]{2}(_[A-Z]{2})?$/.test(t.bahasa ?? "id") ? (t.bahasa ?? "id") : "id";
-  const k = await kredNomor(numberId);
   const sql = await db();
   // Kode tahap unik per nomor: template lain dengan kode yang sama dilepas dari tahap itu.
   if (kode) await sql`UPDATE templat_wa SET kode_tahap = NULL WHERE number_id = ${numberId} AND kode_tahap = ${kode} AND NOT (nama = ${nama} AND bahasa = ${bahasa})`;
+  if (k.penyedia === "sendwia") return simpanTemplatSw(k, { ...t, nama, isi, bahasa, kode });
   const vars = variabelTemplat(isi);
   const contoh: Record<string, string> = { nama: "Rina", usaha: k.namaTampil || k.label || "Toko Kami" };
   let status = "PENDING";
@@ -879,7 +997,7 @@ export async function simpanTemplat(numberId: number, t: { nama: string; isi: st
     VALUES (${numberId}, ${nama}, ${bahasa}, 'MARKETING', ${kode}, ${isi}, ${status}, ${alasan}, ${metaId}, ${t2})
     ON CONFLICT (number_id, nama, bahasa) DO UPDATE SET kode_tahap = EXCLUDED.kode_tahap, isi = EXCLUDED.isi, status = EXCLUDED.status,
       alasan = EXCLUDED.alasan, meta_id = COALESCE(EXCLUDED.meta_id, templat_wa.meta_id), diperbarui = EXCLUDED.diperbarui
-    RETURNING nama, bahasa, kategori, kode_tahap, isi, status, alasan, diperbarui`;
+    RETURNING nama, bahasa, kategori, kode_tahap, isi, status, alasan, diperbarui, ekstra`;
   await muatTahap(numberId);
   return b;
 }
@@ -898,6 +1016,10 @@ export async function pasangTemplatBawaan(numberId: number, untuk: "cs" | "usaha
 /** Tarik status semua template WABA dari Meta (tombol "Segarkan"; webhook tetap jalur utama). */
 export async function sinkronTemplat(numberId: number): Promise<BarisTemplat[]> {
   const k = await kredNomor(numberId);
+  if (k.penyedia === "sendwia") {
+    await segarkanTemplatSw(k, true);
+    return daftarTemplat(numberId);
+  }
   const j = await graph<{ data?: { name: string; language: string; status: string; rejected_reason?: string; id?: string }[] }>(
     k.token,
     "GET",
@@ -916,6 +1038,13 @@ export async function sinkronTemplat(numberId: number): Promise<BarisTemplat[]> 
 
 export async function hapusTemplat(numberId: number, nama: string): Promise<void> {
   const k = await kredNomor(numberId);
+  if (k.penyedia === "sendwia") {
+    const sql = await db();
+    for (const r of await sql<{ meta_id: string | null }[]>`SELECT meta_id FROM templat_wa WHERE number_id = ${numberId} AND nama = ${nama}`) await hapusTemplatSw(kredSw(k), r.meta_id);
+    await sql`DELETE FROM templat_wa WHERE number_id = ${numberId} AND nama = ${nama}`;
+    await muatTahap(numberId);
+    return;
+  }
   try {
     await graph(k.token, "DELETE", `${k.waba}/message_templates?name=${encodeURIComponent(nama)}`);
   } catch (e) {
@@ -924,4 +1053,445 @@ export async function hapusTemplat(numberId: number, nama: string): Promise<void
   const sql = await db();
   await sql`DELETE FROM templat_wa WHERE number_id = ${numberId} AND nama = ${nama}`;
   await muatTahap(numberId);
+}
+
+// ---------- SendWia (penyedia 'sendwia') ----------
+//
+// Nomor Official di SendWia memakai jalur resmi yang sama dengan Cloud API Meta: AI, histori, follow-up, antrean API, dan
+// webhook ke aplikasi developer tidak membedakan keduanya. Bedanya: pemanggilan lewat REST SendWia (wa-resmi-sendwia.ts),
+// webhook di /api/wa/sendwia/{kunci}, dan jatah balasan gratis per bulan dengan pengalihan ke nomor QR cadangan.
+
+const kredSw = (k: Kred): KredSw => ({ numberId: k.numberId, akun: k.pnid, apiKey: k.token });
+
+/** Nomor terputus di SendWia: tandai (antrean menunggu) dan periksa lagi lewat cek berkala. */
+function catatGagalSw(k: Kred, e: unknown): never {
+  if (e instanceof WaError && /tidak terhubung di SendWia/.test(e.message)) {
+    k.status = "DISCONNECTED";
+    tandaiBahaya(k, e.message);
+  }
+  throw e;
+}
+
+async function kirimLewatSw(k: Kred, alamat: string, badan: Record<string, unknown>, padaId?: (id: string) => void): Promise<string> {
+  const to = tujuan(alamat);
+  const { waId } = await kirimSw(kredSw(k), { to, ...badan }, "layanan").catch((e) => catatGagalSw(k, e));
+  padaId?.(waId);
+  return waId;
+}
+
+async function mediaSw(k: Kred, alamat: string, jenis: "image" | "video" | "document", data: Buffer, mime: string, nama: string, caption: string, padaId?: (id: string) => void): Promise<string> {
+  tujuan(alamat);
+  const link = await unggahSw(kredSw(k), data, mime, nama).catch((e) => catatGagalSw(k, e));
+  return kirimLewatSw(k, alamat, { type: jenis, [jenis]: { link, ...(caption ? { caption } : {}) } }, padaId);
+}
+
+interface BarisTemplatKirim {
+  isi: string;
+  status: string;
+  meta_id: string | null;
+  ekstra: EkstraTemplat | null;
+}
+async function templatUntukKirim(numberId: number, nama: string, bahasa: string): Promise<BarisTemplatKirim | undefined> {
+  const sql = await db();
+  const [r] = await sql<BarisTemplatKirim[]>`SELECT isi, status, meta_id, ekstra FROM templat_wa WHERE number_id = ${numberId} AND nama = ${nama} AND bahasa = ${bahasa}`;
+  return r;
+}
+
+/**
+ * Template siap dikirim ke satu pelanggan: isi yang akan diterimanya (untuk histori AI) atau galat yang jelas (belum
+ * disetujui, variabel kurang, tombol dinamis kosong). Dipakai POST /pesan sebelum masuk antrean.
+ */
+export async function siapkanTemplatKirim(numberId: number, t: TemplatKirim): Promise<{ teks: string }> {
+  const n = await nomorById(numberId);
+  const k = n ? st.perSesi.get(n.sesi) : undefined;
+  if (!k) throw new WaError("Template hanya bisa dikirim dari nomor yang memakai jalur WhatsApp resmi.");
+  const r = await templatUntukKirim(numberId, t.nama, t.bahasa);
+  if (!r) throw new WaError(`Template ${t.nama} (${t.bahasa}) tidak ada di nomor ini. Ajukan dulu lewat POST /nomor/{id}/templat-wa.`);
+  if (r.status !== "APPROVED") throw new WaError(`Template ${t.nama} belum disetujui Meta (status ${r.status}).`);
+  const kurang = variabelKurang(r.isi, t.variabel);
+  if (kurang.length) throw new WaError(`Isi variabel template: ${kurang.join(", ")}.`);
+  if (tombolDinamis(r.ekstra) && !rapikanTombol(t.tombol)) throw new WaError(`Template ${t.nama} punya tombol dengan tautan dinamis: isi \`tombol\` (tanpa spasi, maks 200).`);
+  return { teks: teksTemplat(r.isi, nilaiTemplat(r.isi, t.variabel), r.ekstra) };
+}
+
+async function templatSw(k: Kred, alamat: string, t: TemplatKirim, padaId?: (id: string) => void): Promise<string> {
+  const to = tujuan(alamat);
+  const r = await templatUntukKirim(k.numberId, t.nama, t.bahasa);
+  if (!r?.meta_id) throw new WaError(`Template ${t.nama} tidak ada di nomor ini.`);
+  if (r.status !== "APPROVED") throw new WaError(`Template ${t.nama} belum disetujui Meta (status ${r.status}).`);
+  const tombol = tombolDinamis(r.ekstra) ? rapikanTombol(t.tombol) : null;
+  if (tombolDinamis(r.ekstra) && !tombol) throw new WaError(`Template ${t.nama} punya tombol dengan tautan dinamis: isi \`tombol\`.`);
+  const { waId } = await kirimSw(kredSw(k), { to, type: "template", template_id: Number(r.meta_id), components: komponenSendwia(nilaiTemplat(r.isi, t.variabel), tombol) }, "templat").catch(
+    (e) => catatGagalSw(k, e),
+  );
+  padaId?.(waId);
+  await catatKirimanTemplat(k.waba, to).catch(() => {});
+  return waId;
+}
+
+// --- webhook ---
+
+const teksSw = (v: unknown, maks: number): string => (typeof v === "string" ? v.replace(/\u0000/g, "").slice(0, maks) : "");
+const digitSw = (v: unknown): string => teksSw(v, 40).replace(/\D/g, "");
+/** Hanya berkas di penyimpanan SendWia. */
+const mediaSahSw = (v: unknown): string | null => {
+  if (typeof v !== "string" || v.length > 1000) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && (u.hostname === "sendwia.com" || u.hostname.endsWith(".sendwia.com")) ? u.href : null;
+  } catch {
+    return null;
+  }
+};
+async function unduhSw(url: string, maks: number): Promise<Buffer | null> {
+  try {
+    const r = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30_000) });
+    if (!r.ok || Number(r.headers.get("content-length") ?? 0) > maks) return null;
+    const data = Buffer.from(await r.arrayBuffer());
+    return data.length <= maks ? data : null;
+  } catch {
+    return null;
+  }
+}
+const LABEL_JENIS_SW: Record<string, string> = { video: "video", document: "dokumen", location: "lokasi", sticker: "stiker", contacts: "kontak" };
+
+/**
+ * POST /api/wa/sendwia/{kunci} untuk nomor jalur resmi lewat SendWia. 404 = bukan kunci nomor mana pun (route lalu
+ * mencoba CRM internal). Pemrosesan di latar, berurutan per nomor; event yang sama tidak diproses dua kali.
+ */
+export async function terimaWebhookSendwia(kunci: string, body: string, tanda: string | null): Promise<number> {
+  await muatResmi();
+  const k = st.perKunci.get(kunci);
+  if (!k || k.penyedia !== "sendwia") return 404;
+  if (!tandaSahSendwia(body, tanda, k.rahasia)) return 401;
+  let ev: { type?: string; data?: Record<string, unknown> };
+  try {
+    ev = JSON.parse(body);
+  } catch {
+    return 400;
+  }
+  const d = ev?.data;
+  // Akun SendWia yang sama bisa punya nomor lain: hanya nomor ini yang diproses.
+  if (!d || typeof d !== "object" || (d.account_id !== undefined && d.account_id !== k.pnid)) return 200;
+  switch (ev.type) {
+    case "message.received":
+      masukSw(k, d);
+      break;
+    case "message.status":
+    case "message.failed": {
+      const waId = teksSw(d.message_id, 300);
+      const ack = ev.type === "message.failed" ? 0 : ackSendwia(d.status);
+      if (waId && ack !== null && !sudahTerlihat(`s:${waId}:${ack}`)) ackDariLuar(k.sesi, waId, ack);
+      break;
+    }
+    case "message.sent_from_phone":
+    case "message.sent_by_agent":
+      keluarSw(k, d);
+      break;
+  }
+  return 200;
+}
+
+function masukSw(k: Kred, d: Record<string, unknown>): void {
+  const tel = digitSw(d.from);
+  const waId = teksSw(d.message_id, 300);
+  if (!/^\d{8,15}$/.test(tel) || !waId || d.chat_type === "group" || sudahTerlihat(`m:${waId}`)) return;
+  const jenis = teksSw(d.type, 20) || "text";
+  const isi = teksSw(d.text, 8000);
+  const kini = sekarang();
+  const diterima = Math.floor(Date.parse(teksSw(d.received_at, 40)) / 1000);
+  // Waktu asli (webhook bisa terlambat): tidak pernah dari masa depan.
+  const pada = Number.isFinite(diterima) && diterima > 0 ? Math.min(diterima, kini) : kini;
+  const mediaUrl = mediaSahSw(d.media_url);
+  const mime = teksSw(d.media_mime, 100).split(";")[0].trim();
+  const alamat = `${tel}@s.whatsapp.net`;
+  const teksSaja = jenis === "text" || jenis === "interactive" || jenis === "button";
+  const ev: Extract<EventWa, { jenis: "pesan" }> = {
+    jenis: "pesan",
+    sesi: k.sesi,
+    id: waId,
+    chat: alamat,
+    alamat,
+    dariSaya: false,
+    teks: isi,
+    lampiran: !teksSaja,
+    waktu: pada,
+    telepon: tel,
+    namaPengirim: teksSw(d.contact_name, 100) || null,
+    media: teksSaja || jenis === "image" || jenis === "audio" ? null : (LABEL_JENIS_SW[jenis] ?? jenis),
+    kutip: { key: { id: waId, remoteJid: alamat, fromMe: false } } as never,
+    foto:
+      jenis === "image" && mediaUrl && (MIME_FOTO as readonly string[]).includes(mime)
+        ? async () => {
+            const data = await unduhSw(mediaUrl, MAKS_FOTO_BYTE);
+            return data ? { mime: mime as Foto["mime"], data: data.toString("base64") } : null;
+          }
+        : null,
+    suara:
+      jenis === "audio" && mediaUrl
+        ? async () => {
+            const data = await unduhSw(mediaUrl, MAKS_SUARA.byte);
+            return data ? { data, mime: mime || "audio/ogg", detik: 0 } : null;
+          }
+        : null,
+    kutipan: null,
+    iklan: null,
+  };
+  antre(k.sesi, async () => {
+    if (await alihkanSw(k, ev, isi, pada)) return;
+    await kabariDariLuar(ev);
+  });
+}
+
+/** Chat yang diketik dari HP / dasbor SendWia: balasan manusia, AI di chat itu diam selama jeda nomor. */
+function keluarSw(k: Kred, d: Record<string, unknown>): void {
+  const tel = digitSw(d.to);
+  const id = teksSw(d.message_id, 300);
+  if (!/^\d{8,15}$/.test(tel) || !id || sudahTerlihat(`o:${id}`)) return;
+  const alamat = `${tel}@s.whatsapp.net`;
+  const isi = teksSw(d.text, 8000);
+  antre(k.sesi, () => kabariDariLuar({ jenis: "pesan", sesi: k.sesi, id, chat: alamat, alamat, dariSaya: true, teks: isi, lampiran: !isi, waktu: sekarang(), telepon: tel }));
+}
+
+/**
+ * Mode tautan (jatah balasan gratis bulan ini hampir habis & ada nomor cadangan yang terhubung): pesan tetap tercatat di
+ * histori (dan webhook pesan.masuk), AI nomor resmi diam di chat itu, dan pelanggan dikirimi satu tautan ke nomor
+ * cadangan (paling sering sekali per 24 jam) berisi pertanyaannya. false = dilayani AI di nomor resmi seperti biasa.
+ */
+async function alihkanSw(k: Kred, ev: Extract<EventWa, { jenis: "pesan" }>, isi: string, pada: number): Promise<boolean> {
+  if (!k.cadanganId || !ev.telepon) return false;
+  if ((await modeSw(k)) !== "tautan") return false;
+  const cad = await nomorById(k.cadanganId);
+  // Nomor cadangan belum siap: tetap dilayani di nomor resmi (berbayar lebih baik daripada tidak dijawab).
+  if (!cad?.wa_id || infoSesi(cad.sesi).status !== "WORKING") return false;
+  const { jedaChatAlamat, catatKirimanAwal } = await import("./bridge");
+  await jedaChatAlamat(k.sesi, ev.alamat, sekarang() + JEDA_AI_DIALIHKAN_DTK);
+  await kabariDariLuar(ev);
+  const kini = sekarang();
+  if (kini - pada > 600) return true; // pesan lama (webhook terlambat): tidak dikirimi tautan
+  const sql = await db();
+  const [baru] = await sql`
+    INSERT INTO alih_resmi (number_id, telepon, pada) VALUES (${k.numberId}, ${ev.telepon}, ${kini})
+    ON CONFLICT (number_id, telepon) DO UPDATE SET pada = EXCLUDED.pada WHERE alih_resmi.pada < ${kini - JEDA_TAUTAN_DTK}
+    RETURNING 1`;
+  if (!baru) return true;
+  const teks = isiPesanPindah(k.pesanPindah, tautanPindah(cad.wa_id, teksAwalPindah(isi)));
+  const telepon = ev.telepon;
+  try {
+    const { waId } = await kirimSw(kredSw(k), { to: telepon, type: "text", text: { body: teks } }, "tautan");
+    catatKirimanAwal({ numberId: k.numberId, sesi: k.sesi, telepon, nama: ev.namaPengirim ?? null, teks, waId });
+  } catch (e) {
+    await sql`DELETE FROM alih_resmi WHERE number_id = ${k.numberId} AND telepon = ${telepon} AND pada = ${kini}`;
+    console.warn(`[wa-resmi ${k.sesi}] tautan pindah gagal dikirim:`, e instanceof Error ? e.message : e);
+  }
+  return true;
+}
+
+async function modeSw(k: Kred): Promise<ModeJatah> {
+  return modeJatah(await pakaiBulanIni(k.numberId), k.batasGratis, k.cadanganId !== null);
+}
+
+// --- pasang & setelan ---
+
+export interface MasukanSendwia {
+  api_key: string;
+  akun_id?: string | null;
+  setelan: SetelanSendwia;
+}
+
+/** Nomor cadangan harus nomor QR (Baileys) milik pemilik yang sama, bukan nomor ini sendiri. */
+async function periksaCadangan(n: Nomor, cadanganId: number | null | undefined): Promise<void> {
+  if (cadanganId === null || cadanganId === undefined) return;
+  if (cadanganId === n.id) throw new WaError("Nomor cadangan tidak boleh nomor ini sendiri.");
+  const c = await nomorById(cadanganId);
+  if (!c || c.user_id !== n.user_id) throw new WaError("Nomor cadangan tidak ditemukan.");
+  if (c.jalur === "resmi") throw new WaError("Nomor cadangan harus nomor QR (jalur baileys), supaya obrolan lanjutannya tanpa biaya WhatsApp.");
+}
+
+/**
+ * Pasang jalur resmi lewat SendWia: API key dicek, nomor Official dipilih, webhook SendWia didaftarkan ke mesin ini,
+ * lalu kredensial disimpan terenkripsi dan sesi Baileys nomor ini dilepas (satu nomor satu jalur).
+ */
+export async function pasangResmiSendwia(numberId: number, masukan: MasukanSendwia): Promise<HasilPasang> {
+  const n = await nomorById(numberId);
+  if (!n) throw new WaError("Nomor tidak ditemukan.", "Number not found.");
+  const apiKey = masukan.api_key.trim();
+  if (!POLA_KEY_SENDWIA.test(apiKey)) throw new WaError("API key SendWia harus diawali swk_ (dari dasbor SendWia → Developer).");
+  const a = await pilihAkun(apiKey, masukan.akun_id ?? null);
+  const sql = await db();
+  const [lain] = await sql<{ number_id: number }[]>`SELECT number_id FROM nomor_resmi WHERE phone_number_id = ${a.akun} AND number_id <> ${numberId}`;
+  if (lain) throw new WaError("Nomor SendWia ini sudah dipasang di nomor lain.");
+  const [ada] = await sql<{ kunci_webhook: string; penyedia: string; token_enkrip: string; webhook_id: string | null; cadangan_id: number | null; batas_gratis: number; pesan_pindah: string | null }[]>`
+    SELECT kunci_webhook, penyedia, token_enkrip, webhook_id, cadangan_id, batas_gratis, pesan_pindah FROM nomor_resmi WHERE number_id = ${numberId}`;
+  const s = masukan.setelan;
+  const cadangan = s.cadangan_id !== undefined ? s.cadangan_id : (ada?.cadangan_id ?? null);
+  await periksaCadangan(n, cadangan);
+  const batas = s.batas_gratis ?? ada?.batas_gratis ?? BATAS_GRATIS_BAWAAN;
+  const pesanPindah = s.pesan_pindah !== undefined ? s.pesan_pindah : (ada?.pesan_pindah ?? null);
+
+  const kunci = ada?.kunci_webhook ?? randomBytes(18).toString("base64url");
+  const w = await daftarWebhookSw(apiKey, a.akun, urlWebhookSw(kunci), `ChatGerCep nomor ${numberId}`);
+  const sts = await statusAkunSw({ numberId, akun: a.akun, apiKey });
+  const t = sekarang();
+  try {
+    await sql`
+      INSERT INTO nomor_resmi (number_id, penyedia, phone_number_id, waba_id, token_enkrip, rahasia_enkrip, kunci_webhook, verify_token,
+                               nomor_tampil, nama_tampil, kualitas, tier, status, alasan, aktif, diperbarui, webhook_id, cadangan_id, batas_gratis, pesan_pindah)
+      VALUES (${numberId}, 'sendwia', ${a.akun}, ${`sendwia:${a.akun}`}, ${enkripsiKredensial(apiKey)}, ${enkripsiKredensial(w.rahasia)}, ${kunci}, ${randomBytes(18).toString("base64url")},
+              ${a.nomor}, ${a.nama}, null, null, ${sts?.status ?? "CONNECTED"}, null, true, ${t}, ${w.id}, ${cadangan}, ${batas}, ${pesanPindah})
+      ON CONFLICT (number_id) DO UPDATE SET
+        penyedia = 'sendwia', phone_number_id = EXCLUDED.phone_number_id, waba_id = EXCLUDED.waba_id, token_enkrip = EXCLUDED.token_enkrip,
+        rahasia_enkrip = EXCLUDED.rahasia_enkrip, nomor_tampil = EXCLUDED.nomor_tampil, nama_tampil = EXCLUDED.nama_tampil, kualitas = null, tier = null,
+        status = EXCLUDED.status, alasan = null, aktif = true, diperbarui = EXCLUDED.diperbarui, webhook_id = EXCLUDED.webhook_id,
+        cadangan_id = EXCLUDED.cadangan_id, batas_gratis = EXCLUDED.batas_gratis, pesan_pindah = EXCLUDED.pesan_pindah`;
+  } catch (e) {
+    await hapusWebhookSw(apiKey, w.id);
+    throw e;
+  }
+  // Pasang ulang: webhook lama di SendWia dicabut supaya event tidak datang dua kali.
+  if (ada?.penyedia === "sendwia" && ada.webhook_id && ada.webhook_id !== w.id) {
+    try {
+      await hapusWebhookSw(dekripsiKredensial(ada.token_enkrip), ada.webhook_id);
+    } catch {
+      // kredensial lama tidak bisa dibuka: biarkan
+    }
+  }
+  if (n.jalur !== "resmi") {
+    await logout(n.sesi).catch(() => {});
+    await setJalur(numberId, "resmi");
+  }
+  await sql`UPDATE numbers SET wa_id = NULL WHERE wa_id = ${a.nomor} AND id <> ${numberId}`;
+  await sql`UPDATE numbers SET wa_id = ${a.nomor}, nama_wa = COALESCE(${a.nama}, nama_wa), last_connected_at = ${t} WHERE id = ${numberId}`;
+  await transaksi((tx) => catatPercobaan(tx, numberId, a.nomor));
+  const baru = await nomorById(numberId);
+  const [b] = await sql<BarisResmi[]>`SELECT * FROM nomor_resmi WHERE number_id = ${numberId}`;
+  if (baru && b) simpanDiMemori(jadiKred(b, baru));
+  await muatTahap(numberId);
+  pancarkan({ jenis: "nomor.terhubung", sesi: n.sesi, waId: a.nomor, nama: a.nama });
+  const peringatan = sts?.status && sts.status !== "CONNECTED" ? [`Status nomor di SendWia: ${sts.status}. Hubungkan ulang di dasbor SendWia.`] : [];
+  return { webhook_url: urlWebhookSw(kunci), verify_token: "", nomor: a.nomor, nama: a.nama, peringatan };
+}
+
+/** Ubah setelan nomor SendWia (nomor cadangan, batas gratis, pesan pindah) tanpa memasang ulang. */
+export async function aturSendwia(numberId: number, s: SetelanSendwia): Promise<void> {
+  const k = await kredNomor(numberId);
+  if (k.penyedia !== "sendwia") throw new WaError("Nomor ini tidak memakai SendWia.");
+  const n = await nomorById(numberId);
+  if (s.cadangan_id !== undefined && n) await periksaCadangan(n, s.cadangan_id);
+  const cadangan = s.cadangan_id !== undefined ? s.cadangan_id : k.cadanganId;
+  const batas = s.batas_gratis ?? k.batasGratis;
+  const pesan = s.pesan_pindah !== undefined ? s.pesan_pindah : k.pesanPindah;
+  const sql = await db();
+  await sql`UPDATE nomor_resmi SET cadangan_id = ${cadangan}, batas_gratis = ${batas}, pesan_pindah = ${pesan}, diperbarui = ${sekarang()} WHERE number_id = ${numberId}`;
+  k.cadanganId = cadangan;
+  k.batasGratis = batas;
+  k.pesanPindah = pesan;
+}
+
+export interface StatusSendwia {
+  akun_id: string;
+  terhubung: boolean;
+  saldo: number | null;
+  bulan: number;
+  jatah: { gratis: number; batas: number; terpakai: number; sisa: number; berbayar: number };
+  templat: number;
+  tautan: number;
+  biaya: number;
+  mode: ModeJatah;
+  nomor_cadangan_id: number | null;
+  nomor_cadangan: string | null;
+  pesan_pindah: string | null;
+}
+
+/** Pemakaian bulan ini & setelan pengalihan nomor SendWia. */
+export async function statusSendwia(numberId: number): Promise<StatusSendwia> {
+  const k = await kredNomor(numberId);
+  if (k.penyedia !== "sendwia") throw new WaError("Nomor ini tidak memakai SendWia.");
+  const [p, saldo, cad] = await Promise.all([pakaiBulanIni(numberId), saldoSw(k.token), k.cadanganId ? nomorById(k.cadanganId) : undefined]);
+  return {
+    akun_id: k.pnid,
+    terhubung: (k.status ?? "CONNECTED").toUpperCase() === "CONNECTED",
+    saldo,
+    bulan: p.bulan,
+    jatah: { gratis: JATAH_GRATIS, batas: k.batasGratis, terpakai: p.layanan, sisa: Math.max(0, k.batasGratis - p.layanan), berbayar: p.layanan_berbayar },
+    templat: p.templat,
+    tautan: p.tautan,
+    biaya: p.biaya,
+    mode: modeJatah(p, k.batasGratis, k.cadanganId !== null),
+    nomor_cadangan_id: k.cadanganId,
+    nomor_cadangan: cad?.wa_id ?? null,
+    pesan_pindah: k.pesanPindah,
+  };
+}
+
+// --- template ---
+
+const STATUS_AKHIR = new Set(["APPROVED", "REJECTED", "DISABLED"]);
+
+async function simpanTemplatSw(k: Kred, t: MasukanTemplat & { bahasa: string; kode: KodeTahap | null }): Promise<BarisTemplat> {
+  const vars = variabelTemplat(t.isi);
+  const dasar: Record<string, string> = { nama: "Budi", usaha: k.namaTampil || k.label || "Toko Kami" };
+  const contoh = vars.map((v) => rapikanNilaiSw(t.contoh?.[v], dasar[v] ?? ""));
+  const kosong = vars.filter((_, i) => !contoh[i]);
+  if (kosong.length) throw new WaError(`Isi contoh untuk variabel ${kosong.map((v) => `{{${v}}}`).join(", ")} (dipakai peninjau Meta), mis. "contoh": {"${kosong[0]}": "..."}.`);
+  const ekstra = t.ekstra ?? {};
+  const kategori = t.kategori ?? "MARKETING";
+  const sql = await db();
+  const [lama] = await sql<{ isi: string; status: string; meta_id: string | null; kategori: string; ekstra: EkstraTemplat | null }[]>`
+    SELECT isi, status, meta_id, kategori, ekstra FROM templat_wa WHERE number_id = ${k.numberId} AND nama = ${t.nama} AND bahasa = ${t.bahasa}`;
+  let h: HasilTemplatSw | null = null;
+  let alasan: string | null = null;
+  if (lama?.meta_id) {
+    // Meta tidak mengizinkan isi template yang sudah diajukan diubah: nama baru = template baru.
+    if (lama.isi !== t.isi || JSON.stringify(lama.ekstra ?? {}) !== JSON.stringify(ekstra))
+      throw new WaError(`Template ${t.nama} sudah diajukan, isinya tidak bisa diubah. Pakai nama baru (mis. ${t.nama.slice(0, 96)}_v2).`);
+    h = ["REJECTED", "DRAFT", "PAUSED"].includes(lama.status.toUpperCase())
+      ? await ajukanUlangSw(kredSw(k), lama.meta_id, kategori)
+      : { id: lama.meta_id, status: lama.status, kategori: lama.kategori, alasan: null };
+  } else {
+    try {
+      h = await ajukanTemplatSw(kredSw(k), { nama: t.nama, bahasa: t.bahasa, kategori, isi: t.isi, contoh, ekstra });
+    } catch (e) {
+      alasan = e instanceof Error ? e.message : String(e);
+    }
+  }
+  const [b] = await sql<BarisTemplat[]>`
+    INSERT INTO templat_wa (number_id, nama, bahasa, kategori, kode_tahap, isi, status, alasan, meta_id, diperbarui, ekstra)
+    VALUES (${k.numberId}, ${t.nama}, ${t.bahasa}, ${h?.kategori ?? kategori}, ${t.kode}, ${t.isi}, ${h?.status ?? "GAGAL_AJU"}, ${h?.alasan ?? alasan}, ${h?.id ?? null}, ${sekarang()},
+            ${Object.keys(ekstra).length ? sql.json(ekstra as never) : null})
+    ON CONFLICT (number_id, nama, bahasa) DO UPDATE SET kode_tahap = EXCLUDED.kode_tahap, isi = EXCLUDED.isi, status = EXCLUDED.status, alasan = EXCLUDED.alasan,
+      kategori = EXCLUDED.kategori, meta_id = COALESCE(EXCLUDED.meta_id, templat_wa.meta_id), diperbarui = EXCLUDED.diperbarui, ekstra = EXCLUDED.ekstra
+    RETURNING nama, bahasa, kategori, kode_tahap, isi, status, alasan, diperbarui, ekstra`;
+  await muatTahap(k.numberId);
+  return b;
+}
+
+/** Tarik status template dari SendWia/Meta. semua = juga yang sudah final (tombol sinkron). Mengembalikan jumlah yang berubah. */
+async function segarkanTemplatSw(k: Kred, semua: boolean): Promise<number> {
+  const sql = await db();
+  const baris = await sql<{ nama: string; bahasa: string; status: string; meta_id: string }[]>`
+    SELECT nama, bahasa, status, meta_id FROM templat_wa WHERE number_id = ${k.numberId} AND meta_id IS NOT NULL`;
+  let berubah = 0;
+  for (const r of baris) {
+    if (!semua && STATUS_AKHIR.has(r.status.toUpperCase())) continue;
+    const h = await cekTemplatSw(kredSw(k), r.meta_id, true);
+    if (!h || (h.status === r.status.toUpperCase() && !semua)) continue;
+    await sql`UPDATE templat_wa SET status = ${h.status}, alasan = ${h.alasan}, kategori = COALESCE(${h.kategori}, kategori), diperbarui = ${sekarang()}
+               WHERE number_id = ${k.numberId} AND nama = ${r.nama} AND bahasa = ${r.bahasa}`;
+    if (h.status !== r.status.toUpperCase()) {
+      berubah++;
+      pancarkan({ jenis: "templat.status", numberId: k.numberId, nama: r.nama, status: h.status, alasan: h.alasan });
+    }
+  }
+  if (berubah || semua) await muatTahap(k.numberId);
+  return berubah;
+}
+
+/** Tiap 10 menit: template nomor SendWia yang menunggu Meta, dan nomor yang sedang terputus. */
+async function cekSendwia(): Promise<void> {
+  for (const k of [...st.perSesi.values()]) {
+    if (k.penyedia !== "sendwia") continue;
+    await segarkanTemplatSw(k, false).catch(() => {});
+    if ((k.status ?? "").toUpperCase() !== "CONNECTED") await segarkanStatus(k.numberId).catch(() => {});
+  }
 }

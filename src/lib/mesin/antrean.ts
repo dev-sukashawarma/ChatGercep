@@ -9,8 +9,8 @@ import { TANPA_BATAS, tanpaBatas } from "../api-def";
 import { modeMesin } from "../mode";
 import { type Nomor, nomorById } from "../numbers";
 import { dengar } from "../peristiwa";
-import { tandaiKirimanSistem } from "../bridge";
-import { WaError, infoSesi, kirimDokumen, kirimGambar, kirimTeks } from "../wa";
+import { catatKirimanAwal, tandaiKirimanSistem } from "../bridge";
+import { type TemplatKirim, WaError, infoSesi, kirimDokumen, kirimGambar, kirimTemplat, kirimTeks } from "../wa";
 import { fiturBoleh, layananBoleh, lisensiSekarang, nomorUji, sandboxAktif, tujuanNomorUji } from "./lisensi";
 import { antrekanEvent } from "./webhook";
 
@@ -95,6 +95,35 @@ export interface IsianPesan {
   teks?: unknown;
   gambar?: { base64?: unknown; mime?: unknown; caption?: unknown } | null;
   dokumen?: { base64?: unknown; buffer?: Buffer; nama?: unknown; filename?: unknown; mime?: unknown; caption?: unknown } | null;
+  /** Template WhatsApp resmi {nama, bahasa?, variabel?, tombol?}: hanya nomor jalur resmi, untuk chat yang kita mulai. */
+  templat?: unknown;
+}
+
+/** Isian `templat` -> TemplatKirim yang sudah dicek ke daftar template nomor (disetujui Meta, variabel lengkap). */
+async function templatDari(i: IsianPesan): Promise<{ t: TemplatKirim; teks: string } | null> {
+  if (i.templat === undefined || i.templat === null) return null;
+  if (typeof i.templat !== "object" || Array.isArray(i.templat)) throw new AntreanError("isian_tidak_sah", "templat harus objek {nama, bahasa?, variabel?, tombol?}.");
+  const o = i.templat as Record<string, unknown>;
+  if (typeof o.nama !== "string" || !/^[a-z0-9_]{1,100}$/.test(o.nama)) throw new AntreanError("isian_tidak_sah", "templat.nama wajib (huruf kecil, angka, garis bawah).");
+  const bahasa = o.bahasa === undefined ? "id" : o.bahasa;
+  if (typeof bahasa !== "string" || !/^[a-z]{2}(_[A-Z]{2})?$/.test(bahasa)) throw new AntreanError("isian_tidak_sah", "templat.bahasa tidak valid (mis. 'id' atau 'en_US').");
+  const v = o.variabel ?? {};
+  if (typeof v !== "object" || v === null || Array.isArray(v)) throw new AntreanError("isian_tidak_sah", "templat.variabel harus objek {nama_variabel: isi}.");
+  const variabel: Record<string, string> = {};
+  for (const [kunci, isi] of Object.entries(v as Record<string, unknown>)) {
+    if (typeof isi !== "string" && typeof isi !== "number") throw new AntreanError("isian_tidak_sah", `templat.variabel.${kunci} harus teks.`);
+    variabel[kunci] = String(isi);
+  }
+  if (o.tombol !== undefined && o.tombol !== null && typeof o.tombol !== "string" && typeof o.tombol !== "number") throw new AntreanError("isian_tidak_sah", "templat.tombol harus teks.");
+  if (i.nomor.jalur !== "resmi") throw new AntreanError("isian_tidak_sah", "Template hanya bisa dikirim dari nomor jalur WhatsApp resmi.");
+  const t: TemplatKirim = { nama: o.nama, bahasa, variabel, tombol: o.tombol === undefined || o.tombol === null ? null : String(o.tombol) };
+  const { siapkanTemplatKirim } = await import("../wa-resmi");
+  try {
+    return { t, ...(await siapkanTemplatKirim(i.nomor.id, t)) };
+  } catch (e) {
+    if (e instanceof WaError) throw new AntreanError("isian_tidak_sah", e.message);
+    throw e;
+  }
 }
 
 /** Validasi + anti-blokir + simpan ke antrean (status 'antre'). */
@@ -106,7 +135,9 @@ export async function masukkanPesan(i: IsianPesan): Promise<PesanKeluar> {
       "`ke` harus nomor WhatsApp (mis. 6281234567890) atau ID grup WhatsApp (mis. 120363041234567890@g.us).",
     );
   const { ke, grup } = tujuan;
-  const teks = typeof i.teks === "string" ? i.teks.replace(/\u0000/g, "").trim() : "";
+  const templat = await templatDari(i);
+  if (templat && (grup || i.teks || i.gambar || i.dokumen)) throw new AntreanError("isian_tidak_sah", "Pesan template tidak bisa digabung dengan `teks`, `gambar`, atau `dokumen`, dan tidak bisa dikirim ke grup.");
+  const teks = templat ? templat.teks : typeof i.teks === "string" ? i.teks.replace(/\u0000/g, "").trim() : "";
   if (teks.length > MAKS_TEKS) throw new AntreanError("isian_tidak_sah", `Teks pesan maksimal ${MAKS_TEKS} karakter.`);
   let gambar: { data: string; mime: string; caption: string } | null = null;
   if (i.gambar) {
@@ -174,7 +205,7 @@ export async function masukkanPesan(i: IsianPesan): Promise<PesanKeluar> {
     try {
       const [r] = await tx<PesanKeluar[]>`
         INSERT INTO pesan_keluar (number_id, ke, isi, kontak_baru, dibuat, berubah)
-        VALUES (${i.nomor.id}, ${ke}, ${tx.json({ teks, gambar, dokumen } as never)}, ${baru}, ${kini}, ${kini})
+        VALUES (${i.nomor.id}, ${ke}, ${tx.json({ teks, gambar, dokumen, ...(templat ? { templat: templat.t } : {}) } as never)}, ${baru}, ${kini}, ${kini})
         RETURNING id, number_id, ke, status, alasan, dibuat, berubah`;
       setImmediate(() => void putaranAntrean().catch(() => {}));
       return r;
@@ -265,6 +296,7 @@ async function kirimBerikut(numberId: number): Promise<boolean> {
         teks: string;
         gambar: { data: string; mime: string; caption: string } | null;
         dokumen?: { berkas?: string; data?: string; nama: string; mime: string; caption: string } | null;
+        templat?: TemplatKirim;
       };
     }[]>`
       SELECT id, ke, isi FROM pesan_keluar WHERE number_id = ${numberId} AND status = 'antre' ORDER BY id LIMIT 1`;
@@ -275,7 +307,10 @@ async function kirimBerikut(numberId: number): Promise<boolean> {
     st.berikut.set(numberId, mulai + (nomor.jalur === "resmi" ? 0 : jedaAcak()));
     try {
       let waId: string;
-      if (p.isi.dokumen) {
+      if (p.isi.templat) {
+        waId = await kirimTemplat(nomor.sesi, alamat, p.isi.templat, tandaiKirimanSistem);
+        await sql`UPDATE pesan_keluar SET status = 'terkirim', wa_id = ${waId}, berubah = ${sekarang()} WHERE id = ${p.id}`;
+      } else if (p.isi.dokumen) {
         const buf = p.isi.dokumen.berkas
           ? await readFile(path.join(dirMedia(), p.isi.dokumen.berkas))
           : Buffer.from(p.isi.dokumen.data ?? "", "base64");
@@ -300,6 +335,8 @@ async function kirimBerikut(numberId: number): Promise<boolean> {
         waId = await kirimTeks(nomor.sesi, alamat, p.isi.teks, tandaiKirimanSistem);
         await sql`UPDATE pesan_keluar SET status = 'terkirim', wa_id = ${waId}, berubah = ${sekarang()} WHERE id = ${p.id}`;
       }
+      // Jalur resmi tidak punya gema kiriman: isinya dicatat di histori supaya AI tahu apa yang sedang dibalas pelanggan.
+      if (nomor.jalur === "resmi" && !p.ke.endsWith("@g.us") && p.isi.teks) catatKirimanAwal({ numberId, sesi: nomor.sesi, telepon: p.ke, nama: null, teks: p.isi.teks, waId });
       void antrekanEvent("pesan.status", numberId, { id_pesan: String(p.id), status: "terkirim" });
       return true;
     } catch (e) {

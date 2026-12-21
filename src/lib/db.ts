@@ -1418,6 +1418,38 @@ const KOLOM_PASTI: readonly { tabel: string; kolom?: string; indeks?: string; sq
       CREATE INDEX IF NOT EXISTS jejak_akun_pada_idx ON jejak_akun (pada);
     `,
   },
+  // Nomor resmi lewat SendWia (penyedia = 'sendwia', src/lib/wa-resmi-sendwia.ts): phone_number_id = id akun SendWia,
+  //   token = API key, rahasia = rahasia webhook. cadangan_id = nomor QR tujuan pindah saat jatah 1.000 balasan gratis
+  //   per bulan hampir habis (batas_gratis). templat_wa.ekstra = tombol URL & footer. pakai_resmi = pemakaian per bulan WIB.
+  //   alih_resmi = kapan tautan pindah terakhir dikirim ke seorang pelanggan (paling sering sekali per 24 jam).
+  {
+    tabel: "nomor_resmi",
+    kolom: "penyedia",
+    sql: `
+      ALTER TABLE nomor_resmi ADD COLUMN IF NOT EXISTS penyedia text NOT NULL DEFAULT 'meta';
+      ALTER TABLE nomor_resmi ADD COLUMN IF NOT EXISTS webhook_id text;
+      ALTER TABLE nomor_resmi ADD COLUMN IF NOT EXISTS cadangan_id integer REFERENCES numbers(id) ON DELETE SET NULL;
+      ALTER TABLE nomor_resmi ADD COLUMN IF NOT EXISTS batas_gratis integer NOT NULL DEFAULT 900;
+      ALTER TABLE nomor_resmi ADD COLUMN IF NOT EXISTS pesan_pindah text;
+      ALTER TABLE templat_wa ADD COLUMN IF NOT EXISTS ekstra jsonb;
+      CREATE TABLE IF NOT EXISTS pakai_resmi (
+        number_id        integer NOT NULL REFERENCES numbers(id) ON DELETE CASCADE,
+        bulan            integer NOT NULL,
+        layanan          integer NOT NULL DEFAULT 0,
+        layanan_berbayar integer NOT NULL DEFAULT 0,
+        templat          integer NOT NULL DEFAULT 0,
+        tautan           integer NOT NULL DEFAULT 0,
+        biaya            bigint NOT NULL DEFAULT 0,
+        PRIMARY KEY (number_id, bulan)
+      );
+      CREATE TABLE IF NOT EXISTS alih_resmi (
+        number_id integer NOT NULL REFERENCES numbers(id) ON DELETE CASCADE,
+        telepon   text NOT NULL,
+        pada      bigint NOT NULL,
+        PRIMARY KEY (number_id, telepon)
+      );
+    `,
+  },
 ];
 
 interface Keadaan {

@@ -24,6 +24,7 @@ const NOMOR = { id: "12", label: "CS Toko", status: "terhubung", wa_id: "6281234
 const JALUR = {
   nomor_id: "12",
   jalur: "resmi",
+  penyedia: "meta",
   kebijakan: "pilih",
   phone_number_id: "109876543210987",
   waba_id: "203040506070809",
@@ -37,7 +38,22 @@ const JALUR = {
   verify_token: "vt_9QmZ...",
   kuota: { terpakai: 37, batas: 1000 },
 };
-const TEMPLAT_WA = { nama: "prospek_lanjutan_1", bahasa: "id", kategori: "MARKETING", kode_tahap: "prospek_1", isi: "Halo {{nama}}, kemarin sempat tanya soal pesanan di {{usaha}}. Ada yang bisa kami bantu lagi?", status: "APPROVED", alasan: null, diperbarui: 1794200000 };
+const TEMPLAT_WA = { nama: "prospek_lanjutan_1", bahasa: "id", kategori: "MARKETING", kode_tahap: "prospek_1", isi: "Halo {{nama}}, kemarin sempat tanya soal pesanan di {{usaha}}. Ada yang bisa kami bantu lagi?", status: "APPROVED", alasan: null, tombol: null, footer: null, diperbarui: 1794200000 };
+const SENDWIA = {
+  nomor_id: "14",
+  akun_id: "acc_8f2k",
+  terhubung: true,
+  saldo: 148000,
+  bulan: "2026-12",
+  jatah_gratis: { gratis: 1000, batas: 900, terpakai: 312, sisa: 588, berbayar: 0 },
+  templat_terkirim: 120,
+  tautan_terkirim: 0,
+  biaya: 47640,
+  mode: "gratis",
+  nomor_cadangan_id: "12",
+  nomor_cadangan: "6281234567890",
+  pesan_pindah: null,
+};
 const SETELAN_FU = { aktif: true, ulang_aktif: false, jam_mulai: 9, jam_selesai: 20, batas_harian: 10, jeda_panas_jam: 1, jeda_hangat_jam: 3, tahap2_jam: 24, tahap3_jam: 48, maks_tahap: 3, siklus_ulang_hari: 30 };
 const FOLLOWUP = {
   nomor_id: "12",
@@ -96,7 +112,10 @@ export const ENDPOINT_DOK: EndpointDok[] = [
     metode: "POST",
     jalur: "/pesan",
     fitur: "pesan.kirim",
-    ringkas: { id: "Kirim teks, gambar (maks 5 MB), atau berkas/dokumen (PDF, CSV, Excel, dll. maks 100 MB, JSON/multipart) ke nomor atau grup WhatsApp", en: "Send text, image (max 5 MB), or file/document (PDF, CSV, Excel, etc. max 100 MB, JSON/multipart) to a number or WhatsApp group" },
+    ringkas: {
+      id: "Kirim teks, gambar (maks 5 MB), atau berkas/dokumen (PDF, CSV, Excel, dll. maks 100 MB, JSON/multipart) ke nomor atau grup WhatsApp. Nomor jalur resmi: chat pertama ke pelanggan memakai template yang disetujui Meta, ganti `teks` dengan {templat: {nama, bahasa?, variabel: {nama: \"Budi\", produk: \"...\"}, tombol?}}; isinya tercatat di histori supaya AI tahu konteksnya saat pelanggan membalas. Kirim header Idempotency-Key supaya satu pesanan tidak terkirim dua kali",
+      en: "Send text, image (max 5 MB), or file/document (PDF, CSV, Excel, etc. max 100 MB, JSON/multipart) to a number or WhatsApp group. Official-channel numbers: the first message to a customer uses a Meta-approved template, replace `teks` with {templat: {nama, bahasa?, variabel: {nama: \"Budi\", produk: \"...\"}, tombol?}}; the text is saved to the history so the AI has context when the customer replies. Send an Idempotency-Key header so one order is never sent twice",
+    },
     minta: { nomor_id: "12", ke: "6289876543210", teks: "Pesanan kakak siap diambil!" },
     jawab: { id: "981", status: "antre" },
     status: 202,
@@ -204,8 +223,8 @@ export const ENDPOINT_DOK: EndpointDok[] = [
     jalur: "/nomor/{id}/jalur",
     fitur: "wa.resmi",
     ringkas: {
-      id: "Pasang jalur resmi dengan aplikasi Meta & WABA Anda sendiri (lalu arahkan webhook Meta ke webhook_url), atau {jalur: \"baileys\"} untuk kembali ke QR. Token tidak pernah dikembalikan",
-      en: "Switch to the official channel with your own Meta app & WABA (then point the Meta webhook at webhook_url), or {jalur: \"baileys\"} to go back to QR. The token is never returned",
+      id: "Pasang jalur resmi dengan aplikasi Meta & WABA Anda sendiri (lalu arahkan webhook Meta ke webhook_url), atau {jalur: \"baileys\"} untuk kembali ke QR. Nomor Official SendWia: {jalur: \"resmi\", penyedia: \"sendwia\", api_key, akun_id?, nomor_cadangan_id?} (butuh fitur wa.sendwia; webhook SendWia dipasang otomatis). Token & API key tidak pernah dikembalikan",
+      en: "Switch to the official channel with your own Meta app & WABA (then point the Meta webhook at webhook_url), or {jalur: \"baileys\"} to go back to QR. SendWia Official number: {jalur: \"resmi\", penyedia: \"sendwia\", api_key, akun_id?, nomor_cadangan_id?} (needs the wa.sendwia feature; the SendWia webhook is registered automatically). Tokens & API keys are never returned",
     },
     minta: { jalur: "resmi", phone_number_id: "109876543210987", waba_id: "203040506070809", token: "EAAG...", app_secret: "0123456789abcdef0123456789abcdef", pin: "123456" },
     jawab: { jalur: "resmi", webhook_url: "https://mesin-anda.com/api/wa/meta/Xk3p...", verify_token: "vt_9QmZ...", nomor: "6281234567890", nama: "Toko Maju", peringatan: [] },
@@ -215,10 +234,34 @@ export const ENDPOINT_DOK: EndpointDok[] = [
     metode: "POST",
     jalur: "/nomor/{id}/templat-wa",
     fitur: "wa.resmi",
-    ringkas: { id: "Ajukan template ke Meta ({nama, isi, kode_tahap?, bahasa?}), atau {bawaan: true} untuk semua template follow-up bawaan", en: "Submit a template to Meta ({nama, isi, kode_tahap?, bahasa?}), or {bawaan: true} for all built-in follow-up templates" },
+    ringkas: {
+      id: "Ajukan template ke Meta ({nama, isi, kode_tahap?, bahasa?}), atau {bawaan: true} untuk semua template follow-up bawaan. Nomor SendWia juga menerima variabel bebas ({{produk}}), kategori UTILITY/MARKETING, contoh isi tiap variabel, tombol URL, dan footer",
+      en: "Submit a template to Meta ({nama, isi, kode_tahap?, bahasa?}), or {bawaan: true} for all built-in follow-up templates. SendWia numbers also accept free variables ({{produk}}), UTILITY/MARKETING category, an example per variable, a URL button, and a footer",
+    },
     minta: { nama: "prospek_lanjutan_1", isi: "Halo {{nama}}, kemarin sempat tanya soal pesanan di {{usaha}}. Ada yang bisa kami bantu lagi?", kode_tahap: "prospek_1", bahasa: "id" },
     jawab: { ...TEMPLAT_WA, status: "PENDING" },
     status: 201,
+  },
+  {
+    metode: "GET",
+    jalur: "/nomor/{id}/jalur/sendwia",
+    fitur: "wa.sendwia",
+    ringkas: {
+      id: "Nomor SendWia: pemakaian bulan ini (jatah 1.000 balasan gratis dari Meta, template, tautan pindah, biaya), saldo SendWia, dan mode. gratis = AI menjawab di nomor resmi; tautan = jatah hampir habis, balasan dialihkan ke nomor QR cadangan",
+      en: "SendWia number: this month's usage (Meta's 1,000 free replies, templates, redirect links, cost), SendWia balance, and mode. gratis = the AI replies on the official number; tautan = the free allowance is nearly used up, replies are redirected to the backup QR number",
+    },
+    jawab: SENDWIA,
+  },
+  {
+    metode: "PATCH",
+    jalur: "/nomor/{id}/jalur/sendwia",
+    fitur: "wa.sendwia",
+    ringkas: {
+      id: "Ubah nomor QR cadangan (null = tanpa pengalihan), batas_gratis (0–1000, bawaan 900), atau pesan_pindah (wajib memuat {tautan}). Hanya kolom yang dikirim",
+      en: "Change the backup QR number (null = no redirect), batas_gratis (0–1000, default 900), or pesan_pindah (must contain {tautan}). Only the fields sent",
+    },
+    minta: { nomor_cadangan_id: "12", batas_gratis: 900 },
+    jawab: SENDWIA,
   },
   { metode: "POST", jalur: "/nomor/{id}/templat-wa/sinkron", fitur: "wa.resmi", ringkas: { id: "Tarik ulang status semua template dari Meta", en: "Re-fetch every template's status from Meta" }, jawab: { data: [TEMPLAT_WA] } },
   { metode: "DELETE", jalur: "/nomor/{id}/templat-wa/{nama}", fitur: "wa.resmi", ringkas: { id: "Hapus template dari Meta & daftar nomor", en: "Delete a template from Meta & the number" }, jawab: { ok: true } },

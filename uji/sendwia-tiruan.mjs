@@ -14,6 +14,8 @@ export async function mulaiSendwia() {
     permintaan: [],
     saldo: 75000,
     harga: 666,
+    /** Harga pesan non-template (0 = masih dalam jatah gratis Meta). */
+    hargaLayanan: 0,
     /** null = normal; { status, code, message } = galat untuk POST /messages berikutnya; "putus" = koneksi diputus. */
     galatKirim: null,
     /** Alasan preflight, mis. { code: "device_disconnected", message } (jawaban asli SendWia 2026-12-18). */
@@ -56,7 +58,7 @@ export async function mulaiSendwia() {
     if (p === "/templates") {
       if (st.tolakTemplat && j.meta_name.includes(st.tolakTemplat))
         return galat(403, "content_blocked", "Template tidak disimpan: isinya melanggar Syarat & Ketentuan SendWia poin 4 (Kebijakan Penggunaan Wajar), yang melarang promosi judi, penipuan, phishing, serta penagihan utang/pinjaman.");
-      const t = { id: 40 + st.templat.length, gateway: "official", name: j.name, meta_name: j.meta_name, status: "PENDING", category: j.category, rejection_reason: null };
+      const t = { id: 40 + st.templat.length, gateway: "official", name: j.name, meta_name: j.meta_name, status: "PENDING", category: j.category, rejection_reason: null, aju: j };
       st.templat.push(t);
       return jawab(200, { data: t });
     }
@@ -70,6 +72,11 @@ export async function mulaiSendwia() {
         delete t.statusMeta;
       }
       return jawab(200, { data: t });
+    }
+    if (satu && req.method === "DELETE") {
+      const ada = st.templat.some((x) => x.id === Number(satu[1]));
+      st.templat = st.templat.filter((x) => x.id !== Number(satu[1]));
+      return ada ? jawab(200, { data: {} }) : galat(404, "template_not_found", "x");
     }
     const ulang = /^\/templates\/(\d+)\/submit$/.exec(p);
     if (ulang) {
@@ -96,7 +103,7 @@ export async function mulaiSendwia() {
       if (st.galatKirim) return galat(st.galatKirim.status, st.galatKirim.code, st.galatKirim.message);
       const k = req.headers["idempotency-key"];
       if (idem.has(k)) return jawab(200, idem.get(k));
-      const biaya = j.type === "template" ? st.harga : 0;
+      const biaya = j.type === "template" ? st.harga : st.hargaLayanan;
       if (j.max_charge_idr < biaya) return galat(422, "max_charge_exceeded", "Biaya melebihi pagar anggaran.");
       st.saldo -= biaya;
       st.kiriman.push(j);

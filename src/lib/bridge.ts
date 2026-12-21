@@ -1122,6 +1122,11 @@ export async function aturJedaChat(kunci: string, sampai: number): Promise<void>
     ON CONFLICT (kunci) DO UPDATE SET jeda_sampai = EXCLUDED.jeda_sampai`;
 }
 
+/** aturJedaChat untuk chat yang dikenal dari sesi & alamatnya (jalur resmi SendWia saat pelanggan dialihkan, wa-resmi.ts). */
+export function jedaChatAlamat(sesi: string, alamat: string, sampai: number): Promise<void> {
+  return aturJedaChat(kunciChat(sesi, alamat), sampai);
+}
+
 export async function bangunkanChat(numberId: number, kunci: string): Promise<void> {
   const a = st.antre.get(kunci);
   if (a) {

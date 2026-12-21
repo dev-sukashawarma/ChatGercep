@@ -369,8 +369,11 @@ export function renderTemplat(isi: string, nilai: Record<string, string>): strin
   return isi.replace(POLA_VAR, (_, n: string) => nilai[n] ?? "");
 }
 
-/** Validasi isi template sebelum diajukan ke Meta. */
-export function periksaIsiTemplat(isi: string): string | null {
+/**
+ * Validasi isi template sebelum diajukan ke Meta. bebas = nama variabel apa pun (template API nomor SendWia, mis.
+ * {{produk}}); tanpa itu hanya {{nama}} & {{usaha}} yang bisa diisi follow-up.
+ */
+export function periksaIsiTemplat(isi: string, bebas = false): string | null {
   const t = isi.trim();
   if (t.length < 20) return "Isi template terlalu pendek.";
   if (t.length > 1024) return "Isi template maksimal 1.024 karakter (batas Meta).";
@@ -379,7 +382,8 @@ export function periksaIsiTemplat(isi: string): string | null {
   const vars = variabelTemplat(t);
   const tanpaVar = t.replace(POLA_VAR, "").trim();
   if (vars.length && tanpaVar.length < vars.length * 15) return "Teks tetap terlalu sedikit dibanding jumlah variabel.";
-  for (const v of vars) if (!(v in CADANGAN_VAR)) return `Variabel {{${v}}} tidak dikenal. Pakai {{nama}} dan/atau {{usaha}}.`;
+  if (vars.length > 10) return "Maksimal 10 variabel dalam satu template.";
+  if (!bebas) for (const v of vars) if (!(v in CADANGAN_VAR)) return `Variabel {{${v}}} tidak dikenal. Pakai {{nama}} dan/atau {{usaha}}.`;
   if (/\{\{(?!\s*[a-z_][a-z0-9_]*\s*\}\})/.test(t)) return "Format variabel salah. Contoh yang benar: {{nama}}.";
   return null;
 }

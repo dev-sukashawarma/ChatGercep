@@ -5,7 +5,8 @@ import { AntreanError, MAKS_DOKUMEN_BYTE, masukkanPesan } from "@/lib/mesin/antr
 
 /**
  * POST /api/v1/pesan -> 202 {id, status: "antre"}.
- * Menerima JSON ({nomor_id, ke, teks?, gambar?: {base64, mime, caption?}, dokumen?: {base64, nama, mime?, caption?}})
+ * Menerima JSON ({nomor_id, ke, teks?, gambar?: {base64, mime, caption?}, dokumen?: {base64, nama, mime?, caption?},
+ * templat?: {nama, bahasa?, variabel?, tombol?}} — templat hanya untuk nomor jalur resmi, menggantikan teks/gambar/dokumen)
  * maupun multipart/form-data (field nomor_id, ke, teks?, caption?, serta berkas `dokumen`/`berkas` maks 100 MB).
  * Pesan masuk antrean anti-blokir; status akhirnya lewat GET /pesan/{id} atau webhook pesan.status.
  */
@@ -67,6 +68,7 @@ export async function POST(req: Request) {
           teks: b.data.teks,
           gambar: b.data.gambar && typeof b.data.gambar === "object" ? (b.data.gambar as Record<string, unknown>) : null,
           dokumen: dok && typeof dok === "object" ? (dok as Record<string, unknown>) : null,
+          templat: b.data.templat,
         });
         return { status: 202, body: { id: String(p.id), status: p.status } };
       } catch (e) {

@@ -3,8 +3,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { PenggunaError } from "./pengguna";
 
 /**
- * Klien REST API v2 SendWia (https://app.sendwia.com/developer/docs). Hanya dipakai CRM internal (crm-wa.ts), tidak oleh
- * nomor pelanggan. SENDWIA_API_URL menimpa alamatnya untuk uji lokal.
+ * Klien REST API v2 SendWia (https://app.sendwia.com/developer/docs). Dipakai CRM internal (crm-wa.ts) dan nomor jalur
+ * resmi yang memakai SendWia (wa-resmi-sendwia.ts). SENDWIA_API_URL menimpa alamatnya untuk uji lokal.
  */
 const dasar = (): string => (process.env.SENDWIA_API_URL || "https://api.sendwia.com").replace(/\/+$/, "");
 
