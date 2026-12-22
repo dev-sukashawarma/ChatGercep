@@ -286,6 +286,8 @@ export async function ambilPesanPercakapan(
 const RIWAYAT_BARIS = 30;
 const RIWAYAT_SESI_BARU = 14;
 const RIWAYAT_TEKS_MAKS = 500;
+/** Seluruh percakapan (penyedia tanpa ingatan): pesan panjang tidak dipotong di tengah, tawaran & harga ada di akhirnya. */
+const RIWAYAT_TEKS_LENGKAP_MAKS = 1_200;
 const RIWAYAT_TOTAL_MAKS = 4_000;
 const LABEL_PERAN: Record<PeranPesan, string> = { 0: "Pelanggan", 1: "Kamu (AI)", 2: "Pemilik nomor" };
 const jamWib = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -325,7 +327,7 @@ export async function riwayatUntukAi(kunci: string, opsi: { sesiBaru: boolean; t
     const m = urut[i];
     const bersih = m.peran === 1 ? buangTandaSistem(m.teks) : m.teks;
     if (m.peran === 1 && !bersih) continue;
-    const isi = bersih.replace(/\s*\n\s*/g, " / ").slice(0, RIWAYAT_TEKS_MAKS);
+    const isi = bersih.replace(/\s*\n\s*/g, " / ").slice(0, opsi.lengkap ? RIWAYAT_TEKS_LENGKAP_MAKS : RIWAYAT_TEKS_MAKS);
     const baris = `[${jamWib.format(m.waktu * 1000)}] ${LABEL_PERAN[m.peran]}: ${isi}`;
     if (terpakai + baris.length > (opsi.lengkap ? RIWAYAT_LENGKAP_MAKS : RIWAYAT_TOTAL_MAKS) && keluar.length) break;
     keluar.push(baris);

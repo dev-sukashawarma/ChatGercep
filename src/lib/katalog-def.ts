@@ -1,4 +1,5 @@
 import { angka } from "./format";
+import { ATURAN_LINK_PRODUK, kodeTautan, tanpaTautan, tautanProduk } from "./tautan-produk";
 
 /**
  * Katalog produk per nomor (fitur akun berbayar): bentuk data, blok pesan sistem untuk AI, pengurai tag kirim, dan
@@ -76,6 +77,8 @@ export const BATAS_KATALOG = {
   fotoByte: 1_500_000,
   /** Foto yang dikirim sekaligus dalam satu balasan. */
   fotoPerBalasan: 10,
+  /** Lebih dari ini = katalog besar: tidak pernah dikirim sekaligus (puluhan baris + foto terasa seperti spam). */
+  kirimSemua: 40,
 } as const;
 
 export const MAKS_HARGA_PRODUK = 2_000_000_000;
@@ -102,25 +105,38 @@ Kirim dengan tag <kirim_produk> yang sama di baris paling akhir, berisi SEMUA ko
 
 /**
  * Blok pesan sistem: katalog sebagai sumber fakta resmi (nama, harga, ketersediaan) plus cara mengirimnya, lalu
- * gambar panduan (bila ada). Kosong bila keduanya belum ada.
+ * gambar panduan (bila ada). Kosong bila keduanya belum ada. `kodeLink`: link produk ditulis sebagai kode {{LINK_P12}}
+ * yang diganti sistem sebelum dikirim (hanya untuk pemanggil yang memakai tanyaAiTerjaga dengan opsi `belanja`).
  */
-export function blokKatalog(semua: Produk[]): string {
+export function blokKatalog(semua: Produk[], opsi: { kodeLink?: boolean } = {}): string {
   const panduan = blokPanduan(semua.filter(itemPanduan));
   const daftar = semua.filter((p) => !itemPanduan(p));
   if (!daftar.length) return panduan;
+  const adaLink = !!opsi.kodeLink && daftar.some((p) => p.tersedia && tautanProduk(p));
   const baris = daftar.flatMap((p) => [
-    `[P${p.id}] ${p.nama} — ${hargaTeks(p)}${p.deskripsi ? ` — ${p.deskripsi.replace(/\s*\n\s*/g, " / ")}` : ""}${p.tersedia ? "" : " — HABIS"}${p.adaFoto ? " (ada foto)" : ""}`,
+    `[P${p.id}] ${p.nama} — ${hargaTeks(p)}${keterangan(p, adaLink)}${p.tersedia ? "" : " — HABIS"}${p.adaFoto ? " (ada foto)" : ""}`,
     ...(p.tersedia ? (p.materi ?? []).map((m) => `   [M${m.id}] ${m.topik} (${labelJenis(m.jenis)})${m.teks ? `: ${ringkasTeks(m.teks)}` : ""}`) : []),
   ]);
+  const besar = daftar.length > BATAS_KATALOG.kirimSemua;
   const adaMateri = daftar.some((p) => p.tersedia && p.materi?.length);
   return `<katalog_produk>
 Katalog produk resmi nomor ini. Sumber fakta untuk nama produk, harga, dan ketersediaan (bila berbeda dengan bagian lain pengetahuan, ikuti katalog ini).
 ${baris.join("\n")}
-Kamu BISA mengirim katalog ke pelanggan. Bila pelanggan minta (atau setuju dikirimi) katalog/menu/daftar produk/pricelist/foto produk, atau menanyakan produk tertentu yang ada fotonya, tulis jawabanmu seperti biasa (singkat, misalnya "Ini katalog kami ya Kak 👇") lalu di BARIS PALING AKHIR tambahkan tepat satu tag:
+Kamu BISA mengirim katalog ke pelanggan. Bila pelanggan minta (atau setuju dikirimi) ${besar ? "foto produk" : "katalog/menu/daftar produk/pricelist/foto produk"}, atau menanyakan produk tertentu yang ada fotonya, tulis jawabanmu seperti biasa (singkat, misalnya "${besar ? "Ini fotonya" : "Ini katalog kami"} ya Kak 👇") lalu di BARIS PALING AKHIR tambahkan tepat satu tag:
 <kirim_produk>P12,P15</kirim_produk> untuk produk tertentu (maksimal ${BATAS_KATALOG.fotoPerBalasan}); foto, nama, dan harganya terkirim otomatis setelah jawabanmu.
-<kirim_produk>semua</kirim_produk> untuk seluruh katalog; daftar lengkap + foto terkirim otomatis, jadi jangan menulis ulang seluruh daftar di jawabanmu.
-Baru menawarkan ("mau aku kirimkan katalognya?") = tanpa tag; kirim setelah pelanggan mau. Hanya pakai kode P yang ada di daftar. Produk HABIS jangan ditawarkan; bila ditanya, bilang sedang habis. Tag tidak terlihat pelanggan. Dengan tag itu kamu boleh bilang "aku kirimkan fotonya ya"; tanpa tag jangan.${adaMateri ? `\n${ATURAN_MATERI}` : ""}
+${besar ? BESAR : SEMUA}
+Baru menawarkan ("mau aku kirimkan katalognya?") = tanpa tag; kirim setelah pelanggan mau. Hanya pakai kode P yang ada di daftar. Produk HABIS jangan ditawarkan; bila ditanya, bilang sedang habis. Tag tidak terlihat pelanggan. Dengan tag itu kamu boleh bilang "aku kirimkan fotonya ya"; tanpa tag jangan.${adaLink ? `\n${ATURAN_LINK_PRODUK}` : ""}${adaMateri ? `\n${ATURAN_MATERI}` : ""}
 </katalog_produk>${panduan ? `\n${panduan}` : ""}`;
+}
+
+const SEMUA = "<kirim_produk>semua</kirim_produk> untuk seluruh katalog; daftar lengkap + foto terkirim otomatis, jadi jangan menulis ulang seluruh daftar di jawabanmu.";
+const BESAR = "Katalog ini besar, jadi TIDAK dikirim sekaligus dan jangan ditulis semua. Pelanggan minta katalog/daftar semua produk: sebut singkat jenis-jenis produknya, tanya kebutuhannya, dan beri alamat website/toko bila ada di pengetahuan.";
+
+/** " — keterangan — link: {{LINK_P1}}" untuk satu baris katalog. */
+function keterangan(p: Produk, kodeLink: boolean): string {
+  const link = kodeLink && tautanProduk(p);
+  const isi = (link ? tanpaTautan(p.deskripsi) : p.deskripsi).replace(/\s*\n\s*/g, " / ");
+  return `${isi ? ` — ${isi}` : ""}${link && p.tersedia ? ` — link: ${kodeTautan(p.id)}` : ""}`;
 }
 
 /** Teks materi untuk pesan sistem: satu baris, dipotong. */
@@ -180,6 +196,7 @@ export type MateriKirim = Materi & { produk: string };
 export function pilihUntukKirim(daftar: Produk[], tag: KirimProduk): { daftarTeks: boolean; foto: Produk[]; materi: MateriKirim[] } {
   const perMateri = new Map(daftar.filter((p) => p.tersedia).flatMap((p) => (p.materi ?? []).map((m) => [m.id, { ...m, produk: p.nama }] as const)));
   const materi = tag.materi.map((id) => perMateri.get(id)).filter((m): m is MateriKirim => !!m);
+  if (tag.semua && daftar.filter((p) => !itemPanduan(p)).length > BATAS_KATALOG.kirimSemua) return { daftarTeks: false, foto: [], materi };
   if (tag.semua) return { daftarTeks: true, foto: daftar.filter((p) => p.tersedia && p.adaFoto && !itemPanduan(p)).slice(0, BATAS_KATALOG.fotoPerBalasan), materi };
   const per = new Map(daftar.map((p) => [p.id, p]));
   return { daftarTeks: false, foto: tag.produk.map((id) => per.get(id)).filter((p): p is Produk => !!p && p.tersedia && p.adaFoto), materi };

@@ -15,7 +15,8 @@
 
 import { ambilKirimProduk } from "./katalog-def";
 
-export type JenisPelanggaran = "identitas" | "janji" | "angka" | "robotik" | "mesin";
+/** "belanja" = produk/link yang dibahas meleset (tautan-produk.ts, periksaBelanja); jenis lain diperiksa di sini. */
+export type JenisPelanggaran = "identitas" | "janji" | "angka" | "robotik" | "mesin" | "belanja";
 
 export interface Pelanggaran {
   jenis: JenisPelanggaran;
@@ -113,8 +114,8 @@ const AKSI_KIRIM = /(?:kirim(?:kan|in)?|mengirim(?:kan)?)$/i;
 function adaJanji(kalimat: string, bolehKirim = false, katalogAktif = false): boolean {
   for (const pola of JANJI)
     for (const m of kalimat.matchAll(pola)) {
-      // "Mau aku kirimkan katalognya?": tawaran, bukan janji; dikirim lewat tag setelah pelanggan mau.
-      if (katalogAktif && AKSI_KIRIM.test(m[0]) && /\?\s*$/.test(kalimat.trim())) continue;
+      // "Mau aku kirimkan katalognya?", "aku bantu carikan link-nya?": tawaran, bukan janji; dikirim lewat tag setelah pelanggan mau.
+      if (katalogAktif && (AKSI_KIRIM.test(m[0]) || /(?:men)?carikan$/i.test(m[0])) && /\?\s*$/.test(kalimat.trim())) continue;
       if (NEGASI_SEBELUM.test(kalimat.slice(Math.max(0, m.index - 30), m.index))) continue;
       if (/^(?:kami|kita)\b/i.test(m[0]) && !/\bsudah\b/i.test(m[0]) && SUBJEK_TIM.test(kalimat.slice(Math.max(0, m.index - 20), m.index))) continue;
       if (bolehKirim && AKSI_KIRIM.test(m[0])) continue;
@@ -229,12 +230,13 @@ function bilanganSumber(sumber: string): Set<number> {
 export function periksaJawaban(
   jawaban: string,
   sumber: string,
-  opsi: { adaFoto?: boolean; katalog?: boolean; pesanPelanggan?: string } = {}
+  opsi: { adaFoto?: boolean; katalog?: boolean; pesanPelanggan?: string; adaLink?: boolean } = {}
 ): Pelanggaran[] {
   const p: Pelanggaran[] = [];
   // Tag kirim katalog: "aku kirimkan fotonya ya" jadi benar (foto memang dikirim setelah jawaban ini).
   const kp = ambilKirimProduk(jawaban);
-  const bolehKirim = !!opsi.katalog && !!kp.produk;
+  // Begitu juga "ini aku kirimkan link-nya" bila link produknya memang ada di jawaban (opsi.adaLink).
+  const bolehKirim = (!!opsi.katalog && !!kp.produk) || !!opsi.adaLink;
   jawaban = kp.teks;
   const angkaDiperiksa = jawaban;
   const kalimat = jawaban.split(/(?<=[.!?\n])\s+/);
@@ -274,7 +276,7 @@ export function periksaJawaban(
 export function pangkasPelanggaran(
   teks: string,
   sumber: string,
-  opsi: { adaFoto?: boolean; katalog?: boolean; pesanPelanggan?: string } = {}
+  opsi: { adaFoto?: boolean; katalog?: boolean; pesanPelanggan?: string; adaLink?: boolean } = {}
 ): string | null {
   // Akhir kalimat = tanda baca yang diikuti spasi (titik di "Rp25.000" bukan akhir kalimat) atau baris baru.
   const bagian = teks.split(/((?<=[.!?])[^\S\n]+|\n+)/);
@@ -303,6 +305,7 @@ const PENJELASAN: Record<JenisPelanggaran, string> = {
   janji:
     'menjanjikan tindakan yang tidak bisa kamu lakukan sendiri (mengirim, meneruskan, mengecek, mencatat, menyiapkan, menyuruh menunggu). Ganti dengan arahan jujur seperti "tim kami bakal bantu cek langsung di chat ini" (jangan bilang aku/kami yang mengerjakannya, jangan sebut waktu), dan pertahankan bagian lain jawabanmu: empati, informasi, dan pertanyaan detail',
   angka: "menulis angka/nominal/nomor/tautan yang tidak ada di sumber",
+  belanja: "tidak nyambung dengan produk yang sedang dibahas, atau tidak memberi link produknya",
   mesin:
     "menyebut nama mesin, model, atau perusahaan AI di balik jawabanmu. Jangan sebut sama sekali; bila ditanya kamu pakai AI apa, jawab bahwa kamu asisten dari tim ini dan detail teknisnya tidak bisa dibagikan",
   robotik:

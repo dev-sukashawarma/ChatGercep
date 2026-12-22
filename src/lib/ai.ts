@@ -9,6 +9,7 @@ import { tarifModel } from "./tarif";
 import { type JenisAbaikan, ambilAbaikan, buangTagAbaikan } from "./spam";
 import { buangTagTeruskan } from "./teruskan";
 import { type KirimProduk, ambilKirimProduk } from "./katalog-def";
+import { type Belanja, gantiKodeTautan, periksaBelanja, rapikanBeranda, tautanProduk } from "./tautan-produk";
 import { type Label, type Minat, ambilNilai, bakukanTag, buangTandaSistem } from "./prospek-def";
 
 export { bakukanTag, buangTandaSistem };
@@ -428,12 +429,20 @@ export interface JawabanTerjaga extends JawabanAi {
  * tanyaAi + pemeriksa (src/lib/pemeriksa.ts). `sumber` = semua teks yang boleh jadi sumber fakta (pesan sistem,
  * pesan lawan bicara, riwayat chat lengkap). Draf yang melanggar ditulis ulang sekali dengan umpan balik yang
  * spesifik; bila tetap melanggar, dikirim jawaban aman. Biaya, token, dan waktu kedua panggilan dijumlahkan.
+ * `belanja` (katalog + produk yang dibahas): kode link diganti alamat asli, dan jawaban yang meleset dari produk yang
+ * sedang dibahas ikut ditulis ulang (tautan-produk.ts).
  */
 export async function tanyaAiTerjaga(
   r: PermintaanAi,
   sumber: string,
-  opsiJaga: { saringSpam?: boolean; katalog?: boolean; gaya?: boolean; nilai?: boolean } = {}
+  opsiJaga: { saringSpam?: boolean; katalog?: boolean; gaya?: boolean; nilai?: boolean; belanja?: Belanja } = {}
 ): Promise<JawabanTerjaga> {
+  const belanja = opsiJaga.belanja;
+  // Link produk hanya tampil sebagai kode di pesan sistem: alamat aslinya ikut jadi sumber sah bagi pemeriksa tautan.
+  if (belanja) sumber = [sumber, ...belanja.produk.map(tautanProduk).filter(Boolean)].join("\n");
+  const isiLink = (t: string): string => (belanja ? rapikanBeranda(gantiKodeTautan(t, belanja.produk), belanja) : t);
+  const adaLink = (t: string): boolean => !!belanja?.produk.some((p) => { const u = tautanProduk(p); return !!u && t.includes(u); });
+  const periksa = (t: string): Pelanggaran[] => [...periksaJawaban(t, sumber, { ...opsi, adaLink: adaLink(t) }), ...(belanja ? periksaBelanja(t, belanja) : [])];
   const j1 = await tanyaAi(r);
   // Tag penilaian pesan selalu dibuang dari teks pelanggan; labelnya dipakai hanya bila diminta.
   const n1 = ambilNilai(bakukanTag(j1.teks));
@@ -446,7 +455,7 @@ export async function tanyaAiTerjaga(
   const abaikan = opsiJaga.saringSpam ? ambilAbaikan(j1.teks) : null;
   if (abaikan) return { ...j1, teks: "", pelanggaran: [], ditulisUlang: false, aman: false, kirimProduk: null, abaikan, nilai, minat, beli, tahap };
   // Sisa tag <teruskan> (fitur lama yang sudah dicabut) dibuang sebelum diperiksa supaya isinya tidak dinilai.
-  j1.teks = buangTagTeruskan(buangTagAbaikan(j1.teks));
+  j1.teks = isiLink(buangTagTeruskan(buangTagAbaikan(j1.teks)));
   // Hanya tag penilaian tanpa jawaban (mis. "ok makasih" saat urusan sudah tuntas): tidak ada yang dikirim.
   if (nilai && !j1.teks) return { ...j1, teks: "", pelanggaran: [], ditulisUlang: false, aman: false, kirimProduk: null, abaikan: null, nilai, minat, beli, tahap };
   // `gaya`: pemeriksaan gaya robot memakai pesan pelanggan (ditanya "ini bot?" = boleh menjawab jujur).
@@ -457,7 +466,7 @@ export async function tanyaAiTerjaga(
     return { teks: buangTandaSistem(k.teks), produk: opsi.katalog ? k.produk : null };
   };
   const d1 = pisah(j1.teks);
-  const p1 = periksaJawaban(j1.teks, sumber, opsi);
+  const p1 = periksa(j1.teks);
   if (!p1.length) return { ...j1, teks: d1.teks, pelanggaran: [], ditulisUlang: false, aman: false, kirimProduk: d1.produk, abaikan: null, nilai, minat, beli, tahap };
 
   // Sesi Hermes terpisah supaya draf yang ditolak tidak masuk ingatan percakapan aslinya.
@@ -470,14 +479,15 @@ export async function tanyaAiTerjaga(
     tokenKeluar: tambah(j1.tokenKeluar, j2.tokenKeluar),
     biayaUsd: tambah(j1.biayaUsd, j2.biayaUsd),
   };
-  j2.teks = buangTagTeruskan(buangTagAbaikan(ambilNilai(bakukanTag(j2.teks)).teks));
+  j2.teks = isiLink(buangTagTeruskan(buangTagAbaikan(ambilNilai(bakukanTag(j2.teks)).teks)));
   const d2 = pisah(j2.teks);
-  // Sisa pelanggaran hanya soal gaya (masih terdengar robot): tulisan ulang tetap lebih baik daripada jawaban aman.
-  const p2 = periksaJawaban(j2.teks, sumber, opsi).filter((x) => x.jenis !== "robotik");
+  // Sisa pelanggaran hanya soal gaya atau link produk: tulisan ulang tetap lebih baik daripada jawaban aman.
+  const p2 = periksaJawaban(j2.teks, sumber, { ...opsi, adaLink: adaLink(j2.teks) }).filter((x) => x.jenis !== "robotik");
   if (!p2.length) return { ...gabung, teks: d2.teks, pelanggaran: p1, ditulisUlang: true, aman: false, kirimProduk: d2.produk, abaikan: null, nilai, minat, beli, tahap };
   // Tetap melanggar: buang hanya kalimat yang melanggar (tulisan ulang dulu, lalu draf pertama). Jawaban aman hanya
   // bila tidak ada yang tersisa, supaya pertanyaan yang sebenarnya terjawab tidak berubah jadi "nanti dijawab tim".
-  const sisa = pangkasPelanggaran(d2.teks, sumber, { ...opsi, katalog: false }) ?? pangkasPelanggaran(d1.teks, sumber, { ...opsi, katalog: false });
+  const pangkas = (t: string) => pangkasPelanggaran(t, sumber, { ...opsi, katalog: false, adaLink: adaLink(t) });
+  const sisa = pangkas(d2.teks) ?? pangkas(d1.teks);
   if (sisa) return { ...gabung, teks: sisa, pelanggaran: p1, ditulisUlang: true, aman: false, dipangkas: true, kirimProduk: null, abaikan: null, nilai, minat, beli, tahap };
   return { ...gabung, teks: jawabanAman(r.pesan), pelanggaran: p1, ditulisUlang: true, aman: true, kirimProduk: null, abaikan: null, nilai, minat, beli, tahap };
 }

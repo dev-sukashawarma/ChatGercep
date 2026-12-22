@@ -15,6 +15,8 @@ import { alasanSpam } from "@/lib/spam";
 import { periksaSpamCepat } from "@/lib/spam-cepat";
 import { type KirimProduk, type Produk, captionMateri, captionProduk, daftarProduk, katalogBoleh, namaBerkasMateri, perluDaftar, pilihUntukKirim, teksKatalog } from "@/lib/katalog";
 import { katalogPintarNomor } from "@/lib/katalog-pintar";
+import { itemPanduan } from "@/lib/katalog-def";
+import { fokusBelanja } from "@/lib/tautan-produk";
 import { staf } from "@/lib/peran";
 
 /** Nama jenis pesan yang diabaikan AI, untuk tampilan Uji bot versi Inggris. */
@@ -101,12 +103,14 @@ export async function POST(req: Request) {
     : [];
   // Posisi obrolan uji dari riwayat browser (waktu tidak diketahui): sudah ada balasan = jangan membuka dengan salam lagi.
   const posisi = { balasan: semuaRiwayat.filter((r) => r.startsWith("Kamu (AI)")).length, detikSejakBalasan: null };
+  const fokus = fokusBelanja(katalog.filter((p) => !itemPanduan(p)), teksPesan, [...semuaRiwayat].reverse());
   const { sistem, konteks, pelajaran } = await susunSistem(nomor, `${(b?.kueriLalu ?? "").slice(0, 2000)}\n${teksPesan}`, {
     adaFoto: gambar.length > 0,
     riwayat: lengkap ? semuaRiwayat : [],
     riwayatLengkap: lengkap,
     saringSpam,
     katalog,
+    fokus,
     nilaiPesan: nomor.saring_prospek,
     posisi,
     obrolan: { pesan: teksPesan, sebelumnya: (b?.kueriLalu ?? "").slice(0, 2000), lalu: async () => [...semuaRiwayat].reverse() },
@@ -114,7 +118,7 @@ export async function POST(req: Request) {
   // Nama mesin/model, biaya, dan galat mentah hanya untuk admin; pengguna biasa tidak perlu tahu mesin di baliknya.
   const admin = staf(user.peran);
   try {
-    const j = await tanyaAiTerjaga({ sessionId: `uji-${user.id}-${nomor.id}-${sesi}`, sistem, pesan, gambar, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes }, [sistem, pesan, ...semuaRiwayat].join("\n"), { saringSpam, katalog: katalog.length > 0, gaya: true, nilai: nomor.saring_prospek });
+    const j = await tanyaAiTerjaga({ sessionId: `uji-${user.id}-${nomor.id}-${sesi}`, sistem, pesan, gambar, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes }, [sistem, pesan, ...semuaRiwayat].join("\n"), { saringSpam, katalog: katalog.length > 0, gaya: true, nilai: nomor.saring_prospek, belanja: fokus && { produk: katalog, fokus, pesan: teksPesan } });
     if (j.abaikan) {
       const alasan = j.abaikan.alasan ? ` (${j.abaikan.alasan})` : "";
       return jawab({

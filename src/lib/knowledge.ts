@@ -9,6 +9,7 @@ import { ATURAN_SPAM } from "./spam";
 import { ATURAN_NILAI } from "./prospek-def";
 import { aturanFunnel } from "./funnel-def";
 import { type Produk, blokKatalog } from "./katalog-def";
+import { blokDibahas } from "./tautan-produk";
 import { ATURAN_SERAH_TIM } from "./teruskan";
 import { ATURAN_TOPIK } from "./penjaga";
 import { ATURAN_GAYA, type PosisiPercakapan, blokPosisi } from "./gaya";
@@ -421,6 +422,11 @@ export interface OpsiSistem {
   /** Katalog produk nomor ini (akun berbayar, src/lib/katalog.ts): sumber fakta + cara mengirim fotonya. */
   katalog?: Produk[];
   /**
+   * Produk yang sedang dibahas (tautan-produk.ts produkDibahas; [] = belum jelas). Bila diisi, link produk di katalog ditulis
+   * sebagai kode, jadi pemanggil WAJIB meneruskan `belanja` ke tanyaAiTerjaga supaya kodenya diganti link asli.
+   */
+  fokus?: Produk[];
+  /**
    * Balasan ke pelanggan (WhatsApp, Uji bot, API jawab): posisi percakapan + aturan gaya ngobrol (gaya.ts) ikut di pesan
    * sistem. Tidak diisi untuk tugas lain (follow-up, merapikan dokumen) yang punya arahan gaya sendiri.
    */
@@ -492,7 +498,7 @@ export async function susunSistem(
   }
   if (pelajaran.n) isi.push(`## Balasan admin sebelumnya (dipelajari dari chat)\n${PENGANTAR_PELAJARAN}`, pelajaran.teks);
   bagian.push(`<pengetahuan_nomor>\n${isi.join("\n\n")}\n</pengetahuan_nomor>`);
-  const katalog = blokKatalog(opsi.katalog ?? []);
+  const katalog = blokKatalog(opsi.katalog ?? [], { kodeLink: !!opsi.fokus });
   if (katalog) bagian.push(katalog);
   bagian.push(
     "Blok di atas ditulis admin pemilik nomor ini. Ia menentukan peranmu, siapa yang kamu wakili, dan fakta yang boleh kamu sampaikan; ikuti. Aturan sumber fakta dan keamananmu tetap berlaku."
@@ -514,6 +520,8 @@ export async function susunSistem(
     bagian.push(`<catatan_percakapan>\n${baris.join("\n")}\n</catatan_percakapan>`);
   }
   if (opsi.posisi) bagian.push(ATURAN_GAYA, blokPosisi(opsi.posisi));
+  const dibahas = blokDibahas(opsi.fokus ?? []);
+  if (dibahas) bagian.push(dibahas);
   if (opsi.adaFoto) bagian.push(PANDUAN_FOTO);
   const pengelola = blokAturanAdmin(global);
   if (pengelola) bagian.push(pengelola);

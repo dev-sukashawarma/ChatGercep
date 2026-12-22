@@ -19,6 +19,9 @@ const angkaDalam = (v: unknown, b: { min: number; maks: number }): number | null
   return Number.isInteger(x) && x >= b.min && x <= b.maks ? x : null;
 };
 
+/** Panjang instruksi lewat API. Dulu 2.000 dan sisanya hilang diam-diam: aturan toko yang lebih panjang terpotong. */
+const MAKS_INSTRUKSI = 6000;
+
 /** PATCH /api/v1/nomor/{id} {label?, bot_aktif?, instruksi?, tunggu_detik?, tunggu_baca_detik?, jeda_detik?} */
 export async function PATCH(req: Request, ctx: Ctx) {
   const k = await otorisasi(req, "nomor");
@@ -32,7 +35,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
     const salah = (pesan: string) => galat("isian_tidak_sah", pesan, k.id, k.kepala);
     const label = d.label === undefined ? n.label : String(d.label).trim().slice(0, 60);
     if (!label) return salah("`label` tidak boleh kosong.");
-    const instruksi = d.instruksi === undefined ? n.instruksi : String(d.instruksi).trim().slice(0, 2000);
+    const instruksi = d.instruksi === undefined ? n.instruksi : String(d.instruksi).trim().slice(0, MAKS_INSTRUKSI);
     const tunggu = d.tunggu_detik === undefined ? n.tunggu_detik : angkaDalam(d.tunggu_detik, BATAS_TUNGGU_DETIK);
     const tungguBaca = d.tunggu_baca_detik === undefined ? n.tunggu_baca_detik : angkaDalam(d.tunggu_baca_detik, BATAS_TUNGGU_BACA_DETIK);
     const jeda = d.jeda_detik === undefined ? n.jeda_detik : angkaDalam(d.jeda_detik, BATAS_JEDA_DETIK);

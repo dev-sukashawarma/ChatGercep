@@ -3,6 +3,7 @@ import { buangTandaSistem, tanpaIngatan, tanyaAiTerjaga } from "@/lib/ai";
 import { aiUntukAkun } from "@/lib/langganan";
 import { adaKnowledge, susunSistem } from "@/lib/knowledge";
 import { daftarProduk } from "@/lib/katalog";
+import { fokusBelanja } from "@/lib/tautan-produk";
 import { nomorById } from "@/lib/numbers";
 import { TOLAK_KODE, adaKode } from "@/lib/penjaga";
 import { buangSalamUlang } from "@/lib/gaya";
@@ -44,13 +45,14 @@ export async function POST(req: Request) {
     const lengkap = tanpaIngatan(ai.penyedia);
     // Posisi obrolan dari riwayat pemanggil (waktu tidak diketahui): sudah ada balasan = jangan membuka dengan salam lagi.
     const posisi = { balasan: riwayat.filter((r) => r.startsWith("Kamu (AI)")).length, detikSejakBalasan: null };
-    const { sistem } = await susunSistem(nomor, pertanyaan, { riwayat: lengkap ? riwayat : [], riwayatLengkap: lengkap, saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog, posisi, obrolan: { pesan: pertanyaan, lalu: async () => [...riwayat].reverse() } });
+    const fokus = fokusBelanja(katalog, pertanyaan, [...riwayat].reverse());
+    const { sistem } = await susunSistem(nomor, pertanyaan, { riwayat: lengkap ? riwayat : [], riwayatLengkap: lengkap, saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog, fokus, posisi, obrolan: { pesan: pertanyaan, lalu: async () => [...riwayat].reverse() } });
     let j;
     try {
       j = await tanyaAiTerjaga(
         { sessionId: `api-${nomor.id}-${sesi}`, sistem, pesan: pertanyaan, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes },
         [sistem, pertanyaan, ...riwayat].join("\n"),
-        { saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog: katalog.length > 0, gaya: true },
+        { saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog: katalog.length > 0, gaya: true, belanja: fokus && { produk: katalog, fokus, pesan: pertanyaan } },
       );
     } catch (e) {
       console.error(`[api ${k.id}] AI tidak menjawab nomor=${nomor.id}: ${e instanceof Error ? e.message : e}`);
