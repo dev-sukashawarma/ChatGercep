@@ -20,6 +20,7 @@ import {
   type StatusUsaha,
 } from "@/lib/followup-def";
 import { useBahasa } from "./bahasa";
+import { IkonWhatsApp } from "./ikon-whatsapp";
 import Link from "./link";
 import { Pesan, Saklar, SubmitButton } from "./ui";
 
@@ -30,7 +31,23 @@ type T = ReturnType<typeof useBahasa>["t"];
  * status (rem, batas otomatis, kuota), dan daftar chat yang sedang/pernah di-follow-up dengan draf yang bisa diedit.
  * Aturan anti-blokir ada di src/lib/followup-usaha.ts.
  */
-export function PanelFollowup({ numberId, status, daftar, kini }: { numberId: number; status: StatusUsaha; daftar: BarisUsaha[]; kini: number }) {
+export function PanelFollowup({
+  numberId,
+  status,
+  daftar,
+  kini,
+  urlMinta,
+  urlSaklar,
+}: {
+  numberId: number;
+  status: StatusUsaha;
+  daftar: BarisUsaha[];
+  kini: number;
+  /** wa.me ke developer dengan pesan permintaan aktivasi yang sudah terisi. */
+  urlMinta: string;
+  /** Halaman saklar izin akun ini; hanya terisi bila yang membuka adalah developer. */
+  urlSaklar: string | null;
+}) {
   const { t, b } = useBahasa();
   const s = status.setelan;
   const nyala = s.aktif || s.ulangAktif;
@@ -63,7 +80,8 @@ export function PanelFollowup({ numberId, status, daftar, kini }: { numberId: nu
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-6">
-        {!status.boleh && (
+        {status.kunci === "izin" && <KartuMintaAktivasi urlMinta={urlMinta} urlSaklar={urlSaklar} />}
+        {status.kunci === "paket" && (
           <div className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <Lock className="mt-0.5 size-5 shrink-0 text-faint" aria-hidden />
@@ -82,8 +100,9 @@ export function PanelFollowup({ numberId, status, daftar, kini }: { numberId: nu
             </Link>
           </div>
         )}
-        {status.rem && <BannerRem numberId={numberId} alasan={status.rem.alasan} pada={status.rem.pada} kini={kini} />}
+        {status.rem && status.kunci !== "izin" && <BannerRem numberId={numberId} alasan={status.rem.alasan} pada={status.rem.pada} kini={kini} />}
 
+        {status.kunci !== "izin" && (<>
         <section aria-label={t("Status follow-up", "Follow-up status")} className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Kotak judul={t("Status", "Status")} isi={keadaan.label} nada={keadaan.nada} catatan={status.terhubung ? t("WhatsApp terhubung", "WhatsApp connected") : t("WhatsApp belum terhubung", "WhatsApp not connected")} />
           <Kotak judul={t("Terkirim hari ini", "Sent today")} isi={`${angka(status.kirimHariIni, b)} / ${angka(status.batasHariIni, b)}`} catatan={sebab} />
@@ -102,8 +121,9 @@ export function PanelFollowup({ numberId, status, daftar, kini }: { numberId: nu
             <FormFollowup numberId={numberId} awal={s} boleh={status.boleh} />
           </div>
         </section>
+        </>)}
 
-        <Daftar numberId={numberId} daftar={daftar} kini={kini} />
+        {(status.kunci !== "izin" || daftar.length > 0) && <Daftar numberId={numberId} daftar={daftar} kini={kini} />}
       </div>
 
       <aside className="space-y-6">
@@ -157,6 +177,58 @@ export function PanelFollowup({ numberId, status, daftar, kini }: { numberId: nu
         </section>
       </aside>
     </div>
+  );
+}
+
+/** Follow-up belum diaktifkan untuk akun ini: pemiliknya minta lewat WhatsApp, developer yang menyalakan. */
+function KartuMintaAktivasi({ urlMinta, urlSaklar }: { urlMinta: string; urlSaklar: string | null }) {
+  const { t } = useBahasa();
+  const langkah = [
+    t("Kirim permintaan lewat WhatsApp. Pesannya sudah terisi.", "Send the request on WhatsApp. The message is already filled in."),
+    t("Tim kami mengaktifkannya untuk akun Anda.", "Our team enables it for your account."),
+    t("Anda dapat notifikasi, lalu nyalakan saklarnya di tab ini.", "You get a notification, then turn it on in this tab."),
+  ];
+  return (
+    <section aria-labelledby="fu-minta-judul" className="card p-5 sm:p-6">
+      <div className="flex items-start gap-3.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-subtle text-muted">
+          <Lock className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 id="fu-minta-judul" className="text-[16px] font-bold">
+            {t("Follow-up otomatis belum aktif", "Automatic follow-up isn't enabled yet")}
+          </h2>
+          <p className="mt-1 text-[13px] text-muted">
+            {t(
+              "Fitur ini menyapa lagi pelanggan yang diam secara otomatis. Kami mengaktifkannya per akun sesuai permintaan, dan tidak ada pesan follow-up yang dikirim sebelum itu.",
+              "This feature automatically messages customers who went quiet. We enable it per account on request, and no follow-up messages are sent before that.",
+            )}
+          </p>
+        </div>
+      </div>
+      <ol className="mt-5 grid gap-3 sm:grid-cols-3">
+        {langkah.map((l, i) => (
+          <li key={l} className="flex gap-2.5 text-[13px] sm:block">
+            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-[12px] font-bold text-accent tabular-nums">
+              {i + 1}
+            </span>
+            <span className="sm:mt-2 sm:block">{l}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+        {urlSaklar ? (
+          <Link href={urlSaklar} className="btn btn-primary">
+            {t("Buka saklar akun ini", "Open this account's switch")}
+          </Link>
+        ) : (
+          <a href={urlMinta} target="_blank" rel="noopener noreferrer" data-analitik="Follow-up nomor: minta aktivasi" className="btn btn-primary">
+            <IkonWhatsApp className="size-4" />
+            {t("Minta aktivasi lewat WhatsApp", "Request activation on WhatsApp")}
+          </a>
+        )}
+      </div>
+    </section>
   );
 }
 

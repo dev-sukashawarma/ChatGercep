@@ -17,6 +17,7 @@ import {
   adminNomorTambahanAction,
   adminKatalogPintarAction,
   adminFunnelAction,
+  developerFollowupAction,
   adminPengaturanAction,
   adminPeranAction,
   adminPutuskanWaAction,
@@ -558,6 +559,35 @@ const IZIN_NOMOR = {
 
 export const FormKatalogPintar = (p: PropsIzinNomor) => <FormIzinNomor jenis="pintar" {...p} />;
 export const FormFunnel = (p: PropsIzinNomor) => <FormIzinNomor jenis="funnel" {...p} />;
+
+/** Saklar follow-up otomatis satu akun. Halamannya hanya merender ini untuk peran developer (aksinya menolak yang lain). */
+export function FormIzinFollowup({ id, nyala, berbayar }: { id: number; nyala: boolean; berbayar: boolean }) {
+  const [aktif, setAktif] = useState(nyala);
+  const [sibuk, mulai] = useTransition();
+  const [hasil, setHasil] = useState<{ ok: boolean; pesan?: string } | null>(null);
+  const ubah = (v: boolean) =>
+    mulai(async () => {
+      setAktif(v);
+      const r = await developerFollowupAction(id, v);
+      setHasil(r);
+      if (!r.ok) setAktif(!v);
+    });
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-3">
+        <span className="min-w-0 text-[13px]">
+          <span className="block font-semibold">{aktif ? "Aktif" : "Nonaktif"}</span>
+          <span className="block text-[12px] text-muted">
+            {aktif ? "Pengguna bisa menyalakan follow-up di semua nomornya." : "Tab Follow-up terkunci. Pengguna diarahkan meminta aktivasi lewat WhatsApp."}
+          </span>
+        </span>
+        <Saklar aktif={aktif} disabled={sibuk} label="Follow-up otomatis untuk akun ini" analitik="Developer: saklar follow-up akun" onUbah={ubah} />
+      </div>
+      {aktif && !berbayar && <p className="text-[12px] text-warning">Akun ini belum punya paket aktif: follow-up baru berjalan setelah paketnya aktif.</p>}
+      <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
+    </div>
+  );
+}
 
 function FormIzinNomor({ jenis, id, nomor, berbayar, kini }: PropsIzinNomor & { jenis: keyof typeof IZIN_NOMOR }) {
   const f = IZIN_NOMOR[jenis];

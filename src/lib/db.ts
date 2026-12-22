@@ -1418,6 +1418,19 @@ const KOLOM_PASTI: readonly { tabel: string; kolom?: string; indeks?: string; sq
       CREATE INDEX IF NOT EXISTS jejak_akun_pada_idx ON jejak_akun (pada);
     `,
   },
+  // Izin follow-up otomatis per akun (2026-12-22): bawaan mati, dinyalakan HANYA oleh peran developer setelah pemilik
+  // akun memintanya lewat WhatsApp (followup-usaha.ts). Akun yang follow-up-nya sedang menyala saat kolom ini dibuat
+  // tetap diizinkan, supaya antreannya tidak berhenti mendadak.
+  {
+    tabel: "users",
+    kolom: "followup_izin",
+    sql: `
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS followup_izin boolean NOT NULL DEFAULT false;
+      UPDATE users u SET followup_izin = true
+       WHERE EXISTS (SELECT 1 FROM numbers n JOIN followup_nomor f ON f.number_id = n.id
+                      WHERE n.user_id = u.id AND (f.aktif OR f.ulang_aktif));
+    `,
+  },
   // Nomor resmi lewat SendWia (penyedia = 'sendwia', src/lib/wa-resmi-sendwia.ts): phone_number_id = id akun SendWia,
   //   token = API key, rahasia = rahasia webhook. cadangan_id = nomor QR tujuan pindah saat jatah 1.000 balasan gratis
   //   per bulan hampir habis (batas_gratis). templat_wa.ekstra = tombol URL & footer. pakai_resmi = pemakaian per bulan WIB.

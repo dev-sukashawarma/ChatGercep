@@ -36,6 +36,8 @@ export interface BarisPengguna {
   ai_penyedia: PenyediaAkun | null; // dipaksa admin untuk akun ini; null = ikut pengaturan Mesin AI
   /** Diizinkan staf memakai Katalog Pintar (materi brosur/video/PDF, sapaan lead iklan, notifikasi Telegram). */
   katalog_pintar?: boolean;
+  /** Developer mengaktifkan follow-up otomatis untuk akun ini (hanya diisi penggunaById). */
+  followup_izin?: boolean;
   /** Langganan yang sedang aktif (untuk lencana paket); null = gratis / berakhir. */
   paket_nama: string | null;
   paket_kode: string | null;
@@ -245,7 +247,7 @@ export async function hitungPaketPengguna(opsi: { cari?: string; filter?: Filter
 export async function penggunaById(id: number): Promise<BarisPengguna | undefined> {
   const sql = await db();
   const [u] = await sql<BarisPengguna[]>`
-    SELECT u.id, u.email, u.nama, u.peran, u.status, u.alasan_blokir, u.kuota_nomor, u.nomor_tambahan, u.nomor_tambahan_sampai, u.ai_penyedia, u.katalog_pintar, u.login_terakhir, u.created_at, u.telepon,
+    SELECT u.id, u.email, u.nama, u.peran, u.status, u.alasan_blokir, u.kuota_nomor, u.nomor_tambahan, u.nomor_tambahan_sampai, u.ai_penyedia, u.katalog_pintar, u.followup_izin, u.login_terakhir, u.created_at, u.telepon,
            u.password_hash NOT LIKE '!%' AS punya_password, u.google_sub IS NOT NULL AS google,
            (SELECT COUNT(*) FROM numbers WHERE user_id = u.id) AS jumlah_nomor, pk.paket_nama, pk.paket_kode, pk.paket_sampai,
            (SELECT COUNT(*)::int FROM transaksi WHERE user_id = u.id AND status = 'lunas' AND jumlah >= ${MIN_TUNAI}) AS jumlah_order
@@ -395,6 +397,26 @@ export async function setFunnel(admin: User, id: number, numberId: number, nyala
   const { aturIzinFunnel } = await import("./funnel");
   await aturIzinFunnel(numberId, nyala, hari);
   await catatLog(admin, nyala ? "izinkan Funnel Lead" : "cabut Funnel Lead", u.email, `${n.label}${n.wa_id ? ` (+${n.wa_id})` : ""}${nyala ? ` · ${teksMasa(hari)}` : ""}`);
+}
+
+/**
+ * Developer menyalakan / mematikan follow-up otomatis untuk SATU akun (users.followup_izin). Admin tidak bisa: saklar ini
+ * hanya dipegang developer. Pemilik akun diberi tahu saat dinyalakan. Menekan ke keadaan yang sama tidak berbuat apa-apa.
+ */
+export async function setIzinFollowup(pelaku: User, id: number, nyala: boolean): Promise<void> {
+  if (pelaku.peran !== "developer") throw new PenggunaError("Hanya developer yang bisa mengatur follow-up otomatis.");
+  const u = await wajib(id);
+  if (staf(u.peran)) throw new PenggunaError("Admin & developer sudah bebas memakai follow-up.");
+  const { aturIzinFollowup } = await import("./followup-usaha");
+  if (!(await aturIzinFollowup(id, nyala))) return;
+  await catatLog(pelaku, nyala ? "aktifkan follow-up" : "matikan follow-up", u.email);
+  if (nyala)
+    await kirimNotif(id, {
+      jenis: "bonus",
+      judul: { id: "Follow-up otomatis sudah aktif", en: "Automatic follow-up is now enabled" },
+      isi: { id: "Buka nomor WhatsApp-mu, pilih tab Follow-up, lalu nyalakan saklarnya.", en: "Open your WhatsApp number, go to the Follow-up tab, then turn it on." },
+      tautan: "/nomor",
+    });
 }
 
 /** Hanya admin yang memanggil ini (requireAdminUtama di aksinya). Menurunkan admin dijaga: bukan diri sendiri & bukan admin aktif terakhir. */

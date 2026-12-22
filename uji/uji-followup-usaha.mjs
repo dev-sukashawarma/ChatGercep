@@ -85,6 +85,7 @@ const fu = await lib("src/lib/followup.ts");
 const fp = await lib("src/lib/followup-prospek.ts");
 const fx = await lib("src/lib/followup-usaha.ts");
 const def = await lib("src/lib/followup-def.ts");
+const { setIzinFollowup } = await lib("src/lib/pengguna.ts");
 const sql = await db();
 
 // ---------- Soket WhatsApp tiruan ----------
@@ -154,7 +155,7 @@ const tiba = (s, ...m) => s.pancar("messages.upsert", { messages: m, type: "noti
 const jid = (d) => `${d}@s.whatsapp.net`;
 
 async function pengguna(email, nama, o = {}) {
-  const [u] = await sql`INSERT INTO users(email, nama, password_hash, peran, created_at) VALUES (${email}, ${nama}, 'x', ${o.peran ?? "user"}, ${kini() - 40 * 86400}) RETURNING id`;
+  const [u] = await sql`INSERT INTO users(email, nama, password_hash, peran, created_at, followup_izin) VALUES (${email}, ${nama}, 'x', ${o.peran ?? "user"}, ${kini() - 40 * 86400}, ${o.izin !== false}) RETURNING id`;
   if (o.paket !== false)
     await sql`INSERT INTO langganan(user_id, nama_paket, mulai, sampai, kuota_nomor, kuota_balasan, sumber) VALUES (${u.id}, 'Bisnis', ${kini() - 86400}, ${kini() + 30 * 86400}, 3, ${o.kuota ?? 100000}, 'admin')`;
   return u.id;
@@ -516,6 +517,52 @@ await cek("pemilik: daftar, edit draf, hentikan; saklar mati membatalkan antrean
   assert.ok(!fx.nomorFollowupUsaha().has(A.id));
 });
 
+await cek("izin developer: bawaan mati, hanya developer yang bisa mengubah; dimatikan = antrean batal, setelan tetap", async () => {
+  const [baruDaftar] = await sql`INSERT INTO users(email, nama, password_hash, created_at) VALUES ('bawaan@uji.test', 'Bawaan', 'x', ${kini()}) RETURNING followup_izin`;
+  assert.equal(baruDaftar.followup_izin, false, "akun baru: belum diaktifkan");
+  const id = await pengguna("izin@uji.test", "Izin", { izin: false });
+  const gratis = await pengguna("izin-gratis@uji.test", "Gratis", { izin: true, paket: false });
+  const lain = await pengguna("izin-lain@uji.test", "Lain");
+  const [admin, developer] = [await pengguna("izin-admin@uji.test", "Admin", { peran: "admin" }), await pengguna("izin-dev@uji.test", "Dev", { peran: "developer" })];
+  const n = await tambahNomor("Izin", id);
+  const nLain = await tambahNomor("Lain", lain);
+  assert.equal(await fx.kunciFollowup(id), "izin");
+  assert.equal(await fx.akunBerlangganan(id), true, "jalur WhatsApp resmi tidak ikut terkunci izin follow-up");
+  assert.equal(await fx.kunciFollowup(gratis), "paket", "izin tanpa paket belum cukup");
+  assert.equal(await fx.kunciFollowup(admin), null, "staf selalu boleh");
+  const st = await fx.statusUsaha(await nomorById(n.id));
+  assert.deepEqual([st.boleh, st.kunci], [false, "izin"]);
+
+  const sebagai = (uid, peran) => ({ id: uid, email: `${peran}@uji.test`, peran });
+  await assert.rejects(setIzinFollowup(sebagai(admin, "admin"), id, true), /Hanya developer/);
+  await assert.rejects(setIzinFollowup(sebagai(id, "user"), id, true), /Hanya developer/);
+  assert.equal(await fx.kunciFollowup(id), "izin", "percobaan admin tidak mengubah apa pun");
+
+  const notif = async () => (await sql`SELECT count(*)::int AS n FROM notifikasi WHERE user_id = ${id} AND judul LIKE 'Follow-up otomatis%'`)[0].n;
+  await setIzinFollowup(sebagai(developer, "developer"), id, true);
+  assert.equal(await fx.kunciFollowup(id), null, "langsung berlaku tanpa menunggu cache");
+  await setIzinFollowup(sebagai(developer, "developer"), id, true);
+  assert.equal(await notif(), 1, "menekan dua kali = satu notifikasi");
+
+  await fx.simpanSetelanNomor(n.id, { ...SETELAN, aktif: true, ulangAktif: true, jamMulai: 7 });
+  const antre = async (kunci, numberId) => {
+    await sql`INSERT INTO followup_prospek (kunci, number_id, status, minat, tahap, jadwal, siklus, dibuat, diperbarui, usaha) VALUES (${kunci}, ${numberId}, 'jalan', 1, 0, ${kini() + 9999}, ${kini()}, ${kini()}, ${kini()}, true)`;
+    await sql`INSERT INTO followup_ulang (kunci, number_id, status, beli_pada, jadwal, dibuat, diperbarui) VALUES (${kunci}, ${numberId}, 'jalan', ${kini()}, ${kini() + 9999}, ${kini()}, ${kini()})`;
+  };
+  await antre("a".repeat(32), n.id);
+  await antre("c".repeat(32), nLain.id);
+  await setIzinFollowup(sebagai(developer, "developer"), id, false);
+  assert.equal(await fx.kunciFollowup(id), "izin");
+  const status = async (numberId) => (await sql`SELECT status FROM followup_prospek WHERE number_id = ${numberId} UNION ALL SELECT status FROM followup_ulang WHERE number_id = ${numberId}`).map((r) => r.status);
+  assert.deepEqual(await status(n.id), ["batal", "batal"]);
+  assert.deepEqual(await status(nLain.id), ["jalan", "jalan"], "akun lain tidak tersentuh");
+  const { setelan } = await fx.setelanNomor(n.id);
+  assert.deepEqual([setelan.aktif, setelan.ulangAktif, setelan.jamMulai], [true, true, 7], "setelan tersimpan");
+  assert.equal((await sql`SELECT count(*)::int AS n FROM admin_log WHERE sasaran = 'izin@uji.test'`)[0].n, 2, "log: aktif sekali, mati sekali");
+  await sql`DELETE FROM numbers WHERE id IN (${n.id}, ${nLain.id})`;
+  await fx.simpanSetelanNomor(A.id, (await fx.setelanNomor(A.id)).setelan); // segarkan memori setelah nomor uji dihapus
+});
+
 await cek("efisiensi: pemindaian lead & pembeli lama lewat indeks parsial (20.000 chat)", async () => {
   await fx.simpanSetelanNomor(A.id, { ...SETELAN, aktif: true, ulangAktif: true });
   const t = kini();
@@ -547,6 +594,19 @@ await cek("efisiensi: pemindaian lead & pembeli lama lewat indeks parsial (20.00
   assert.ok(lead.some((r) => /percakapan_lead_idx/.test(r)), lead.join("\n"));
   assert.ok(beli.some((r) => /percakapan_beli_idx/.test(r)), beli.join("\n"));
   assert.ok(ms < 3000, `putaran ${ms} ms`);
+});
+
+await cek("migrasi: akun yang follow-up-nya sedang menyala tetap diizinkan, yang lain mati", async () => {
+  await bridge.tulisTuntas();
+  const [nyala, mati, tanpa] = [await pengguna("mig-nyala@uji.test", "Nyala", { izin: false }), await pengguna("mig-mati@uji.test", "Mati"), await pengguna("mig-tanpa@uji.test", "Tanpa")];
+  const [n1, n2] = [await tambahNomor("Nyala", nyala), await tambahNomor("Mati", mati)];
+  await sql`INSERT INTO followup_nomor (number_id, aktif, ulang_aktif, setelan, diperbarui) VALUES (${n1.id}, false, true, '{}', 0), (${n2.id}, false, false, '{}', 0)`;
+  await sql`ALTER TABLE users DROP COLUMN followup_izin`;
+  await globalThis.__waPg.sql.end({ timeout: 2 });
+  delete globalThis.__waPg;
+  const segar = await (await import(`${pathToFileURL(path.join(akar, "src/lib/db.ts")).href}?migrasi`)).db();
+  const izin = Object.fromEntries((await segar`SELECT id, followup_izin FROM users WHERE id IN (${nyala}, ${mati}, ${tanpa})`).map((r) => [r.id, r.followup_izin]));
+  assert.deepEqual([izin[nyala], izin[mati], izin[tanpa]], [true, false, false]);
 });
 
 await bridge.tulisTuntas();

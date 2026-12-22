@@ -82,6 +82,7 @@ import {
   setAiAkun,
   setKatalogPintar,
   setFunnel,
+  setIzinFollowup,
   setNomorTambahan,
   hariSah,
   setBlokir,
@@ -109,6 +110,7 @@ import {
   pastikanAdminAwal,
   pendaftaranDibuka,
   requireAdminUtama,
+  requireDeveloper,
   requireStaf,
   requireUser,
   type User,
@@ -784,9 +786,12 @@ export async function simpanFollowupNomorAction(_lalu: Hasil | null, form: FormD
     siklusUlangHari: angkaForm("siklus_ulang_hari"),
   };
   try {
-    const { followupBoleh, simpanSetelanNomor, setelanNomor } = await import("@/lib/followup-usaha");
+    const { kunciFollowup, simpanSetelanNomor, setelanNomor } = await import("@/lib/followup-usaha");
     const lama = (await setelanNomor(nomor.id)).setelan;
-    if ((setelan.aktif || setelan.ulangAktif) && !(await followupBoleh(nomor.user_id)))
+    const kunci = setelan.aktif || setelan.ulangAktif ? await kunciFollowup(nomor.user_id) : null;
+    if (kunci === "izin")
+      return { ok: false, pesan: t("Follow-up otomatis belum diaktifkan untuk akun ini. Minta aktivasi lewat WhatsApp dulu.", "Automatic follow-up isn't enabled for this account yet. Request activation on WhatsApp first.") };
+    if (kunci === "paket")
       return { ok: false, pesan: t("Follow-up otomatis tersedia untuk akun berlangganan. Aktifkan paket dulu di menu Langganan.", "Automatic follow-up is available on paid plans. Activate a plan first from the Subscription menu.") };
     const s = await simpanSetelanNomor(nomor.id, setelan);
     revalidatePath(`/nomor/${nomor.id}`);
@@ -1089,6 +1094,20 @@ export async function adminFunnelAction(id: number, numberId: number, nyala: boo
     },
     `/admin/pengguna/${id}`,
     "/admin/pengguna",
+  );
+}
+
+/** Nyalakan / matikan izin follow-up otomatis satu akun. HANYA peran developer: admin pun ditolak (404). */
+export async function developerFollowupAction(id: number, nyala: boolean): Promise<Hasil> {
+  const developer = await requireDeveloper();
+  if (!idSah(id) || typeof nyala !== "boolean") return { ok: false, pesan: "Data tidak valid." };
+  return jalankanAdmin(
+    [developer.id, "developer.followup_izin"],
+    async () => {
+      await setIzinFollowup(developer, id, nyala);
+      return nyala ? "Follow-up otomatis diaktifkan. Pengguna mendapat notifikasi dan tinggal menyalakannya di nomornya." : "Follow-up otomatis dimatikan. Antreannya dibatalkan, setelannya tetap tersimpan.";
+    },
+    `/admin/pengguna/${id}`,
   );
 }
 

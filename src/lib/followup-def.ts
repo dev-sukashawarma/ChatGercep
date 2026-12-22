@@ -295,10 +295,14 @@ export interface BarisUsaha {
   percakapan_id: number | null;
 }
 
+export type KunciFollowup = "paket" | "izin" | null;
+
 export interface StatusUsaha {
   setelan: SetelanUsaha;
-  /** Akun boleh memakai follow-up (langganan aktif / staf / mesin self-host). */
+  /** Akun boleh memakai follow-up (langganan aktif + izin developer / staf / mesin self-host). */
   boleh: boolean;
+  /** Kenapa belum boleh: "paket" = belum berlangganan, "izin" = belum diaktifkan developer. null = boleh. */
+  kunci: KunciFollowup;
   terhubung: boolean;
   rem: { pada: number; alasan: string } | null;
   kirimHariIni: number;

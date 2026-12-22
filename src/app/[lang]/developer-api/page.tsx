@@ -6,7 +6,7 @@ import { Logo } from "@/components/logo";
 import { FITUR_API } from "@/lib/api-def";
 import { bahasaHalaman, teksHalaman } from "@/lib/bahasa-halaman";
 import { pembuatT } from "@/lib/bahasa";
-import { MEREK, PERUSAHAAN } from "@/lib/merek";
+import { MEREK, NOMOR_WA_DEVELOPER, PERUSAHAAN } from "@/lib/merek";
 import { modeMesin } from "@/lib/mode";
 import { type ContohKode, DemoApi, PemicuMuncul, SalinPerintah, Sorot } from "./klien";
 import { Kubus3D } from "./kubus-3d";
@@ -30,14 +30,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const ALAMAT = "https://wa.tokoanda.com";
-/** Nomor WhatsApp tim untuk permintaan akses Developer API (0858-8549-7377). */
-const NOMOR_WA_AKSES = "6285885497377";
 
 export default async function HalamanDeveloperApi() {
   if (modeMesin()) notFound(); // mesin self-host: halaman khusus chatgercep.com
   const { t } = await teksHalaman();
   const pesanAkses = t(`Halo ${MEREK}, saya developer dan ingin minta akses Developer API.`, `Hi ${MEREK}, I'm a developer and I'd like access to the Developer API.`);
-  const urlAkses = `https://wa.me/${NOMOR_WA_AKSES}?text=${encodeURIComponent(pesanAkses)}`;
+  const urlAkses = `https://wa.me/${NOMOR_WA_DEVELOPER}?text=${encodeURIComponent(pesanAkses)}`;
   const teksPesan = t("Pesanan #1042 siap diambil!", "Order #1042 is ready for pickup!");
   const contoh: ContohKode[] = [
     {

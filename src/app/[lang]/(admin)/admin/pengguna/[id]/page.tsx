@@ -10,7 +10,7 @@ import { nomorMilik } from "@/lib/numbers";
 import { penggunaById } from "@/lib/pengguna";
 import { kuotaBawaan, requireStaf } from "@/lib/session";
 import { infoSesi } from "@/lib/wa";
-import { AksiAkun, FormAiAkun, FormFunnel, FormKatalogPintar, FormBonusKuota, FormBlokir, FormKuota, FormNomorTambahan, HapusAkun, HentikanLangganan, PutuskanWa } from "../../form-admin";
+import { AksiAkun, FormAiAkun, FormFunnel, FormIzinFollowup, FormKatalogPintar, FormBonusKuota, FormBlokir, FormKuota, FormNomorTambahan, HapusAkun, HentikanLangganan, PutuskanWa } from "../../form-admin";
 import { BerikanPaket } from "../../berikan-paket";
 import { sekarang } from "@/lib/db";
 import { garisWaktu } from "@/lib/jejak-akun";
@@ -258,6 +258,11 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
         <Kartu judul="Mesin AI akun" keterangan={`Sekarang dijawab: ${mesinAi}`}>
           <FormAiAkun id={u.id} penyedia={u.ai_penyedia} umum={umum} adaKunci={!!kunciAnthropic()} />
         </Kartu>
+        {!staf(u.peran) && admin.peran === "developer" && (
+          <Kartu judul="Follow-up otomatis" keterangan="Khusus developer. Nyalakan setelah pengguna memintanya lewat WhatsApp.">
+            <FormIzinFollowup id={u.id} nyala={!!u.followup_izin} berbayar={!!u.paket_nama} />
+          </Kartu>
+        )}
         {!staf(u.peran) && (
           <Kartu judul="Katalog Pintar" keterangan="Izin fitur katalog per nomor WhatsApp. Pilih nomor mana saja yang boleh memakainya dan berapa lama; lewat masanya, mati otomatis.">
             <FormKatalogPintar id={u.id} nomor={nomor.map((n) => ({ id: n.id, label: n.label, wa_id: n.wa_id, nyala: n.katalog_pintar, sampai: n.katalog_pintar_sampai }))}

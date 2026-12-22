@@ -39,7 +39,8 @@ import { daftarPelajaran, jumlahPelajaran } from "@/lib/pelajaran";
 import { daftarKontak, ringkasanKontak } from "@/lib/kontak";
 import { ambilPesanPercakapan, daftarPercakapan, ringkasanPercakapan } from "@/lib/percakapan";
 import { statusMl } from "@/lib/prospek";
-import { requireUser } from "@/lib/session";
+import { requireUser, type User } from "@/lib/session";
+import { MEREK, NOMOR_WA_DEVELOPER } from "@/lib/merek";
 import { TUR_NOMOR } from "@/components/isi-tur";
 import { TurOtomatis } from "@/components/tur";
 import { turSelesai } from "@/lib/pengguna";
@@ -350,7 +351,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
               "followup",
               <div className="space-y-6">
                 <Suspense fallback={<div aria-hidden className="card h-[520px] animate-denyut" />}>
-                  <TabFollowup nomor={nomor} />
+                  <TabFollowup nomor={nomor} user={user} />
                 </Suspense>
                 {nomor.jalur === "resmi" && (
                   <Suspense fallback={<div aria-hidden className="card h-[420px] animate-denyut" />}>
@@ -401,7 +402,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
  * Tab Follow-up: dimuat terpisah (streaming) supaya halaman nomor tidak menunggu query follow-up. Nomor CS ChatGerCep
  * diatur dari panel admin, jadi di sini hanya diberi keterangan.
  */
-async function TabFollowup({ nomor }: { nomor: Nomor }) {
+async function TabFollowup({ nomor, user }: { nomor: Nomor; user: Pick<User, "id" | "email" | "peran"> }) {
   const { t } = await teksHalaman();
   if ((await nomorCsChatGercep()).has(nomor.id))
     return (
@@ -410,7 +411,22 @@ async function TabFollowup({ nomor }: { nomor: Nomor }) {
       </div>
     );
   const [status, daftar] = await Promise.all([statusUsaha(nomor), daftarUsaha(nomor.id)]);
-  return <PanelFollowup numberId={nomor.id} status={status} daftar={daftar} kini={sekarang()} />;
+  // Belum diaktifkan: pemilik akun meminta lewat WhatsApp developer. Developer yang membuka nomor ini langsung ke saklarnya.
+  const akun = nomor.user_id === user.id ? user.email : `#${nomor.user_id}`;
+  const pesan = t(
+    `Halo ${MEREK}, saya mau minta fitur Follow-up otomatis diaktifkan.\nAkun: ${akun}${nomor.wa_id ? `\nNomor WhatsApp: +${nomor.wa_id}` : ""}`,
+    `Hi ${MEREK}, I'd like automatic Follow-up enabled.\nAccount: ${akun}${nomor.wa_id ? `\nWhatsApp number: +${nomor.wa_id}` : ""}`,
+  );
+  return (
+    <PanelFollowup
+      numberId={nomor.id}
+      status={status}
+      daftar={daftar}
+      kini={sekarang()}
+      urlMinta={`https://wa.me/${NOMOR_WA_DEVELOPER}?text=${encodeURIComponent(pesan)}`}
+      urlSaklar={user.peran === "developer" && nomor.user_id !== null ? `/admin/pengguna/${nomor.user_id}#pengaturan` : null}
+    />
+  );
 }
 
 /** Tab Funnel: rekap 30 hari + halaman pertama kontak, dimuat terpisah (streaming) supaya halaman nomor tidak menunggu. */
@@ -429,8 +445,8 @@ async function KartuJalur({ nomor, admin }: { nomor: Nomor; admin: boolean }) {
   const { kebijakanJalur, statusResmi } = await import("@/lib/wa-resmi");
   let boleh = admin;
   if (!boleh && nomor.jalur !== "resmi" && (await kebijakanJalur()) !== "baileys") {
-    const { followupBoleh } = await import("@/lib/followup-usaha");
-    boleh = await followupBoleh(nomor.user_id);
+    const { akunBerlangganan } = await import("@/lib/followup-usaha");
+    boleh = await akunBerlangganan(nomor.user_id);
   }
   if (!boleh && nomor.jalur !== "resmi") return null;
   return <PanelJalurResmi numberId={nomor.id} awal={await statusResmi(nomor.id)} boleh={boleh} />;

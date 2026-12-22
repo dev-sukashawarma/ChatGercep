@@ -42,8 +42,8 @@ async function nomorJalur(id: unknown, ubah: boolean): Promise<{ user: User; nom
   if (ubah && !staf(user.peran)) {
     const { bolehResmi } = await import("@/lib/wa-resmi");
     if (!(await bolehResmi(false))) return { ok: false, pesan: t("Admin belum membuka WhatsApp resmi untuk pengguna.", "The admin has not enabled official WhatsApp for users.") };
-    const { followupBoleh } = await import("@/lib/followup-usaha");
-    if (!(await followupBoleh(nomor.user_id)))
+    const { akunBerlangganan } = await import("@/lib/followup-usaha");
+    if (!(await akunBerlangganan(nomor.user_id)))
       return { ok: false, pesan: t("WhatsApp resmi tersedia untuk akun berlangganan. Aktifkan paket dulu di menu Langganan.", "Official WhatsApp is available on paid plans. Activate a plan first from the Subscription menu.") };
   }
   return { user, nomor, t, b };

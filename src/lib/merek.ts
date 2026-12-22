@@ -10,4 +10,6 @@ export const PERUSAHAAN = "PT. SUKA PROFIT BERKAH";
 
 export const NOMOR_WA_DEMO = "62895354873838";
 export const NOMOR_WA_TAMPIL = "+62 895-3548-73838";
+/** WhatsApp tim developer: permintaan akses Developer API dan aktivasi follow-up otomatis (0858-8549-7377). */
+export const NOMOR_WA_DEVELOPER = "6285885497377";
 export const URL_WA_DEMO = `https://wa.me/${NOMOR_WA_DEMO}?text=${encodeURIComponent(`Halo ${MEREK}, saya mau coba tes secepat apa AI membalas chat ini.`)}`;

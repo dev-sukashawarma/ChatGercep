@@ -249,7 +249,7 @@ clearInterval(globalThis.__waFollowup.timerPindai);
 clearInterval(globalThis.__waFollowup.timerUsaha);
 await resmi.muatResmi();
 
-const [{ id: pemilik }] = await sql`INSERT INTO users(email, nama, password_hash, peran, created_at) VALUES ('resmi@uji.id', 'Laundry Resmi', 'x', 'user', ${kini() - 40 * 86400}) RETURNING id`;
+const [{ id: pemilik }] = await sql`INSERT INTO users(email, nama, password_hash, peran, created_at, followup_izin) VALUES ('resmi@uji.id', 'Laundry Resmi', 'x', 'user', ${kini() - 40 * 86400}, true) RETURNING id`;
 await sql`INSERT INTO langganan(user_id, nama_paket, mulai, sampai, kuota_nomor, kuota_balasan, sumber) VALUES (${pemilik}, 'Bisnis', ${kini() - 86400}, ${kini() + 30 * 86400}, 3, 100000, 'admin')`;
 const n0 = await tambahNomor("Laundry Resmi", pemilik);
 await sql`UPDATE numbers SET tunggu_detik = 1, tunggu_baca_detik = 3, saring_prospek = false, created_at = ${kini() - 30 * 86400} WHERE id = ${n0.id}`;

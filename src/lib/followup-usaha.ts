@@ -1,5 +1,5 @@
 import "server-only";
-import { db, sekarang } from "./db";
+import { db, sekarang, transaksi } from "./db";
 import { buangTandaSistem, catatPakai, tanyaAi } from "./ai";
 import { formatWa, kirimSapaan } from "./bridge";
 import { TahanJalur, catatTerkirim, siapkanKiriman } from "./followup-jalur";
@@ -25,6 +25,7 @@ import {
   type StatusUlang,
   type StatusUsaha,
   UMUR_ULANG_HARI,
+  type KunciFollowup,
 } from "./followup-def";
 import { POLA_DESAK, POLA_TAUTAN } from "./followup-prospek";
 import { daftarProduk, katalogBoleh } from "./katalog";
@@ -44,6 +45,9 @@ import { WaError, infoSesi } from "./wa";
 
 /**
  * Follow-up di nomor pengguna berbayar (docs/plans/2026-11-14-followup-nomor-pengguna.md).
+ *
+ * Izin per akun (users.followup_izin, bawaan mati): pemilik akun meminta aktivasi lewat WhatsApp, lalu peran developer
+ * menyalakannya di Admin > Pengguna > Pengaturan (kunciFollowup). Admin tidak bisa mengubahnya.
  *
  * Dua jenis, saklar masing-masing per nomor (bawaan mati):
  *   - Prospek: aturan follow-up prospek nomor CS ChatGerCep (followup-prospek.ts) apa adanya: hanya orang yang chat
@@ -241,20 +245,51 @@ export async function lepasRemNomor(numberId: number): Promise<void> {
   }
 }
 
-/** Akun boleh memakai follow-up: langganan aktif, staf, atau mesin self-host (fitur `bot`). */
-const cacheBoleh = new Map<number, { at: number; ok: boolean }>();
-export async function followupBoleh(userId: number | null): Promise<boolean> {
-  if (userId === null) return false;
+/**
+ * Yang mengunci follow-up di akun ini. Dua syarat: langganan aktif, lalu izin per akun dari peran developer
+ * (users.followup_izin, bawaan mati; pemilik akun memintanya lewat WhatsApp). Staf selalu boleh. Mesin self-host tidak
+ * memakai izin ini, hanya fitur lisensinya.
+ */
+const cacheKunci = new Map<number, { at: number; kunci: KunciFollowup }>();
+export async function kunciFollowup(userId: number | null): Promise<KunciFollowup> {
+  if (userId === null) return "paket";
   // Mesin: fitur katalog `followup` (lisensi lama tanpa kode ini ikut `bot`, lihat mesin/lisensi.ts).
-  if (modeMesin()) return botBoleh() && fiturBoleh("followup");
-  const c = cacheBoleh.get(userId);
-  if (c && Date.now() - c.at < 60_000) return c.ok;
+  if (modeMesin()) return botBoleh() && fiturBoleh("followup") ? null : "paket";
+  const c = cacheKunci.get(userId);
+  if (c && Date.now() - c.at < 60_000) return c.kunci;
   const sql = await db();
-  const [u] = await sql<{ peran: string }[]>`SELECT peran FROM users WHERE id = ${userId}`;
-  const ok = staf(u?.peran) || (await akunBerbayar(userId));
-  cacheBoleh.set(userId, { at: Date.now(), ok });
-  if (cacheBoleh.size > 5000) cacheBoleh.clear();
-  return ok;
+  const [u] = await sql<{ peran: string; izin: boolean }[]>`SELECT peran, followup_izin AS izin FROM users WHERE id = ${userId}`;
+  const kunci: KunciFollowup = staf(u?.peran) ? null : !(await akunBerbayar(userId)) ? "paket" : u?.izin ? null : "izin";
+  if (cacheKunci.size > 5000) cacheKunci.clear();
+  cacheKunci.set(userId, { at: Date.now(), kunci });
+  return kunci;
+}
+
+/** Akun boleh memakai follow-up sekarang (langganan aktif + izin developer). */
+export const followupBoleh = async (userId: number | null): Promise<boolean> => (await kunciFollowup(userId)) === null;
+
+/** Akun berlangganan (atau staf / mesin), tanpa melihat izin follow-up: syarat memasang jalur WhatsApp resmi. */
+export const akunBerlangganan = async (userId: number | null): Promise<boolean> => (await kunciFollowup(userId)) !== "paket";
+
+/**
+ * Nyalakan / matikan izin follow-up satu akun (pemanggilnya wajib sudah memeriksa peran developer). Dimatikan = semua
+ * antrean akun ini dibatalkan saat itu juga; setelan nomornya (jam, ritme, saklar) tetap tersimpan. false = sudah begitu.
+ */
+export async function aturIzinFollowup(userId: number, nyala: boolean): Promise<boolean> {
+  const t = sekarang();
+  const berubah = await transaksi(async (tx) => {
+    const [u] = await tx<{ id: number }[]>`UPDATE users SET followup_izin = ${nyala} WHERE id = ${userId} AND followup_izin <> ${nyala} RETURNING id`;
+    if (!nyala) {
+      const alasan = "Izin follow-up dimatikan ChatGerCep";
+      await tx`UPDATE followup_prospek SET status = 'batal', alasan = ${alasan}, diperbarui = ${t}
+                WHERE number_id IN (SELECT id FROM numbers WHERE user_id = ${userId}) AND usaha AND status = 'jalan'`;
+      await tx`UPDATE followup_ulang SET status = 'batal', alasan = ${alasan}, diperbarui = ${t}
+                WHERE number_id IN (SELECT id FROM numbers WHERE user_id = ${userId}) AND status = 'jalan'`;
+    }
+    return !!u;
+  });
+  cacheKunci.delete(userId);
+  return berubah;
 }
 
 // ---------- Anggaran per nomor ----------
@@ -1047,9 +1082,9 @@ export async function muatPantauan(): Promise<void> {
 
 export async function statusUsaha(nomor: Nomor): Promise<StatusUsaha> {
   const sql = await db();
-  const [{ setelan, rem }, boleh, sisaKuota, [k]] = await Promise.all([
+  const [{ setelan, rem }, kunci, sisaKuota, [k]] = await Promise.all([
     setelanNomor(nomor.id),
-    followupBoleh(nomor.user_id),
+    kunciFollowup(nomor.user_id),
     nomor.user_id === null ? Promise.resolve(0) : sisaKuotaAi(nomor.user_id),
     sql<{ terkirim: number; dibalas: number; stop: number; berjalan: number }[]>`
       SELECT (SELECT COUNT(*) FROM followup_prospek WHERE number_id = ${nomor.id} AND usaha AND tahap > 0)::int
@@ -1068,7 +1103,8 @@ export async function statusUsaha(nomor: Nomor): Promise<StatusUsaha> {
   const tahan = terhubung ? alasanTahan(nomor.sesi) : null;
   return {
     setelan,
-    boleh,
+    boleh: kunci === null,
+    kunci,
     terhubung,
     tahan: tahan ? (tahan.startsWith("Tanda bahaya") ? "bahaya" : "stabil") : null,
     rem,

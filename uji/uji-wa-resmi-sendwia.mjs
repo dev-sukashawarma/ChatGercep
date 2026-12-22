@@ -127,7 +127,7 @@ await cek("definisi murni: variabel bernama -> {{varN}}, mode jatah, bulan WIB, 
   assert.match(def.isiPesanPindah(null, def.tautanPindah(QR, def.teksAwalPindah("kapan  dikirim\nkak?"))), /wa\.me\/6281299990000\?text=kapan%20dikirim%20kak%3F/);
 });
 
-const [{ id: pemilik }] = await sql`INSERT INTO users(email, nama, password_hash, peran, created_at) VALUES ('sw@uji.id', 'Toko Skincare', 'x', 'user', ${kini() - 40 * 86400}) RETURNING id`;
+const [{ id: pemilik }] = await sql`INSERT INTO users(email, nama, password_hash, peran, created_at, followup_izin) VALUES ('sw@uji.id', 'Toko Skincare', 'x', 'user', ${kini() - 40 * 86400}, true) RETURNING id`;
 await sql`INSERT INTO langganan(user_id, nama_paket, mulai, sampai, kuota_nomor, kuota_balasan, sumber) VALUES (${pemilik}, 'Bisnis', ${kini() - 86400}, ${kini() + 30 * 86400}, 3, 100000, 'admin')`;
 const nQr = await tambahNomor("CS QR", pemilik);
 const n0 = await tambahNomor("Nomor resmi", pemilik);

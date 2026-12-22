@@ -130,6 +130,7 @@ const DAFTAR_FITUR = {
   "admin.ai_akun": "Atur mesin AI per akun",
   "admin.katalog_pintar": "Izinkan/cabut Katalog Pintar per nomor",
   "admin.funnel": "Izinkan/cabut Funnel Lead per nomor",
+  "developer.followup_izin": "Aktifkan/matikan follow-up per akun (developer)",
   "admin.nomor_tambahan": "Beri nomor WhatsApp tambahan",
   "admin.ubah_peran": "Ubah peran pengguna",
   "admin.blokir": "Blokir akun pengguna",
