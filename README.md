@@ -130,7 +130,15 @@ memicu deploy. Bisa juga dijalankan manual dari tab Actions ("Run workflow").
 - Mengubah skrip penerima: sunting `deploy/terima-deploy.sh`, lalu salin sendiri ke VPS (sengaja
   tidak ikut ter-deploy otomatis, supaya paket dari CI tidak bisa mengganti skrip yang membatasinya).
 
-Deploy manual dari mesin ini (tanpa lewat GitHub) tetap bisa:
+Bila GitHub Actions tidak bisa dipakai, deploy langsung dari komputer ini (Windows atau Linux):
+
+```bash
+node deploy/deploy-langsung.mjs <host-ssh> --coba   # uji + build + coba di wadah terpisah, tidak memasang
+node deploy/deploy-langsung.mjs <host-ssh>          # sama, lalu dipasang (kembali otomatis bila tidak sehat)
+```
+
+Yang dipasang selalu `origin/main` yang sudah di-commit, memakai ulang pustaka/ML/inti Rust yang ada di server. Skrip
+menolak bila `package-lock.json`, `ml/`, atau `rust-core/` berubah: untuk itu pakai CI, atau dari Linux:
 
 ```bash
 SSH_KEY=~/.ssh/id_ed25519_vps bash deploy/deploy.sh root@<IP_VPS>
