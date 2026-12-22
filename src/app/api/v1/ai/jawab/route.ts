@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     const lengkap = tanpaIngatan(ai.penyedia);
     // Posisi obrolan dari riwayat pemanggil (waktu tidak diketahui): sudah ada balasan = jangan membuka dengan salam lagi.
     const posisi = { balasan: riwayat.filter((r) => r.startsWith("Kamu (AI)")).length, detikSejakBalasan: null };
-    const { sistem } = await susunSistem(nomor, pertanyaan, { riwayat: lengkap ? riwayat : [], riwayatLengkap: lengkap, saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog, posisi });
+    const { sistem } = await susunSistem(nomor, pertanyaan, { riwayat: lengkap ? riwayat : [], riwayatLengkap: lengkap, saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog, posisi, obrolan: { pesan: pertanyaan, lalu: async () => [...riwayat].reverse() } });
     let j;
     try {
       j = await tanyaAiTerjaga(

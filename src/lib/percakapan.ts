@@ -334,6 +334,16 @@ export async function riwayatUntukAi(kunci: string, opsi: { sesiBaru: boolean; t
   return keluar.reverse();
 }
 
+/** Teks beberapa pesan terakhir di chat ini dari semua pihak, terbaru dulu. Satu Index Scan pada pesan_chat_percakapan_idx. */
+export async function obrolanTerakhir(kunci: string, batas = 12): Promise<string[]> {
+  const sql = await db();
+  const baris = await sql<{ teks: string }[]>`
+    SELECT teks FROM pesan_chat
+     WHERE percakapan_id = (SELECT id FROM percakapan WHERE kunci = ${kunci})
+     ORDER BY id DESC LIMIT ${batas}`;
+  return baris.map((b) => b.teks);
+}
+
 /**
  * Posisi percakapan untuk gaya balasan AI (gaya.ts): berapa balasan (AI + manusia) yang sudah dikirim dan kapan yang
  * terakhir, dari 40 pesan terakhir. Satu Index Scan pada pesan_chat_percakapan_idx, agregasi di database.

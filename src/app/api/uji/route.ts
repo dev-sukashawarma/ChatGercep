@@ -109,6 +109,7 @@ export async function POST(req: Request) {
     katalog,
     nilaiPesan: nomor.saring_prospek,
     posisi,
+    obrolan: { pesan: teksPesan, sebelumnya: (b?.kueriLalu ?? "").slice(0, 2000), lalu: async () => [...semuaRiwayat].reverse() },
   });
   // Nama mesin/model, biaya, dan galat mentah hanya untuk admin; pengguna biasa tidak perlu tahu mesin di baliknya.
   const admin = staf(user.peran);

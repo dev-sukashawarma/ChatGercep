@@ -1,5 +1,6 @@
 // Uji sinkron data toko akbaralatas.com: susun kartu, saklar per nomor, ETag (304 = tanpa tulis ulang), harga berubah,
-// sinyal bertanda tangan lewat route /api/sinkron-aa, prioritas atas PDF lama, galat sumber, dan pencarian knowledge.
+// sinyal bertanda tangan lewat route /api/sinkron-aa, galat sumber, dan otak produk (otak-produk.ts): peta semua produk,
+// produk yang dibahas, hanya data publik website yang dibaca AI, tanpa pencarian di database.
 // Yang asli: src/lib (sinkron-aa.ts, sinkron.ts, knowledge.ts, numbers.ts, db.ts), route handler, dan PostgreSQL 15 sementara.
 // Yang tiruan: server akbaralatas.com yang menyajikan uji/data-sinkron-aa-contoh.json (/pengetahuan.json asli, 7 Des 2026).
 // Pakai (dari akar proyek): node --import ./uji/loader.mjs uji/uji-sinkron-aa.mjs
@@ -52,6 +53,7 @@ const { db } = await lib("src/lib/db.ts");
 const { tambahNomor } = await lib("src/lib/numbers.ts");
 const knowledge = await lib("src/lib/knowledge.ts");
 const A = await lib("src/lib/sinkron-aa.ts");
+const O = await lib("src/lib/otak-produk.ts");
 const route = await lib("src/app/api/sinkron-aa/route.ts");
 const sql = await db();
 
@@ -118,7 +120,9 @@ try {
     let k = await knowledge.konteksPengetahuan(cs.id, "kak link beli jago claude dimana ya");
     assert.ok(k.teks.includes("https://akbaralatas.com/produk/claude-mastery-basic"), "link Jago Claude");
     assert.equal(k.prioritas, true);
-    assert.match(k.teks, /DATA OTOMATIS TERBARU/);
+    assert.equal(k.toko, true);
+    assert.match(k.teks, /^## DAFTAR PRODUK \(lengkap, /);
+    for (const p of contoh.produk) assert.ok(k.teks.includes(`- ${p.nama}`) && k.teks.includes(p.link), `peta memuat ${p.id}`);
     k = await knowledge.konteksPengetahuan(cs.id, "cara belinya gimana kak");
     assert.match(k.teks, /kirim link landing page produk itu persis/);
     k = await knowledge.konteksPengetahuan(cs.id, "ada paket all in bundling semua produk?");
@@ -182,18 +186,117 @@ try {
     assert.equal(toko.panggilan, sebelum);
   });
 
-  await uji("data akbaralatas didahulukan di atas PDF produk lama", async () => {
+  await uji("hanya data website yang dibaca AI: dokumen unggahan lama & catatan internal tidak pernah ikut", async () => {
     const isian = Array.from({ length: 60 }, (_, i) => `Bagian ${i + 1}: harga Jago Claude dulu Rp25.000, link beli lama akbaralatas.com/claude-mastery.html, cerita produk lainnya.`).join("\n\n");
     const lama = await knowledge.tambahDokumen({ numberId: cs.id, judul: "PDF product knowledge lama", sumber: "teks", teks: isian });
+    const internal = await knowledge.tambahDokumen({ numberId: cs.id, judul: "TEKNIS", sumber: "teks", teks: "Dokumen internal. Callback pembayaran masuk ke server.js lalu disimpan di SQLite pesanan.db pada server Coolify." });
     try {
-      const k = await knowledge.konteksPengetahuan(cs.id, "harga jago claude berapa link belinya");
-      assert.equal(k.prioritas, true);
-      assert.ok(k.teks.indexOf("Rp59.000") >= 0 && (k.teks.indexOf("Rp25.000") < 0 || k.teks.indexOf("Rp59.000") < k.teks.indexOf("Rp25.000")));
-      const { sistem } = await knowledge.susunSistem({ id: cs.id, instruksi: "", belajar: false }, "harga jago claude berapa");
-      assert.match(sistem, /dokumen lain itu sudah usang/);
+      for (const q of ["harga jago claude berapa link belinya", "websitenya pakai database apa, callback pembayaran masuk ke mana, servernya coolify ya?"]) {
+        const { sistem, konteks } = await knowledge.susunSistem({ id: cs.id, instruksi: "", belajar: false }, q);
+        assert.equal(konteks.toko, true);
+        assert.doesNotMatch(sistem, /Rp25\.000|claude-mastery\.html|pesanan\.db|SQLite|Coolify/);
+        assert.match(sistem, /Rp59\.000/);
+        assert.match(sistem, /JANGAN membahas hal internal toko/);
+        assert.match(sistem, /JANGAN bilang belum punya info tentang produk yang ada di DAFTAR PRODUK/);
+      }
     } finally {
       await knowledge.hapusDokumen(lama.id, cs.id, true);
+      await knowledge.hapusDokumen(internal.id, cs.id, true);
     }
+  });
+
+  await uji("sebutan pelanggan dikenali: nama tool, nama lama, salah ketik, dipisah spasi, walau pesan sebelumnya berisi kata umum", async () => {
+    const otak = O.bangunOtak(toko.data);
+    const kenal = (pesan, lalu = []) => O.cariOtak(otak, pesan, lalu).produk;
+    // kasus nyata 22 Des 2026: dulu dijawab "belum punya info produk itu"
+    const k = await knowledge.konteksPengetahuan(cs.id, "yang timelapse generator\nyang lain produk yang lain", {
+      pesan: "yang timelapse generator",
+      sebelumnya: "yang lain produk yang lain",
+      lalu: async () => ["yang timelapse generator", "Oh, mau bahas produk lain ya Kak. Produk yang mana nih?", "yang lain produk yang lain"],
+    });
+    assert.match(k.teks, /## RINCIAN PRODUK YANG SEDANG DIBAHAS: Bikin Video Timelapse AI/);
+    assert.match(k.teks, /Timelapse AI Prompt Generator/);
+    assert.ok(k.teks.includes("https://akbaralatas.com/produk/ai-timelapse"));
+    for (const [pesan, id] of [["time lapse generator", "ai-timelapse"], ["yg timelaps itu kak", "ai-timelapse"], ["mau tanya soal Master Claude Ads", "master-claude-ads"], ["yang robot review google", "panduan-pantaureview"], ["studioflow masih ada?", "studioflow-ai"], ["yang gemini", "prompt-engineering-gemini"]])
+      assert.equal(kenal(pesan)[0], id, pesan);
+    // kata sehari-hari tidak dikira nama produk
+    for (const pesan of ["halo kak", "bisa chat adminnya?", "bayarnya pake apa aja", "kenapa belum dibalas", "ok makasih"]) assert.deepEqual(kenal(pesan), [], pesan);
+  });
+
+  await uji("pesan menggantung memakai produk yang terakhir dibahas; produk baru disebut = pindah topik", async () => {
+    const otak = O.bangunOtak(toko.data);
+    const lalu = ["Panduannya bisa dilihat di https://akbaralatas.com/produk/master-claude-ads ya Kak", "mau tanya iklan fb"];
+    let h = O.cariOtak(otak, "saya gaptek, bisa ikut ga? ada videonya?", lalu);
+    assert.deepEqual(h.produk, ["master-claude-ads"]);
+    h = O.cariOtak(otak, "kalau yang shopee?", lalu);
+    assert.equal(h.produk[0], "jago-jualan-shopee");
+    // pindah topik dengan sebutan yang lemah: produk yang ditanyakan tetap ikut
+    for (const [pesan, id] of [["kalau yang claude ads?", "master-claude-ads"], ["bedanya apa sama yang tiktok", "master-tiktok-ads"]])
+      assert.ok(O.cariOtak(otak, pesan, ["Bikin Video Timelapse AI: https://akbaralatas.com/produk/ai-timelapse"]).produk.includes(id), pesan);
+    // obrolan sehari-hari bukan nama produk ("up" di "AI Foto Level Up")
+    for (const pesan of ["follow up dong kak", "kak up, belum dibales"]) assert.deepEqual(O.cariOtak(otak, pesan, []).produk, [], pesan);
+    // AI baru mengirim daftar banyak produk: tidak menunjuk satu produk pun, juga bukan produk lama di luar daftar itu
+    const daftar = toko.data.produk.slice(3, 12).map((p) => p.nama + " " + p.link).join("\n");
+    assert.deepEqual(O.cariOtak(otak, "oke", [daftar]).produk, []);
+    assert.deepEqual(O.cariOtak(otak, "yang pertama berapa", [daftar, "Paket Lengkap ada di https://akbaralatas.com/produk-all-in"]).produk, []);
+  });
+
+  await uji("balasan admin untuk satu pembeli (link akses, email, voucher, harga lama) tidak sampai ke pembeli lain di nomor toko", async () => {
+    const isi = [
+      ["link aksesnya mana", "Ini link aksesnya kak https://drive.google.com/drive/folders/ABC silakan dibuka"],
+      ["akses belum masuk", "Aksesnya sudah kami kirim ke budi@contoh.test ya kak silakan dicek"],
+      ["akses paketnya berapa", "Akses paket lengkap dulu Rp123.456 sekali bayar ya kak"],
+      ["akses dari hp bisa", "Akses materinya bisa dibuka dari HP lewat browser biasa ya kak"],
+    ];
+    for (const id of [cs.id, lain.id]) for (const [i, [t, j]] of isi.entries()) await sql`INSERT INTO pelajaran(number_id, sidik, pertanyaan, jawaban, terakhir_pada) VALUES (${id}, ${"uji" + i}, ${t}, ${j}, 1)`;
+    const { sistem } = await knowledge.susunSistem({ id: cs.id, instruksi: "", belajar: true }, "akses");
+    assert.match(sistem, /Akses materinya bisa dibuka dari HP/);
+    assert.doesNotMatch(sistem, /drive\.google|budi@contoh|123\.456/);
+    // nomor lain tidak berubah
+    const { sistem: s2 } = await knowledge.susunSistem({ id: lain.id, instruksi: "", belajar: true }, "akses");
+    assert.match(s2, /drive\.google|budi@contoh|123\.456/);
+    await sql`DELETE FROM pelajaran`;
+  });
+
+  await uji("data belum pernah ditarik versi ini: hanya dokumen otomatis yang dibaca, unggahan lama tetap tidak", async () => {
+    const { nilai } = (await sql`SELECT nilai FROM settings WHERE kunci = ${knowledge.KUNCI_DATA_AA}`)[0];
+    const memo = globalThis.__waPg.setelan;
+    const lama = await knowledge.tambahDokumen({ numberId: cs.id, judul: "TEKNIS", sumber: "teks", teks: "Dokumen internal. Jago Claude harga ditanyakan ke pemilik, callback di server.js." });
+    memo.set(knowledge.KUNCI_DATA_AA, null);
+    try {
+      const { sistem, konteks } = await knowledge.susunSistem({ id: cs.id, instruksi: "", belajar: false }, "harga jago claude callback");
+      assert.equal(konteks.toko, undefined);
+      assert.match(sistem, /Harga Jago Claude/);
+      assert.doesNotMatch(sistem, /server\.js|ditanyakan ke pemilik/);
+      assert.match(sistem, /JANGAN membahas hal internal toko/);
+    } finally {
+      memo.set(knowledge.KUNCI_DATA_AA, nilai);
+      await knowledge.hapusDokumen(lama.id, cs.id, true);
+    }
+  });
+
+  await uji("tanpa pencarian di database & indeks dibangun sekali per perubahan data; ringan per pesan", async () => {
+    await knowledge.konteksPengetahuan(cs.id, "halo");
+    const otak = globalThis.__waOtakAa.otak;
+    const t = performance.now();
+    for (let i = 0; i < 50; i++) O.cariOtak(otak, `saya gaptek bisa ikut yang iklan facebook ${i}? bayarnya gimana`, ["mau tanya master claude ads"]);
+    const rata = (performance.now() - t) / 50;
+    assert.ok(rata < 25, `rata-rata ${rata.toFixed(1)} ms`);
+    await knowledge.konteksPengetahuan(cs.id, "harga jago claude");
+    assert.equal(globalThis.__waOtakAa.otak, otak, "indeks yang sama dipakai lagi");
+    // potongan dokumen dihapus dari database: jawaban tetap lengkap karena berasal dari indeks di memori
+    await sql`DELETE FROM chunks WHERE number_id = ${cs.id}`;
+    const k = await knowledge.konteksPengetahuan(cs.id, "yang timelapse");
+    assert.match(k.teks, /SEDANG DIBAHAS: Bikin Video Timelapse AI/);
+    assert.ok(k.karakter <= O.ANGGARAN_PETA + 7_000, `konteks ${k.karakter} karakter`);
+  });
+
+  await uji("ratusan produk: peta memadat sendiri, tidak ada produk yang hilang", async () => {
+    const banyak = structuredClone(contoh);
+    for (let i = 0; i < 150; i++) banyak.produk.push({ ...structuredClone(contoh.produk.find((p) => p.id === "ai-timelapse")), id: `uji-${i}`, nama: `Produk Uji ${i}`, link: `https://akbaralatas.com/produk/uji-${i}` });
+    const peta = O.susunPeta(banyak, O.ANGGARAN_PETA);
+    for (const p of banyak.produk) assert.ok(peta.includes(p.nama) && peta.includes(p.link), p.id);
+    assert.ok(O.susunPeta(contoh, O.ANGGARAN_PETA).length <= O.ANGGARAN_PETA);
   });
 
   await uji("materi berbayar dilindungi: aturan sistem selalu terpasang untuk nomor akbaralatas, tidak untuk nomor lain", async () => {
@@ -209,18 +312,28 @@ try {
     const { sistem: s2, konteks: k2 } = await knowledge.susunSistem({ id: lain.id, instruksi: "", belajar: false }, "ajarin step by step");
     assert.equal(k2.materi, false);
     assert.doesNotMatch(s2, /produk digital berbayar/);
-    // kartu aturan & pengingat di kartu produk ikut terambil untuk pertanyaan minta bocoran
-    const k = await knowledge.konteksPengetahuan(cs.id, "kak ajarin dong caranya, kasih contoh prompt sama bocoran isi ebook");
-    assert.match(k.teks, /Batas menjelaskan isi produk \(materi berbayar\)/);
     assert.match(A.susunTeksAa(contoh), /- Isi lengkap materi Jago Claude hanya untuk pembeli/);
   });
 
   await uji("produk baru dari admin akbaralatas ikut masuk", async () => {
-    toko.data.produk.push({ ...structuredClone(produk("remotion-guide-ai")), id: "produk-baru-uji", nama: "Produk Baru Uji", link: "https://akbaralatas.com/produk/produk-baru-uji", faq: [], teksHalaman: "" });
+    toko.data.produk.push({ ...structuredClone(produk("remotion-guide-ai")), id: "produk-baru-uji", nama: "Produk Baru Uji", link: "https://akbaralatas.com/produk/produk-baru-uji", faq: [], teksHalaman: "", kataKunci: [], isi: [{ judul: "Web tool Zonatronik Generator", teks: "" }], rilis: "2026-12-22" });
     await A.jalankanAa();
-    const k = await knowledge.konteksPengetahuan(cs.id, "produk baru uji link");
-    assert.ok(k.teks.includes("https://akbaralatas.com/produk/produk-baru-uji"));
+    // tanpa didaftarkan di mana pun: langsung ada di daftar tiap jawaban, sebutannya dari datanya sendiri
+    let k = await knowledge.konteksPengetahuan(cs.id, "halo");
+    assert.ok(k.teks.includes("- Produk Baru Uji") && k.teks.includes("https://akbaralatas.com/produk/produk-baru-uji"));
+    k = await knowledge.konteksPengetahuan(cs.id, "yang zonatronik generator itu apa");
+    assert.match(k.teks, /SEDANG DIBAHAS: Produk Baru Uji/);
+    k = await knowledge.konteksPengetahuan(cs.id, "ada produk terbaru apa?");
+    assert.match(k.teks, /Produk terbaru akbaralatas\.com[^\n]*\n- Produk Baru Uji, rilis 22 Desember 2026/);
     assert.equal((await A.statusSinkronAa()).produk, contoh.produk.length + 1);
+  });
+
+  await uji("produk di situs sendiri (VideoJualan): dikenal, diarahkan ke situsnya, bukan 'belum dijual'", async () => {
+    const vj = { ...structuredClone(produk("remotion-guide-ai")), id: "videojualan", nama: "VideoJualan", luar: true, harga: null, hargaCoret: null, link: "https://videojualan.com/affiliasi", kataKunci: ["affiliate", "naskah"], subjudul: "", judul: "", deskripsi: "Tempel link produk, videonya dibuatkan AI.", isi: [], dapat: [], langkah: [], faq: [], teksHalaman: "" };
+    const { teks, produk: kena } = O.cariOtak(O.bangunOtak({ ...toko.data, produk: [...toko.data.produk, vj] }), "video jualan itu apa kak");
+    assert.equal(kena[0], "videojualan");
+    assert.match(teks, /- VideoJualan[^\n]*harga lihat di situsnya \| https:\/\/videojualan\.com\/affiliasi/);
+    assert.doesNotMatch(teks.split("\n").filter((b) => b.includes("VideoJualan")).join("\n"), /belum dijual/);
   });
 
   await uji("sumber error / data kosong: galat dicatat, dokumen lama tetap", async () => {
@@ -247,6 +360,13 @@ try {
     assert.equal(toko.etagDikirim[n], null);
     assert.ok(await dokOtomatis(kedua.id));
     await A.setNomorSinkronAa(kedua.id, false);
+  });
+
+  await uji("saklar dimatikan lalu dinyalakan lagi saat data toko sama: dokumen & otak produk kembali", async () => {
+    await A.setNomorSinkronAa(cs.id, false);
+    await A.setNomorSinkronAa(cs.id, true);
+    assert.ok(await dokOtomatis(cs.id), "dokumen dibuat lagi");
+    assert.equal((await knowledge.konteksPengetahuan(cs.id, "yang timelapse")).toko, true);
   });
 
   await uji("saklar mati: dokumen otomatis hilang, dokumen lain tidak tersentuh", async () => {

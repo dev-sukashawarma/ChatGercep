@@ -12,7 +12,7 @@ import { catatTahap, funnelNomor } from "./funnel";
 import { laporProspek } from "./telegram";
 import { type Nomor, catatStat, catatTerhubung, nomorBySesi, nomorOtak } from "./numbers";
 import { kontakDiabaikan, kontakSaatTerhubung } from "./kontak";
-import { catatPesan, chatDipercaya, posisiPercakapan, riwayatUntukAi, tandaiBeli, tandaiMinat, tandaiProspek, tandaiSpam } from "./percakapan";
+import { catatPesan, chatDipercaya, obrolanTerakhir, posisiPercakapan, riwayatUntukAi, tandaiBeli, tandaiMinat, tandaiProspek, tandaiSpam } from "./percakapan";
 import { buangSalamUlang } from "./gaya";
 import { alasanSpam } from "./spam";
 import { periksaSpamCepat } from "./spam-cepat";
@@ -721,7 +721,8 @@ async function proses(kunci: string): Promise<void> {
       const catatan = a.catatan.splice(0);
       // Pesan sekarang di depan (kata kuncinya didahulukan), lalu pesan & jawaban sebelumnya: pesan pendek yang
       // menggantung ("cuma itu doang?") tetap menemukan potongan pengetahuan topik yang sedang dibahas.
-      const kueri = `${pesan}\n${a.kueriLalu}`;
+      const sebelumnya = a.kueriLalu;
+      const kueri = `${pesan}\n${sebelumnya}`;
       a.kueriLalu = pesan;
       try {
         // Isi chat yang tidak dilihat AI (balasan manusia, pesan selagi AI diam) dibaca dari histori,
@@ -756,7 +757,7 @@ async function proses(kunci: string): Promise<void> {
         const gagalFoto = pemuatFoto.length - gambar.length;
         const isiPesan = gagalFoto ? `${pesan}\n[${gagalFoto} foto gagal dimuat sehingga tidak bisa kamu lihat; minta pelanggan mengirim ulang bila perlu]` : pesan;
         const posisi = await posisiP;
-        const { sistem } = await susunSistem(otak, kueri, { catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, nilaiPesan: mintaNilai, funnel, posisi });
+        const { sistem } = await susunSistem(otak, kueri, { catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, nilaiPesan: mintaNilai, funnel, posisi, obrolan: { pesan, sebelumnya, lalu: () => st.tulis.then(() => obrolanTerakhir(kunci)) } });
         // Sumber fakta untuk pemeriksa: pesan sistem + pesan pelanggan + seluruh chat sesi ini (Hermes hanya diberi
         // yang belum ia lihat, jadi sisanya dibaca terpisah supaya angka yang pernah disebut di chat tetap sah).
         const sumber = [sistem, isiPesan, ...(lengkap ? [] : await riwayatUntukAi(kunci, { sesiBaru: false, tertunda, lengkap: true }))].join("\n");

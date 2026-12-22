@@ -81,18 +81,26 @@ export function saringKueri(kueri: string): string {
     .join(" ");
 }
 
+/** Pola (regex PostgreSQL) isi yang hanya untuk satu pembeli atau cepat usang; lihat konteksPelajaran. */
+const PRIBADI = "https?://|www\\.|drive\\.|docs\\.google|[a-z0-9._-]+@[a-z0-9-]+\\.|[0-9][0-9 .-]{7,}|voucher|kode|kupon|password|sandi|login|token|rp ?[0-9]|[0-9]+ ?(rb|ribu|jt|juta)|all[ -]?in";
+
 /**
  * Balasan admin yang paling cocok dengan kueri (tsquery dari knowledge.kueriCari), siap disisipkan ke
  * <pengetahuan_nomor>. Kosong bila tidak ada yang cocok. Satu query: indeks unik (number_id, sidik) lalu
  * tsvector tersimpan dicocokkan langsung.
+ *
+ * `dokumenToko`: nomor yang punya dokumen itu menjual produk digital dari data website, jadi balasan yang memuat hal
+ * milik satu pembeli (link akses, email, nomor, kode voucher, sandi) atau harga (bisa usang) tidak ikut.
  */
-export async function konteksPelajaran(numberId: number, cari: string | null): Promise<{ teks: string; n: number }> {
+export async function konteksPelajaran(numberId: number, cari: string | null, dokumenToko = ""): Promise<{ teks: string; n: number }> {
   if (!cari) return { teks: "", n: 0 };
   const sql = await db();
   const baris = await sql<{ pertanyaan: string; jawaban: string }[]>`
     SELECT p.pertanyaan, p.jawaban
       FROM to_tsquery('simple', ${cari}) q, pelajaran p
      WHERE p.number_id = ${numberId} AND p.cari @@ q
+       AND (NOT EXISTS (SELECT 1 FROM documents d WHERE d.number_id = ${numberId} AND d.nama_berkas = ${dokumenToko})
+            OR (p.jawaban !~* ${PRIBADI} AND p.pertanyaan !~* ${PRIBADI}))
      ORDER BY ts_rank(p.cari, q, 1) DESC, p.kali DESC, p.terakhir_pada DESC
      LIMIT ${MAKS_DIPAKAI}`;
   const keluar: string[] = [];
