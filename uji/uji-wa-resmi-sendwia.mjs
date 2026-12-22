@@ -305,6 +305,26 @@ await cek("balasan yang mulai ditagih SendWia: nomor langsung beralih ke mode ta
   sw.st.hargaLayanan = 0;
 });
 
+await cek("SendWia lambat: jawaban 'masih diproses' ditunggu sampai ada hasil (bukan gagal palsu), satu pesan & satu biaya", async () => {
+  const t = { nama: "terima_kasih_pesanan", bahasa: "id", variabel: { nama: "Sari", produk: "Serum", invoice: "INV-LAMBAT" }, tombol: "INV-LAMBAT" };
+  const [awal] = await sql`SELECT templat, biaya FROM pakai_resmi WHERE number_id = ${n0.id}`;
+  const SARI = "628444000077";
+  sw.st.lambat = 2;
+  assert.match(await wa.kirimTemplat(n0.sesi, `${SARI}@s.whatsapp.net`, t), /^wamid\./);
+  assert.equal(kirimanKe(SARI).length, 1);
+  const kunciKirim = sw.st.permintaan.filter((x) => x.jalur.endsWith("/messages") && x.j?.to === SARI).map((x) => x.idem);
+  assert.equal(kunciKirim.length, 4, "1 kirim + 2 'masih diproses' + 1 hasil");
+  assert.equal(new Set(kunciKirim).size, 1, "kunci yang sama");
+  const [akhir] = await sql`SELECT templat, biaya FROM pakai_resmi WHERE number_id = ${n0.id}`;
+  assert.deepEqual([akhir.templat - awal.templat, akhir.biaya - awal.biaya], [1, sw.st.harga]);
+  // Kunci dipakai untuk isi lain = penolakan biasa, tidak ditunggu.
+  sw.st.galatKirim = { status: 409, code: "idempotency_conflict", message: "Idempotency-Key sudah dipakai untuk isi yang berbeda" };
+  const mulaiTolak = Date.now();
+  await assert.rejects(wa.kirimTemplat(n0.sesi, `${SARI}@s.whatsapp.net`, t), /isi yang berbeda/);
+  assert.ok(Date.now() - mulaiTolak < 500);
+  sw.st.galatKirim = null;
+});
+
 await cek("lepas: webhook di SendWia dicabut, kembali ke QR; kunci lama 404", async () => {
   const w = sw.st.webhook.at(-1);
   await resmi.lepasResmi(n0.id);

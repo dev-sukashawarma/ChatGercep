@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { PenggunaError } from "./pengguna";
+import { skala } from "./skala-waktu";
 
 /**
  * Klien REST API v2 SendWia (https://app.sendwia.com/developer/docs). Dipakai CRM internal (crm-wa.ts) dan nomor jalur
@@ -33,10 +34,21 @@ const PESAN: Record<string, string> = {
 
 export const jelaskan = (kode: string, asli?: string): string => PESAN[kode] ?? (asli ? `SendWia: ${asli.slice(0, 300)}` : "SendWia menolak permintaan ini.");
 
+/** Permintaan ber-Idempotency-Key yang sama masih dikerjakan SendWia: hasilnya ditunggu selama ini sebelum menyerah. */
+const TUNGGU_DIPROSES_MS = 75_000;
+const JEDA_DIPROSES_MS = skala(3_000);
+/**
+ * SendWia kadang butuh > 15 dtk untuk satu kiriman. Permintaan ulang lalu dijawab "Request dengan Idempotency-Key ini masih
+ * diproses" (jawaban asli 2026-12-22): pesannya sedang/sudah terkirim, jadi bukan penolakan. Kunci dipakai untuk isi lain =
+ * penolakan biasa.
+ */
+const masihDiproses = (kode: string, pesan: string): boolean => /in_progress|in_flight/i.test(kode) || /idempotency-key.*masih diproses/i.test(pesan);
+
 export async function sendwia<T>(apiKey: string, metode: "GET" | "POST" | "PATCH" | "DELETE", jalur: string, badan?: unknown, idempoten?: string): Promise<T> {
   const berkas = badan instanceof FormData;
   // Aman diulang sekali bila jaringan putus: hanya baca, atau kirim yang membawa Idempotency-Key.
   const bolehUlang = metode === "GET" || !!idempoten;
+  const batasTunggu = Date.now() + TUNGGU_DIPROSES_MS;
   for (let coba = 0; ; coba++) {
     let r: Response;
     let teks: string;
@@ -67,6 +79,11 @@ export async function sendwia<T>(apiKey: string, metode: "GET" | "POST" | "PATCH
     if (r.status >= 500 && bolehUlang && coba < 1) continue;
     if (r.status === 401) throw new GalatSendwia("unauthorized", "API key SendWia ditolak. Periksa atau buat key baru.", true);
     const kode = String(j.error?.code ?? `http_${r.status}`);
+    if (idempoten && masihDiproses(kode, String(j.error?.message ?? ""))) {
+      if (Date.now() + JEDA_DIPROSES_MS > batasTunggu) throw new GalatSendwia("masih_diproses", "SendWia masih memproses pesan ini dan belum memberi hasilnya.", false);
+      await new Promise((selesai) => setTimeout(selesai, JEDA_DIPROSES_MS));
+      continue;
+    }
     throw new GalatSendwia(kode, jelaskan(kode, j.error?.message), r.status < 500);
   }
 }

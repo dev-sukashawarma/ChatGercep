@@ -24,6 +24,8 @@ export async function mulaiSendwia() {
     tolakTemplat: null,
     /** true = GET /templates/{id} gagal. */
     galatDetail: false,
+    /** n > 0 = kiriman berikutnya lambat: pesan terkirim tapi koneksi putus, lalu n permintaan ulang dijawab "masih diproses". */
+    lambat: 0,
     /** Dijalankan sebelum jawaban kirim dikembalikan (webhook yang mendahului jawaban). */
     sebelumJawab: null,
   };
@@ -102,13 +104,20 @@ export async function mulaiSendwia() {
       if (st.galatKirim === "putus") return req.socket.destroy();
       if (st.galatKirim) return galat(st.galatKirim.status, st.galatKirim.code, st.galatKirim.message);
       const k = req.headers["idempotency-key"];
-      if (idem.has(k)) return jawab(200, idem.get(k));
+      if (idem.has(k)) {
+        if (st.lambat > 0) {
+          st.lambat--;
+          return galat(409, "idempotency_conflict", "Request dengan Idempotency-Key ini masih diproses - coba lagi sebentar");
+        }
+        return jawab(200, idem.get(k));
+      }
       const biaya = j.type === "template" ? st.harga : st.hargaLayanan;
       if (j.max_charge_idr < biaya) return galat(422, "max_charge_exceeded", "Biaya melebihi pagar anggaran.");
       st.saldo -= biaya;
       st.kiriman.push(j);
       const isi = { data: { id: `msg_${st.kiriman.length}`, status: "sent", message_id: `wamid.${st.kiriman.length}`, charge: { total: biaya } } };
       idem.set(k, isi);
+      if (st.lambat > 0) return req.socket.destroy();
       await st.sebelumJawab?.(isi.data.message_id);
       return jawab(200, isi);
     }
