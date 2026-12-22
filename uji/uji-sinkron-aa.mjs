@@ -332,7 +332,11 @@ try {
     const vj = { ...structuredClone(produk("remotion-guide-ai")), id: "videojualan", nama: "VideoJualan", luar: true, harga: null, hargaCoret: null, link: "https://videojualan.com/affiliasi", kataKunci: ["affiliate", "naskah"], subjudul: "", judul: "", deskripsi: "Tempel link produk, videonya dibuatkan AI.", isi: [], dapat: [], langkah: [], faq: [], teksHalaman: "" };
     const { teks, produk: kena } = O.cariOtak(O.bangunOtak({ ...toko.data, produk: [...toko.data.produk, vj] }), "video jualan itu apa kak");
     assert.equal(kena[0], "videojualan");
-    assert.match(teks, /- VideoJualan[^\n]*harga lihat di situsnya \| https:\/\/videojualan\.com\/affiliasi/);
+    assert.match(teks, /- VideoJualan[^\n]*\| paket lengkap lihat di situsnya \| https:\/\/videojualan\.com\/affiliasi/);
+    // punya harga mulai: disebut sebagai paket termurah, bukan "sekali bayar"
+    const mulai = O.cariOtak(O.bangunOtak({ ...toko.data, produk: [...toko.data.produk, { ...vj, harga: 25000 }] }), "video jualan harganya").teks;
+    assert.match(mulai, /- Harga VideoJualan: mulai Rp25\.000 \(paket termurah\)/);
+    assert.doesNotMatch(mulai, /Rp25\.000[^\n]*sekali bayar/);
     assert.doesNotMatch(teks.split("\n").filter((b) => b.includes("VideoJualan")).join("\n"), /belum dijual/);
   });
 

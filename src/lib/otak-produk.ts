@@ -42,7 +42,7 @@ export interface ProdukAa {
   voucher: { judul: string; keterangan: string } | null;
   isiPaket: string[];
   teksHalaman: string;
-  /** Dijual di situsnya sendiri (mis. VideoJualan): `harga` null = lihat di situs itu, bukan "belum dijual". */
+  /** Dijual di situsnya sendiri (mis. VideoJualan): `harga` = paket termurahnya; null = lihat di situs itu, bukan "belum dijual". */
   luar?: boolean;
   /** Tanggal rilis YYYY-MM-DD; kosong = tidak diketahui. */
   rilis?: string;
@@ -157,7 +157,7 @@ function kartu(milik: { jenis: JenisKartu; produk?: string }, judul: string, bar
 }
 
 function hargaTeks(p: ProdukAa): string {
-  if (p.luar) return "harga dan paket terbaru tampil di situsnya";
+  if (p.luar) return `${p.harga ? `mulai ${rp(p.harga)} (paket termurah), ` : ""}pilihan paket dan harga terbaru tampil di situsnya`;
   if (p.harga === null) return "belum dijual, harga belum diumumkan";
   return `${rp(p.harga)}${p.hargaCoret ? ` (harga normal ${rp(p.hargaCoret)})` : ""}, sekali bayar`;
 }
@@ -344,7 +344,7 @@ export function susunPeta(d: DataAa, anggaran: number): string {
     const sebutan = t.sebutan ? gabungSampai(sebutanLain(p), t.sebutan, ", ") : "";
     const guna = t.guna ? potongKata(p.subjudul || p.deskripsi || p.judul, t.guna) : "";
     const bentuk = t.bentuk ? gabungSampai(p.isiPaket.length ? [`isi paket: ${p.isiPaket.join(", ")}`] : p.dapat, t.bentuk, "; ") : "";
-    const harga = p.luar ? "harga lihat di situsnya" : p.harga === null ? "belum dijual" : `${rp(p.harga)}${p.hargaCoret ? ` (normal ${rp(p.hargaCoret)})` : ""}`;
+    const harga = p.luar ? `${p.harga ? `mulai ${rp(p.harga)}, ` : ""}paket lengkap lihat di situsnya` : p.harga === null ? "belum dijual" : `${rp(p.harga)}${p.hargaCoret ? ` (normal ${rp(p.hargaCoret)})` : ""}`;
     return `- ${p.nama}${sebutan ? ` [sebutan lain: ${sebutan}]` : ""}${guna ? `: ${guna}` : ""}${bentuk ? ` | dapat: ${bentuk}` : ""} | ${harga} | ${p.link}`;
   };
   let teks = "";
