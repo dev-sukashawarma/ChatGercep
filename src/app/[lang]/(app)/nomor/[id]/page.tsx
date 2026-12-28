@@ -19,6 +19,7 @@ import { KartuSapaan, KartuTelegram, KatalogPintarTerkunci } from "@/components/
 import { PanelFollowup } from "@/components/panel-followup";
 import { PanelFunnel } from "@/components/panel-funnel";
 import { PanelJalurResmi, PanelTemplatWa } from "@/components/panel-jalur";
+import { KartuPengirim } from "@/components/kartu-pengirim";
 import { nomorCsChatGercep } from "@/lib/followup";
 import { daftarUsaha, statusUsaha } from "@/lib/followup-usaha";
 import { daftarProduk, katalogBoleh } from "@/lib/katalog";
@@ -215,6 +216,11 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
                   <Suspense fallback={nomor.jalur === "resmi" ? <div aria-hidden className="card h-[360px] animate-denyut" /> : null}>
                     <KartuJalur nomor={nomor} admin={admin} />
                   </Suspense>
+                  {nomor.pengirim_izin && (
+                    <Suspense fallback={<div aria-hidden className="card h-[200px] animate-denyut" />}>
+                      <SambunganPengirim nomor={nomor} />
+                    </Suspense>
+                  )}
                 </div>
                 <LangkahMulai id={nomor.id} adaKnowledge={adaKnowledge} adaKuota={adaKuota} botAktif={!!nomor.bot_aktif && siap} />
               </div>
@@ -450,6 +456,12 @@ async function KartuJalur({ nomor, admin }: { nomor: Nomor; admin: boolean }) {
   }
   if (!boleh && nomor.jalur !== "resmi") return null;
   return <PanelJalurResmi numberId={nomor.id} awal={await statusResmi(nomor.id)} boleh={boleh} />;
+}
+
+/** Kunci untuk aplikasi pengirim template (LEADS): fitur internal, hanya dirender bila developer mengizinkan akun ini. Satu query lewat primary key. */
+async function SambunganPengirim({ nomor }: { nomor: Nomor }) {
+  const { statusKunciLuar } = await import("@/lib/konteks-luar");
+  return <KartuPengirim numberId={nomor.id} awal={await statusKunciLuar(nomor.id)} resmi={nomor.jalur === "resmi"} kini={sekarang()} />;
 }
 
 /**

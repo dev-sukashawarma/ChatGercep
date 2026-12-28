@@ -18,6 +18,7 @@ import {
   adminKatalogPintarAction,
   adminFunnelAction,
   developerFollowupAction,
+  developerPengirimAction,
   adminPengaturanAction,
   adminPeranAction,
   adminPutuskanWaAction,
@@ -584,6 +585,34 @@ export function FormIzinFollowup({ id, nyala, berbayar }: { id: number; nyala: b
         <Saklar aktif={aktif} disabled={sibuk} label="Follow-up otomatis untuk akun ini" analitik="Developer: saklar follow-up akun" onUbah={ubah} />
       </div>
       {aktif && !berbayar && <p className="text-[12px] text-warning">Akun ini belum punya paket aktif: follow-up baru berjalan setelah paketnya aktif.</p>}
+      <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
+    </div>
+  );
+}
+
+/** Saklar sambungan aplikasi pengirim template satu akun (fitur internal). Hanya dirender untuk peran developer. */
+export function FormIzinPengirim({ id, nyala }: { id: number; nyala: boolean }) {
+  const [aktif, setAktif] = useState(nyala);
+  const [sibuk, mulai] = useTransition();
+  const [hasil, setHasil] = useState<{ ok: boolean; pesan?: string } | null>(null);
+  const ubah = (v: boolean) =>
+    mulai(async () => {
+      setAktif(v);
+      const r = await developerPengirimAction(id, v);
+      setHasil(r);
+      if (!r.ok) setAktif(!v);
+    });
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-3">
+        <span className="min-w-0 text-[13px]">
+          <span className="block font-semibold">{aktif ? "Aktif" : "Nonaktif"}</span>
+          <span className="block text-[12px] text-muted">
+            {aktif ? "Kartu kunci tampil di tab Koneksi tiap nomor akun ini." : "Akun ini tidak melihat fiturnya, dan kuncinya ditolak."}
+          </span>
+        </span>
+        <Saklar aktif={aktif} disabled={sibuk} label="Sambungan aplikasi pengirim template untuk akun ini" analitik="Developer: saklar sambungan pengirim akun" onUbah={ubah} />
+      </div>
       <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
     </div>
   );

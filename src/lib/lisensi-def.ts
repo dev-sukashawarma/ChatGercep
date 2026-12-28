@@ -57,7 +57,7 @@ export function kunciPublikDari(kunciPrivatPkcs8B64: string): string {
 // ---------- API key ----------
 
 const ALFABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-function base62(n: number): string {
+export function base62(n: number): string {
   const b = randomBytes(n * 2);
   let s = "";
   for (let i = 0; s.length < n && i < b.length; i++) if (b[i] < 248) s += ALFABET[b[i] % 62]; // 248 = 4*62: tanpa bias

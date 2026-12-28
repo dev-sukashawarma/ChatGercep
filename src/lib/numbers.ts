@@ -8,6 +8,7 @@ export interface Nomor {
   id: number;
   user_id: number | null; // pemilik nomor (users.id)
   pemilik_aktif: boolean; // pemiliknya tidak diblokir (nomor tanpa pemilik = aktif): AI hanya membalas bila true
+  pengirim_izin: boolean; // developer menyalakan sambungan aplikasi pengirim template untuk akun pemiliknya (konteks-luar.ts)
   sesi: string; // nama sesi WhatsApp milik nomor ini (kunci wa_auth)
   wa_id: string | null; // digit saja; kosong sebelum QR dipindai
   label: string;
@@ -59,7 +60,7 @@ const st = (g.__waNomor ??= { janji: null });
 async function muat(): Promise<Cache> {
   const sql = await db();
   const semua = await sql<Nomor[]>`
-    SELECT n.id, n.user_id, COALESCE(u.status = 'aktif', true) AS pemilik_aktif, n.sesi, n.wa_id, n.label, n.nama_wa, n.bot_aktif, n.instruksi,
+    SELECT n.id, n.user_id, COALESCE(u.status = 'aktif', true) AS pemilik_aktif, COALESCE(u.pengirim_izin, false) AS pengirim_izin, n.sesi, n.wa_id, n.label, n.nama_wa, n.bot_aktif, n.instruksi,
            n.tunggu_detik, n.tunggu_baca_detik, n.jeda_detik, n.belajar, n.saring_spam, n.saring_prospek, n.abaikan_kontak, n.jalur, n.katalog_pintar, n.katalog_pintar_sampai, n.funnel, n.funnel_sampai, n.funnel_nama, n.otak_dari, n.created_at, n.last_connected_at
       FROM numbers n LEFT JOIN users u ON u.id = n.user_id
      ORDER BY n.id`;

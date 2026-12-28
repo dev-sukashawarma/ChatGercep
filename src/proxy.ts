@@ -16,11 +16,12 @@ import { COOKIE_VOUCHER, UMUR_COOKIE_VOUCHER, kodeVoucherSah, normalisasiKodeVou
 // /api/midtrans/notifikasi = webhook Midtrans (keabsahan dicek lewat tanda tangan SHA-512 + status ulang dari API).
 // /api/ipaymu/notifikasi = callback iPaymu (trx_id harus cocok dengan transaksi kita + status ulang dari API iPaymu).
 // /api/telegram/webhook = webhook bot Telegram notifikasi prospek (token rahasia di header, dicek di handler).
+// /api/konteks-chat = aplikasi pengirim template (LEADS) mendaftarkan pesan pembukanya (kunci Bearer per nomor, dicek di handler).
 // /api/analitik = event analitik dari browser, juga pengunjung yang belum login (handler-nya sendiri memeriksa Origin,
 // tanda tangan cookie sesi, ukuran, dan batas laju).
 const BERKAS_STATIS = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|mp4|webm|woff2?)$/i;
 // Landing page per industri (/laundry, /bengkel, ...), /garansi, /sitemap(-lp).xml, dan /llms.txt: publik, tanpa login.
-const PUBLIK = new Set([...JALUR_LP_PUBLIK, "/", "/sitemap.xml", "/llms.txt", "/program-afiliasi", "/panduan", "/api/health", "/api/pendaftar", "/api/sinkron", "/api/sinkron-aa", "/api/auth/google", "/api/auth/google/callback", "/api/midtrans/notifikasi", "/api/ipaymu/notifikasi", "/api/telegram/webhook", "/api/voucher/terbit", "/api/sapa-bayar/berhenti", "/api/email/berhenti", "/api/admin/kampanye-email", "/api/demo-bot", "/api/analitik", "/api/lp/event", "/mode-api"]);
+const PUBLIK = new Set([...JALUR_LP_PUBLIK, "/", "/sitemap.xml", "/llms.txt", "/program-afiliasi", "/panduan", "/api/health", "/api/pendaftar", "/api/sinkron", "/api/sinkron-aa", "/api/auth/google", "/api/auth/google/callback", "/api/midtrans/notifikasi", "/api/ipaymu/notifikasi", "/api/telegram/webhook", "/api/voucher/terbit", "/api/konteks-chat", "/api/sapa-bayar/berhenti", "/api/email/berhenti", "/api/admin/kampanye-email", "/api/demo-bot", "/api/analitik", "/api/lp/event", "/mode-api"]);
 
 /**
  * Developer API: diautentikasi di handler masing-masing, bukan cookie. /api/v1/* = API mesin self-host (Bearer key);

@@ -1,6 +1,7 @@
 import "server-only";
 import { db, getSetting, sekarang, transaksi } from "./db";
-import { type DataAa, type Otak, bangunOtak, cariOtak } from "./otak-produk";
+import { type Tawaran, blokTawaran, cocokPembuka, isianTawaran, teksPembuka } from "./konteks-luar-def";
+import { type DataAa, type Otak, bangunOtak, cariOtak, laluTawaran } from "./otak-produk";
 import { type Nomor, segarkanNomor } from "./numbers";
 import { konteksPelajaran, saringKueri } from "./pelajaran";
 import { aturanGlobal, blokAturanAdmin } from "./aturan";
@@ -301,6 +302,8 @@ export interface Obrolan {
   sebelumnya?: string;
   /** Isi chat sebelumnya dari semua pihak, terbaru dulu. Hanya dipanggil untuk nomor yang memakai otak produk. */
   lalu?: () => Promise<string[]>;
+  /** Pembuka dari aplikasi lain yang sedang dibalas (konteks-luar.ts): isiannya lebih tepat menunjuk produk daripada teksnya. */
+  tawaran?: Tawaran | null;
 }
 
 const gOtak = globalThis as unknown as { __waOtakAa?: { data: string; otak: Otak } };
@@ -356,7 +359,9 @@ export async function konteksPengetahuan(numberId: number, kueri: string, obrola
   const otak = materi ? await otakAkbaralatas() : null;
   if (otak) {
     const lalu = (await obrolan?.lalu?.().catch(() => [])) ?? [];
-    const { teks } = cariOtak(otak, obrolan?.pesan ?? kueri, lalu, obrolan?.sebelumnya);
+    const tw = obrolan?.tawaran;
+    const urut = tw ? laluTawaran(otak, lalu, { isian: isianTawaran(tw), adalahPembuka: (t) => cocokPembuka(t, tw.teks) || cocokPembuka(t, teksPembuka(tw)) }) : lalu;
+    const { teks } = cariOtak(otak, obrolan?.pesan ?? kueri, urut, obrolan?.sebelumnya);
     return { teks, mode: "relevan", karakter: teks.length, prioritas: true, materi, toko: true };
   }
   const prioritas = sql`(d.nama_berkas IS NOT NULL AND d.nama_berkas = ANY(${DOKUMEN_PRIORITAS}))`;
@@ -431,7 +436,10 @@ export interface OpsiSistem {
    * sistem. Tidak diisi untuk tugas lain (follow-up, merapikan dokumen) yang punya arahan gaya sendiri.
    */
   posisi?: PosisiPercakapan;
-  /** Pesan yang dijawab & obrolan sebelumnya, terpisah dari `kueri` gabungan (dipakai otak produk, lihat Obrolan). */
+  /**
+   * Pesan yang dijawab & obrolan sebelumnya, terpisah dari `kueri` gabungan (dipakai otak produk, lihat Obrolan).
+   * `obrolan.tawaran` juga dipasang sebagai blok <tawaran_pembuka>.
+   */
   obrolan?: Obrolan;
   /**
    * Pengetahuan langsung (demo bot di landing, demo-bot.ts): dipakai utuh sebagai isi <pengetahuan_nomor> tanpa membaca
@@ -522,6 +530,7 @@ export async function susunSistem(
   if (opsi.posisi) bagian.push(ATURAN_GAYA, blokPosisi(opsi.posisi));
   const dibahas = blokDibahas(opsi.fokus ?? []);
   if (dibahas) bagian.push(dibahas);
+  if (opsi.obrolan?.tawaran) bagian.push(blokTawaran(opsi.obrolan.tawaran));
   if (opsi.adaFoto) bagian.push(PANDUAN_FOTO);
   const pengelola = blokAturanAdmin(global);
   if (pengelola) bagian.push(pengelola);

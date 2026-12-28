@@ -75,6 +75,8 @@ export interface InfoIklan {
 export class WaError extends Error {
   /** Pesan versi Inggris (tampilan /eng, dipilih di actions.ts); `message` tetap bahasa Indonesia (juga untuk log). */
   en?: string;
+  /** Nomor tidak tersambung saat pesan hendak dikirim: pesannya PASTI belum berangkat, jadi aman dicoba lagi. */
+  belumBerangkat?: boolean;
   constructor(message: string, en?: string) {
     super(message);
     this.en = en;
@@ -707,6 +709,34 @@ async function kanonik(B: Baileys, sock: WASocket, jid: string, alt?: string | n
   // Biasanya terjawab dari cache/SQLite; dibatasi karena pemetaan yang belum dikenal ditanyakan ke server.
   const lid = await denganBatas(sock.signalRepository.lidMapping.getLIDForPN(a), 2_000, "mencari id chat").catch(() => null);
   return lid ? B.jidNormalizedUser(lid) : a;
+}
+
+/**
+ * Nomor telepon lawan bicara dari pemetaan LID -> PN yang tersimpan (event kadang hanya membawa LID). Tidak bertanya ke
+ * WhatsApp: hanya cache & database sesi. null = belum dikenal, atau jalur resmi.
+ */
+export async function teleponDariLid(nama: string, lid: string): Promise<string | null> {
+  if (!lid.endsWith("@lid") || luar(nama)) return null;
+  const peta = st.sesi.get(nama)?.sock?.signalRepository?.lidMapping;
+  if (typeof peta?.getPNForLID !== "function") return null;
+  const pn = await denganBatas(peta.getPNForLID(lid), 2_000, "mencari nomor dari LID").catch(() => null);
+  return pn ? digitWa(pn) || null : null;
+}
+
+/**
+ * Id chat (lihat kanonik) untuk sebuah nomor telepon: LID-nya bila diketahui, selain itu JID nomornya. Nomor yang belum
+ * dikenal ditanyakan sekali ke WhatsApp dan Baileys menyimpan pemetaannya dua arah, jadi balasan yang nanti tiba hanya
+ * dengan LID tetap bisa dikenali. Dibatasi waktu; tidak pernah menolak.
+ */
+export async function idChatTelepon(nama: string, digit: string): Promise<string> {
+  const jid = `${digit}@s.whatsapp.net`;
+  const s = st.sesi.get(nama);
+  if (luar(nama) || !s?.sock || s.status !== "WORKING") return jid;
+  try {
+    return await kanonik(await baileys(), s.sock, jid);
+  } catch {
+    return jid;
+  }
 }
 
 const chatPribadi = (B: Baileys, jid: string | null | undefined): jid is string => !!jid && !!(B.isPnUser(jid) || B.isLidUser(jid));
@@ -1606,7 +1636,11 @@ export async function qr(nama: string): Promise<{ hash: string; kode: BitQr } | 
 
 function aktif(nama: string): { s: Sesi; sock: WASocket } {
   const s = st.sesi.get(nama);
-  if (!s?.sock || s.status !== "WORKING") throw new WaError("Nomor ini sedang tidak terhubung ke WhatsApp.", "This number is not connected to WhatsApp right now.");
+  if (!s?.sock || s.status !== "WORKING") {
+    const e = new WaError("Nomor ini sedang tidak terhubung ke WhatsApp.", "This number is not connected to WhatsApp right now.");
+    e.belumBerangkat = true;
+    throw e;
+  }
   return { s, sock: s.sock };
 }
 

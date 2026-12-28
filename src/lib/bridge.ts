@@ -14,7 +14,9 @@ import { catatTahap, funnelNomor } from "./funnel";
 import { laporProspek } from "./telegram";
 import { type Nomor, catatStat, catatTerhubung, nomorBySesi, nomorOtak } from "./numbers";
 import { kontakDiabaikan, kontakSaatTerhubung } from "./kontak";
-import { catatPesan, chatDipercaya, obrolanTerakhir, posisiPercakapan, riwayatUntukAi, tandaiBeli, tandaiMinat, tandaiProspek, tandaiSpam } from "./percakapan";
+import { catatPembuka, pembukaCocok, punyaKiriman, tandaiDijawab, tandaiDijawabPemilik, tawaranAktif } from "./konteks-luar";
+import { type Tawaran, isianTawaran } from "./konteks-luar-def";
+import { adaBalasanSejak, catatPesan, chatDipercaya, obrolanTerakhir, posisiPercakapan, riwayatUntukAi, tandaiBeli, tandaiMinat, tandaiProspek, tandaiSpam } from "./percakapan";
 import { buangSalamUlang } from "./gaya";
 import { alasanSpam } from "./spam";
 import { periksaSpamCepat } from "./spam-cepat";
@@ -26,7 +28,7 @@ import { CATATAN_KODE_DIBLOKIR, TOLAK_KODE, adaKode } from "./penjaga";
 import { sttTerkonfigurasi, transkripsi } from "./stt";
 import type { Foto } from "./types";
 import type { WAMessage } from "baileys";
-import { type EventWa, type TemplatKirim, digitWa, infoSesi, kirimDokumen, kirimGambar, kirimTemplat, kirimTeks, kirimVideo, mengetik, mengetikLagi, padaEvent, tandaiDibaca } from "./wa";
+import { type EventWa, type TemplatKirim, WaError, digitWa, idChatTelepon, infoSesi, kesehatanSesi, kirimDokumen, kirimGambar, kirimTemplat, kirimTeks, kirimVideo, mengetik, mengetikLagi, padaEvent, tandaiDibaca, teleponDariLid } from "./wa";
 import { botBoleh, fiturBoleh, lawanNomorUji, sandboxAktif, verifikasiNomorUjiKePusat } from "./mesin/lisensi";
 import { POLA_PESAN_UJI } from "./api-def";
 
@@ -69,6 +71,14 @@ import { POLA_PESAN_UJI } from "./api-def";
  *   pernah ada dengan pemilik akun gratis yang kuotanya habis; paling banyak 2 pesan per akun, pelan, dan berjam kerja.
  *   Begitu juga follow-up di nomor pengguna berbayar (followup-usaha.ts): hanya chat yang pelanggannya chat duluan,
  *   lead yang diam (maks 3 pesan) atau pengingat order ulang (1 pesan per pembelian), dengan batas & rem per nomor.
+ * Chat yang dibuka aplikasi lain dari nomor ini (LEADS lewat SendWia, konteks-luar.ts; hanya nomor yang punya pembuka
+ * terdaftar, nomor lain tidak berubah dan tanpa query tambahan):
+ *   - Pembukanya ditulis sekali ke histori sebagai pesan kita sebelum balasan pertama lead, di chat yang sebenarnya.
+ *   - Tawarannya dibaca dari database di TIAP giliran AI, jadi "boleh" tetap dipahami setelah restart atau AI gagal.
+ *   - Selama tawaran belum dijawab: penyaring prospek & kontak tersimpan tidak berlaku, dan pesan yang tiba terlambat
+ *     sampai UMUR_BALASAN_TAWARAN_DTK tetap dijawab bila belum ada balasan kita sesudahnya.
+ *   - Gema pembuka itu sendiri bukan balasan manusia: tidak menjeda, tidak mengosongkan antrean, tidak dipelajari.
+ *   - Jawaban yang gagal terkirim karena nomor sedang terputus disimpan dan dikirim setelah tersambung lagi.
  *
  * Keadaan tiap chat (jeda, nomor sesi Hermes) dipegang di memori selama chat itu aktif
  * dan ditulis ke tabel chat_state di latar. Dengan begitu keputusan serah-terima tetap seketika
@@ -99,6 +109,10 @@ const acakTunggu = (ms: number): number => {
   return skala(Math.round(ms - j + Math.random() * 2 * j));
 };
 const UMUR_PESAN_MAKS_DTK = 120; // pesan lama (mis. menumpuk saat offline) tidak dijawab
+const UMUR_BALASAN_TAWARAN_DTK = 12 * 3600; // balasan atas pembuka dari aplikasi lain yang belum dijawab (konteks-luar.ts)
+/** Jawaban yang tertahan karena nomor terputus: seberapa sering koneksinya dicek (dari memori) & berapa lama harus stabil dulu. */
+const CEK_SAMBUNG_MS = 5_000;
+const SAMBUNG_STABIL_MS = 10_000;
 const MAKS_PESAN_KARAKTER = 2_000;
 const MAKS_CATATAN = 6;
 const MAKS_BELUM_DIBACA = 30;
@@ -140,6 +154,8 @@ interface Antrean {
   sesi: string;
   /** JID tujuan balasan (alamat pesan terakhir lawan bicara). */
   alamat: string;
+  /** Digit nomor telepon lawan bicara bila diketahui. */
+  telepon: string | null;
   /** Baris chat_state chat ini; null = belum pernah ada. */
   chat: BarisChat | null;
   /** Pesan pelanggan yang belum dijawab. */
@@ -204,6 +220,12 @@ interface Antrean {
   sapaan: { teks: string; materi: number[] } | null;
   /** Materi Katalog Pintar yang terkirim di chat ini -> kapan (ms), pengaman kiriman beruntun. */
   materiKirim: Map<number, number>;
+  /** Id tawaran dari aplikasi lain yang belum dijawab di chat ini (konteks-luar.ts); 0 = tidak ada. */
+  tawaranId: number;
+  /** >0: waktu (detik epoch) pesan terakhir yang tiba terlambat tetapi tetap dilayani; diperiksa lagi sebelum dijawab. */
+  telatSejak: number;
+  /** >0 (detik epoch): jawaban `siap` belum terkirim karena nomor terputus sejak saat ini. */
+  putusSejak: number;
 }
 
 interface Keadaan {
@@ -667,6 +689,13 @@ async function proses(kunci: string): Promise<void> {
     if (a.generasi !== generasi || (!a.teks.length && !a.siap)) return;
     // Manusia sedang memegang chat: pesan tetap menunggu dan dijawab setelah jeda habis (lihat blok finally).
     if (sedangDijeda(a)) return;
+    // Jawaban yang tertahan karena nomor terputus, dan balasan tawaran yang tiba terlambat (konteks-luar.ts).
+    if (a.putusSejak && !(await bolehKirimUlang(kunci, a))) return;
+    if (a.telatSejak && a.teks.length && (await st.tulis.then(() => adaBalasanSejak(kunci, a.telatSejak + 1)).catch(() => false))) {
+      console.info(`[bridge] balasan tawaran yang terlambat sudah dijawab dari HP sesi=${a.sesi}`);
+      kosongkan(a);
+      return;
+    }
     // Kuota habis: AI diam (pemilik melihatnya di dasbor). Bot tidak pernah mengirim pesan ke nomor yang tidak
     // sedang chat dengannya, karena pesan tanpa diminta seperti itu memicu blokir WhatsApp.
     const habis = !!nomor && nomor.bot_aktif && nomor.pemilik_aktif && (await kuotaHabis(nomor.user_id));
@@ -741,15 +770,21 @@ async function proses(kunci: string): Promise<void> {
         // Katalog Pintar juga selalu dinilai: tingkat minat dipakai laporan prospek ke Telegram (telegram.ts).
         // Funnel Lead juga (funnel.ts): tahap ikut dinilai lewat tag <tahap> di jawaban yang sama.
         const pintarP = katalogPintarNomor(otak.id).catch(() => false);
-        const [ai, saringSpam, katalog, penilaian, pintar, funnel] = await Promise.all([
+        const [ai, saringSpam, katalog, penilaian, pintar, funnel, tawaran] = await Promise.all([
           aiUntukAkun(otak.user_id),
           nomor.saring_spam && fiturBoleh("spam") ? st.tulis.then(() => chatDipercaya(kunci)).then((p) => !p, () => false) : false,
           Promise.all([katalogBoleh(otak.user_id), pintarP]).then(([ok, pintar]) => (ok ? daftarProduk(otak.id, { materi: pintar }) : []), () => []),
           pakaiNilai && pesan.trim() ? nilaiPesan(nomor.id, pesan) : null,
           pintarP,
           funnelNomor(nomor.id).catch(() => null),
+          // Pembuka dari aplikasi lain (konteks-luar.ts). Gagal membaca = giliran ini dicoba lagi, bukan dijawab tanpa konteks.
+          tawaranChat(nomor.id, a),
         ]);
-        const mintaNilai = pakaiNilai || pintar || !!funnel || !!st.kaitCs?.nomorCs().ids.has(otak.id) || !!st.kaitCs?.nomorFollowup?.().has(nomor.id);
+        a.tawaranId = tawaran && !tawaran.dijawab ? tawaran.id : 0;
+        const telat = a.telatSejak ? sekarang() - a.telatSejak : 0;
+        if (telat >= 300) catatan.push(teksTelat(telat));
+        // Label "selesai" tanpa jawaban juga dipakai AI untuk diam pada pesan otomatis WhatsApp Business milik lead.
+        const mintaNilai = !!tawaran || pakaiNilai || pintar || !!funnel || !!st.kaitCs?.nomorCs().ids.has(otak.id) || !!st.kaitCs?.nomorFollowup?.().has(nomor.id);
         const lengkap = tanpaIngatan(ai.penyedia);
         const riwayat = st.tulis.then(() => riwayatUntukAi(kunci, { sesiBaru: sesi !== sesiLalu, tertunda, lengkap }));
         // Posisi obrolan (awal / sedang berjalan / kembali setelah lama): AI tidak membuka dengan salam di tengah obrolan.
@@ -763,7 +798,9 @@ async function proses(kunci: string): Promise<void> {
         const riwayatPenuh = lengkap ? await riwayat : await riwayatUntukAi(kunci, { sesiBaru: false, tertunda, lengkap: true });
         // Produk yang sedang dibahas dikenali di kode, jadi "mana linknya" tidak meleset ke produk lain (tautan-produk.ts).
         const fokus = fokusBelanja(katalog.filter((p) => !itemPanduan(p)), pesan, [...riwayatPenuh].reverse());
-        const { sistem } = await susunSistem(otak, kueri, { catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, fokus, nilaiPesan: mintaNilai, funnel, posisi, obrolan: { pesan, sebelumnya, lalu: () => st.tulis.then(() => obrolanTerakhir(kunci)) } });
+        // Balasan pendek atas tawaran: isian pembukanya (produk, manfaat) ikut jadi petunjuk pencarian pengetahuan.
+        const petunjuk = tawaran && !tawaran.dijawab ? [sebelumnya, ...isianTawaran(tawaran)].join("\n") : sebelumnya;
+        const { sistem } = await susunSistem(otak, petunjuk === sebelumnya ? kueri : `${pesan}\n${petunjuk}`, { catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, fokus, nilaiPesan: mintaNilai, funnel, posisi, obrolan: { pesan, sebelumnya: petunjuk, tawaran, lalu: () => st.tulis.then(() => obrolanTerakhir(kunci)) } });
         // Sumber fakta untuk pemeriksa: pesan sistem + pesan pelanggan + seluruh chat sesi ini (angka yang pernah disebut tetap sah).
         const sumber = [sistem, isiPesan, ...(lengkap ? [] : riwayatPenuh)].join("\n");
         const hasil = await tanyaAiTerjaga({ sessionId: `wa-${kunci.slice(0, 24)}-${sesi}`, sistem, pesan: isiPesan, gambar, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes }, sumber, { saringSpam, katalog: katalog.length > 0, gaya: true, nilai: mintaNilai, belanja: fokus && { produk: katalog, fokus, pesan } });
@@ -913,9 +950,26 @@ async function proses(kunci: string): Promise<void> {
       a.kueriLalu = `${a.kueriLalu}\n${jawaban.slice(0, 240)}`;
       statistik(a.numberId, "dibalas");
       tulisLatar(() => catatPesan({ numberId: a.numberId, kunci, peran: 1, teks: jawaban, waktu: sekarang() }));
+      if (a.tawaranId) {
+        const id = a.tawaranId;
+        a.tawaranId = 0;
+        tulisLatar(() => tandaiDijawab(id));
+      }
+      a.putusSejak = 0;
+      a.telatSejak = 0;
       if (produk) await kirimKatalog(a, kunci, produk, jawaban, otak.id);
     } catch (e) {
       galat(a, e);
+      const sejak = a.putusSejak || sekarang();
+      a.putusSejak = 0;
+      // Nomor sedang terputus = pesan pasti belum berangkat: jawabannya disimpan dan dikirim setelah tersambung lagi.
+      // Galat lain (mis. batas waktu) tidak pasti, jadi tidak pernah dikirim ulang. Hanya nomor yang punya pembuka terdaftar.
+      if (e instanceof WaError && e.belumBerangkat && (await punyaKiriman(a.numberId))) {
+        a.siap = jawaban;
+        a.siapProduk = produk;
+        a.putusSejak = sejak;
+        console.warn(`[bridge] nomor terputus sesi=${a.sesi}: jawaban disimpan, dikirim setelah tersambung lagi`);
+      }
     }
     a.dibukaManusia = false;
   } finally {
@@ -929,11 +983,57 @@ async function proses(kunci: string): Promise<void> {
     // Tertunda yang kini tuntas (dijawab, atau sengaja tidak dijawab: bot mati, kuota habis, spam): hapus simpanannya.
     if (a.tertundaSejak && !a.teks.length && !a.siap) selesaiTunda(kunci, a);
     // Masih tertunda (AI belum pulih): tidak dijadwalkan di sini; pemeriksa berkala yang mencobanya lagi.
-    const menungguPulih = a.tertundaSejak > 0 && !ulang;
+    const menungguPulih = a.tertundaSejak > 0 && !ulang && !a.putusSejak;
+    if (!a.teks.length && !a.siap) a.telatSejak = 0;
     // Chat sedang dijeda: paling cepat setelah jedanya habis, lalu manusia masih diberi `tunggu` seperti biasa.
     if ((a.teks.length || a.siap) && !menungguPulih)
-      jadwalkan(kunci, a, ulang || sisaJedaMs(a) + (a.dibukaManusia ? Math.max(skala(1_000), a.dibacaPada + a.tungguBacaMs - Date.now()) : a.tungguMs));
+      jadwalkan(kunci, a, ulang || sisaJedaMs(a) + (a.putusSejak ? skala(CEK_SAMBUNG_MS) : a.dibukaManusia ? Math.max(skala(1_000), a.dibacaPada + a.tungguBacaMs - Date.now()) : a.tungguMs));
   }
+}
+
+/** Tawaran dari aplikasi lain yang berlaku untuk lawan bicara chat ini; nomor tanpa fitur ini = null tanpa query. */
+async function tawaranChat(numberId: number, a: Antrean): Promise<Tawaran | null> {
+  return a.telepon && (await punyaKiriman(numberId)) ? tawaranAktif(numberId, a.telepon) : null;
+}
+
+/**
+ * Jawaban `siap` yang belum terkirim karena nomor terputus: kirim sekarang? Menunggu koneksi stabil dulu, supaya pesan
+ * yang menumpuk selama terputus (termasuk balasan pemilik dari HP) sempat tiba. false = belum (blok finally menjadwalkan
+ * pengecekan berikutnya) atau tidak perlu lagi (`siap` dikosongkan).
+ */
+async function bolehKirimUlang(kunci: string, a: Antrean): Promise<boolean> {
+  if (!a.siap || a.teks.length) {
+    a.putusSejak = 0; // pelanggan menulis lagi: AI menjawab semuanya seperti biasa
+    return true;
+  }
+  const basi = sekarang() - a.putusSejak > UMUR_BALASAN_TAWARAN_DTK;
+  if (!basi) {
+    if (kesehatanSesi(a.sesi).stabilMs < skala(SAMBUNG_STABIL_MS)) return false;
+    const dibalas = await st.tulis.then(() => adaBalasanSejak(kunci, a.putusSejak, true)).catch(() => null);
+    if (!dibalas) return dibalas === false; // null = database tak terjangkau: dicek lagi nanti
+  }
+  console.info(`[bridge] jawaban yang tertahan dibatalkan (${basi ? "terlalu lama terputus" : "sudah dibalas dari HP"}) sesi=${a.sesi}`);
+  a.siap = null;
+  a.siapProduk = null;
+  a.putusSejak = 0;
+  return false;
+}
+
+/** Buang semua yang menunggu dijawab AI di chat ini, termasuk jawaban yang sudah disusun. */
+function kosongkan(a: Antrean): void {
+  if (a.timer) clearTimeout(a.timer);
+  a.timer = null;
+  a.teks.length = 0;
+  a.foto.length = 0;
+  a.suara.clear();
+  a.belumDibaca.length = 0;
+  a.kutip = null;
+  a.siap = null;
+  a.dibukaManusia = false;
+  a.modeCek = false;
+  a.audit = false;
+  a.telatSejak = 0;
+  a.putusSejak = 0;
 }
 
 /**
@@ -946,14 +1046,14 @@ async function antreanUntuk(kunci: string, numberId: number, sesi: string, alama
   await st.tulis; // tulis yang masih antre untuk chat ini (bila ada) harus sudah sampai sebelum dibaca
   const sql = await db();
   // Satu query lewat dua indeks unik: keadaan chat + apakah lawan bicara sudah dikenal pemilik (penyaring tidak berlaku).
-  const [r] = await sql<(Partial<BarisChat> & { tercatat: boolean; dikenal: boolean; minat: number | null; minat_pada: number | null; balas_n: number; masuk_n: number })[]>`
+  const [r] = await sql<(Partial<BarisChat> & { tercatat: boolean; dikenal: boolean; minat: number | null; minat_pada: number | null; balas_n: number; masuk_n: number; telepon: string | null })[]>`
     SELECT c.sesi_ke, c.last_at, c.jeda_sampai, c.jendela_awal, c.jendela_n, c.prospek, c.strike, c.bisu_sampai,
            c.kunci IS NOT NULL AS tercatat, COALESCE(p.manusia_n > 0 OR p.spam = 2, false) AS dikenal, p.minat, p.minat_pada,
-           COALESCE(p.bot_n + p.manusia_n, 0)::int AS balas_n, COALESCE(p.masuk_n, 0)::int AS masuk_n
+           COALESCE(p.bot_n + p.manusia_n, 0)::int AS balas_n, COALESCE(p.masuk_n, 0)::int AS masuk_n, p.telepon
       FROM (SELECT ${kunci}::text AS k) x
       LEFT JOIN chat_state c ON c.kunci = x.k
       LEFT JOIN percakapan p ON p.kunci = x.k`;
-  const { tercatat, dikenal, minat, minat_pada, balas_n, masuk_n, ...chat } = r;
+  const { tercatat, dikenal, minat, minat_pada, balas_n, masuk_n, telepon, ...chat } = r;
   // Selagi menunggu database, event lain untuk chat yang sama tidak mungkin lewat (event satu nomor
   // diproses berurutan), tetapi tetap dijaga supaya tidak pernah ada dua antrean untuk satu chat.
   const sudah = st.antre.get(kunci);
@@ -962,6 +1062,7 @@ async function antreanUntuk(kunci: string, numberId: number, sesi: string, alama
     numberId,
     sesi,
     alamat,
+    telepon,
     chat: tercatat ? (chat as BarisChat) : null,
     teks: [],
     belumDibaca: [],
@@ -999,6 +1100,9 @@ async function antreanUntuk(kunci: string, numberId: number, sesi: string, alama
     sapaanCek: false,
     sapaan: null,
     materiKirim: new Map(),
+    tawaranId: 0,
+    telatSejak: 0,
+    putusSejak: 0,
   };
   st.antre.set(kunci, a);
   if (st.antre.size > 500) rapikanAntrean();
@@ -1133,6 +1237,38 @@ export function jedaChatAlamat(sesi: string, alamat: string, sampai: number): Pr
   return aturJedaChat(kunciChat(sesi, alamat), sampai);
 }
 
+/**
+ * Aplikasi pengirim (LEADS) mengambil alih chat dengan nomor telepon ini sampai `sampai` (detik epoch), atau
+ * menyerahkannya kembali ke AI (`sampai` = 0). Berlaku di semua chat orang itu di nomor ini, juga yang belum pernah
+ * membalas. Mengambil alih = manusia yang menjawab: pesan yang sedang menunggu dan jawaban yang sedang disusun
+ * dibatalkan (tidak dijawab dua kali); pesan yang tiba SELAMA jeda tetap diantrekan dan dijawab AI bila manusia tidak
+ * membalasnya, atau langsung setelah chat diserahkan kembali.
+ */
+export async function aturJedaTelepon(nomor: Pick<Nomor, "id" | "sesi">, telepon: string, sampai: number): Promise<void> {
+  await st.tulis;
+  const sql = await db();
+  const [baris, idChat] = await Promise.all([
+    sql<{ kunci: string }[]>`SELECT kunci FROM percakapan WHERE number_id = ${nomor.id} AND telepon = ${telepon}`,
+    idChatTelepon(nomor.sesi, telepon),
+  ]);
+  for (const kunci of new Set([kunciChat(nomor.sesi, idChat), ...baris.map((b) => b.kunci)])) {
+    const a = st.antre.get(kunci);
+    if (sampai) {
+      if (a) {
+        a.generasi += 1;
+        a.batalKarena = "dibalas";
+        kosongkan(a);
+      }
+      await sql`DELETE FROM ai_tertunda WHERE kunci = ${kunci}`;
+      if (a) a.tertundaSejak = 0;
+      await aturJedaChat(kunci, sampai);
+    } else if (a) {
+      await aturJedaChat(kunci, 0);
+      if (a.teks.length && !a.sedangProses) jadwalkan(kunci, a, a.tungguMs);
+    } else await sql`UPDATE chat_state SET jeda_sampai = 0 WHERE kunci = ${kunci} AND jeda_sampai > 0`;
+  }
+}
+
 export async function bangunkanChat(numberId: number, kunci: string): Promise<void> {
   const a = st.antre.get(kunci);
   if (a) {
@@ -1251,7 +1387,9 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
   if (st.terlihat.has(idUnik)) return;
   ingat(st.terlihat, idUnik, 3000);
   if (++st.hitung % 500 === 0) bersihkanChatLama();
-  const telepon = teleponDariEvent(ev);
+  // Nomor yang chat-nya dibuka aplikasi lain (konteks-luar.ts), dari memori: nomor lain tidak menambah query apa pun.
+  const luar = await punyaKiriman(nomor.id);
+  const telepon = teleponDariEvent(ev) ?? (luar ? await teleponDariLid(sesi, ev.chat) : null);
   const teksLog = teksLogPesan(ev);
 
   // Mesin sandbox (Developer API, key cg_test_): hanya SATU nomor penguji yang dilayani. "UJI ######" dari nomor mana pun
@@ -1271,7 +1409,34 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
   // manusia tidak menjeda chat, TETAPI tetap tercatat di histori & statistik: pemilik melihatnya dan bisa membalas
   // sendiri. Dulu dibuang diam-diam, sehingga pesan yang ditahan WhatsApp berjam-jam seolah tidak pernah ada.
   const umur = ev.waktu ? sekarang() - ev.waktu : 0;
-  if (umur > UMUR_PESAN_MAKS_DTK) {
+  let tawaran: Tawaran | null = null;
+  if (luar && telepon) {
+    const d = { numberId: nomor.id, kunci, telepon, nama: ev.namaPengirim ?? null, alamat: ev.alamat, waktu: ev.waktu || sekarang() };
+    if (ev.dariSaya) {
+      // Gema pembuka yang dikirim aplikasi itu: pesan kita sendiri, bukan balasan manusia. Dicatat sekali; antrean, jeda,
+      // pelajaran, dan status "dikenal" tidak disentuh, walau gemanya tiba sesudah balasan lead.
+      const pembuka = st.terkirim.has(ev.id) ? null : await pembukaCocok(nomor.id, telepon, ev.teks).catch(() => null);
+      if (pembuka) {
+        console.info(`[bridge] pesan keluar sesi=${sesi} -> pembuka dari aplikasi lain`);
+        if (pembuka.kunci !== kunci) tulisLatar(() => catatPembuka({ ...d, tawaran: pembuka }));
+        return;
+      }
+      if (!st.terkirim.has(ev.id)) tulisLatar(() => tandaiDijawabPemilik(nomor.id, telepon, d.waktu));
+    } else {
+      const t = await tawaranAktif(nomor.id, telepon).catch((e) => {
+        console.warn(`[bridge] tawaran gagal dibaca sesi=${sesi}: ${e instanceof Error ? e.message : e}`);
+        return null;
+      });
+      // Pesan yang ditulis sebelum pembukanya terkirim (tertahan WhatsApp) bukan balasannya; selisih jam 1 menit ditoleransi.
+      if (t && d.waktu + 60 >= t.pada) {
+        tawaran = t;
+        if (t.kunci !== kunci) tulisLatar(() => catatPembuka({ ...d, tawaran: t }));
+      }
+    }
+  }
+  const tawaranBuka = !!tawaran && !tawaran.dijawab;
+  const telat = umur > UMUR_PESAN_MAKS_DTK;
+  if (telat && !(tawaranBuka && umur <= UMUR_BALASAN_TAWARAN_DTK && !(await st.tulis.then(() => adaBalasanSejak(kunci, ev.waktu + 1)).catch(() => true)))) {
     if (ev.dariSaya && st.terkirim.has(ev.id)) return;
     console.info(`[bridge] pesan ${ev.dariSaya ? "keluar" : "masuk"} terlambat ${umur} dtk sesi=${sesi}: dicatat tanpa dibalas`);
     if (!ev.dariSaya) statistik(nomor.id, "masuk");
@@ -1306,17 +1471,7 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
     if (nomor.jeda_detik > 0) jedaChat(kunci, a, nomor.jeda_detik);
     a.generasi += 1;
     a.batalKarena = "dibalas";
-    if (a.timer) clearTimeout(a.timer);
-    a.timer = null;
-    a.teks.length = 0;
-    a.foto.length = 0;
-    a.suara.clear();
-    a.belumDibaca.length = 0;
-    a.kutip = null;
-    a.siap = null;
-    a.dibukaManusia = false;
-    a.modeCek = false;
-    a.audit = false;
+    kosongkan(a);
     if (a.tertundaSejak) selesaiTunda(kunci, a); // pemilik sudah membalas sendiri: tidak dibalas AI saat pulih
     a.aktifSampai = Date.now() + Math.max(600_000, nomor.jeda_detik * 1000);
     // AI tetap nyambung saat nanti melanjutkan: balasan ini tercatat di histori dan ikut dibaca (riwayatUntukAi).
@@ -1342,7 +1497,7 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
   }
   // Kontak yang tersimpan di HP pemilik (fitur "Jangan balas kontak tersimpan"): dicatat, tidak dibalas AI, kecuali
   // kontak yang dipilih pemilik sebagai pengecualian. Cek dari peta di memori (kontak.ts), tanpa query per pesan.
-  if (nomor.abaikan_kontak && nomor.jalur !== "resmi" && (await kontakDiabaikan(nomor.id, telepon, ev.chat))) {
+  if (!tawaranBuka && nomor.abaikan_kontak && nomor.jalur !== "resmi" && (await kontakDiabaikan(nomor.id, telepon, ev.chat))) {
     console.info(`[bridge] pesan dari kontak tersimpan sesi=${sesi}: dicatat tanpa dibalas AI`);
     return;
   }
@@ -1365,6 +1520,9 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
   if (!teks) return;
 
   const a = await antreanUntuk(kunci, nomor.id, sesi, ev.alamat);
+  if (telepon) a.telepon = telepon;
+  if (tawaran) a.baru = false; // kita yang membuka chat ini: tanpa sapaan pertama Katalog Pintar
+  if (telat || a.telatSejak) a.telatSejak = ev.waktu || sekarang();
   // Nomor CS ChatGerCep: balasan atas follow-up / kode akun dari tombol "Chat CS" -> konteks untuk AI.
   if ((cs?.ids.has(nomor.id) || st.kaitCs?.nomorFollowup?.().has(nomor.id)) && st.kaitCs) {
     const c = await st.kaitCs.pesanMasuk({ numberId: nomor.id, kunci, teks: ev.teks, telepon }).catch((e) => {
@@ -1393,7 +1551,8 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
     a.baru = false;
   }
   // Penyaring prospek: chat dibisukan / bot / ucapan penutup yang tidak perlu dijawab berhenti di sini (tanpa AI).
-  if (!a.sapaan && (await saringProspek(kunci, a, nomor, ev.teks.trim()))) return;
+  if (tawaranBuka) a.modeCek = false;
+  else if (!a.sapaan && (await saringProspek(kunci, a, nomor, ev.teks.trim()))) return;
   if (kodeSuara && ev.suara) {
     const ambil = ev.suara;
     a.suara.set(
@@ -1469,6 +1628,8 @@ function buangTertunda(kunci: string, a: Antrean, alasan: string): void {
 }
 
 const lamaTeks = (dtk: number): string => (dtk < 3600 ? `${Math.max(1, Math.round(dtk / 60))} menit` : `${Math.round(dtk / 3600)} jam`);
+const teksTelat = (dtk: number): string =>
+  `${CATATAN_TELAT}, terlambat sekitar ${lamaTeks(dtk)}, karena sistem sempat gangguan. Awali jawabanmu dengan permintaan maaf singkat atas keterlambatan (tanpa membahas detail teknis), lalu jawab seperti biasa.`;
 
 /**
  * Coba jawab satu chat tertunda setelah `ms`. Timer dipasang segera (chat yang sama tidak dilepas dua kali); saat
@@ -1483,21 +1644,12 @@ function lepaskan(kunci: string, a: Antrean, ms: number): void {
       const sejak = a.tertundaSejak;
       try {
         await st.tulis;
-        const sql = await db();
-        const [r] = await sql<{ ada: boolean }[]>`
-          SELECT EXISTS (
-            SELECT 1 FROM percakapan p JOIN pesan_chat m ON m.percakapan_id = p.id
-             WHERE p.kunci = ${kunci} AND m.peran > 0 AND m.waktu >= ${sejak}) AS ada`;
-        if (r?.ada) return buangTertunda(kunci, a, "sudah dibalas sejak gagal");
+        if (await adaBalasanSejak(kunci, sejak)) return buangTertunda(kunci, a, "sudah dibalas sejak gagal");
       } catch {
         return; // database tak terjangkau: dicoba lagi oleh pemeriksa berkala
       }
       const telat = sekarang() - sejak;
-      if (telat >= 300)
-        catat(
-          a,
-          `${CATATAN_TELAT}, terlambat sekitar ${lamaTeks(telat)}, karena sistem sempat gangguan. Awali jawabanmu dengan permintaan maaf singkat atas keterlambatan (tanpa membahas detail teknis), lalu jawab seperti biasa.`
-        );
+      if (telat >= 300) catat(a, teksTelat(telat));
       await proses(kunci);
     })();
   }, ms);

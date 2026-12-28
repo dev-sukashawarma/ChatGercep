@@ -147,6 +147,53 @@ export async function hapusTemplatAction(numberId: number, nama: string): Promis
   }
 }
 
+// ---------- Sambungan aplikasi pengirim template (/api/konteks-chat, konteks-luar.ts): internal, hanya akun berizin ----------
+
+export interface HasilKunciLuar {
+  ok: boolean;
+  pesan?: string;
+  /** Kunci lengkap, hanya sekali saat dibuat. */
+  kunci?: string;
+}
+
+async function nomorPengirim(id: unknown): Promise<{ user: User; nomor: Nomor; t: T; b: string } | HasilKunciLuar> {
+  const user = await requireUser();
+  const { t, b } = await teksPermintaan();
+  const nomor = await nomorUntuk(user, id);
+  // Belum diizinkan developer: dijawab sama seperti nomor yang tidak ada, keberadaan fiturnya tidak dibocorkan.
+  return nomor?.pengirim_izin ? { user, nomor, t, b } : { ok: false, pesan: t("Nomor tidak ditemukan.", "Number not found.") };
+}
+
+/** Buat atau ganti kunci nomor ini (kunci lama langsung mati). */
+export async function buatKunciLuarAction(numberId: number): Promise<HasilKunciLuar> {
+  const x = await nomorPengirim(numberId);
+  if ("ok" in x) return x;
+  if (terlaluSering(`kunci-luar:${x.user.id}`, 10, 600_000)) return { ok: false, pesan: x.t("Terlalu banyak percobaan. Tunggu beberapa menit.", "Too many attempts. Wait a few minutes.") };
+  try {
+    const { buatKunciLuar } = await import("@/lib/konteks-luar");
+    const kunci = await buatKunciLuar(x.nomor.id);
+    revalidatePath(`/nomor/${x.nomor.id}`);
+    catatFitur(x.user.id, "jalur.kunci_luar_buat");
+    return { ok: true, kunci };
+  } catch (e) {
+    return { ok: false, pesan: pesanGalat(e, x.b) };
+  }
+}
+
+export async function cabutKunciLuarAction(numberId: number): Promise<HasilKunciLuar> {
+  const x = await nomorPengirim(numberId);
+  if ("ok" in x) return x;
+  try {
+    const { cabutKunciLuar } = await import("@/lib/konteks-luar");
+    await cabutKunciLuar(x.nomor.id);
+    revalidatePath(`/nomor/${x.nomor.id}`);
+    catatFitur(x.user.id, "jalur.kunci_luar_cabut");
+    return { ok: true, pesan: x.t("Kunci dicabut.", "Key revoked.") };
+  } catch (e) {
+    return { ok: false, pesan: pesanGalat(e, x.b) };
+  }
+}
+
 /** Admin: kebijakan jalur untuk nomor pengguna (Baileys saja / pengguna memilih / resmi saja). */
 export async function simpanKebijakanJalurAction(nilai: KebijakanJalur): Promise<HasilJalur> {
   const user = await requireStaf();

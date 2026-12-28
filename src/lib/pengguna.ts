@@ -38,6 +38,8 @@ export interface BarisPengguna {
   katalog_pintar?: boolean;
   /** Developer mengaktifkan follow-up otomatis untuk akun ini (hanya diisi penggunaById). */
   followup_izin?: boolean;
+  /** Developer mengaktifkan sambungan aplikasi pengirim template untuk akun ini (hanya diisi penggunaById). */
+  pengirim_izin?: boolean;
   /** Langganan yang sedang aktif (untuk lencana paket); null = gratis / berakhir. */
   paket_nama: string | null;
   paket_kode: string | null;
@@ -247,7 +249,7 @@ export async function hitungPaketPengguna(opsi: { cari?: string; filter?: Filter
 export async function penggunaById(id: number): Promise<BarisPengguna | undefined> {
   const sql = await db();
   const [u] = await sql<BarisPengguna[]>`
-    SELECT u.id, u.email, u.nama, u.peran, u.status, u.alasan_blokir, u.kuota_nomor, u.nomor_tambahan, u.nomor_tambahan_sampai, u.ai_penyedia, u.katalog_pintar, u.followup_izin, u.login_terakhir, u.created_at, u.telepon,
+    SELECT u.id, u.email, u.nama, u.peran, u.status, u.alasan_blokir, u.kuota_nomor, u.nomor_tambahan, u.nomor_tambahan_sampai, u.ai_penyedia, u.katalog_pintar, u.followup_izin, u.pengirim_izin, u.login_terakhir, u.created_at, u.telepon,
            u.password_hash NOT LIKE '!%' AS punya_password, u.google_sub IS NOT NULL AS google,
            (SELECT COUNT(*) FROM numbers WHERE user_id = u.id) AS jumlah_nomor, pk.paket_nama, pk.paket_kode, pk.paket_sampai,
            (SELECT COUNT(*)::int FROM transaksi WHERE user_id = u.id AND status = 'lunas' AND jumlah >= ${MIN_TUNAI}) AS jumlah_order
@@ -417,6 +419,21 @@ export async function setIzinFollowup(pelaku: User, id: number, nyala: boolean):
       isi: { id: "Buka nomor WhatsApp-mu, pilih tab Follow-up, lalu nyalakan saklarnya.", en: "Open your WhatsApp number, go to the Follow-up tab, then turn it on." },
       tautan: "/nomor",
     });
+}
+
+/**
+ * Developer menyalakan / mematikan sambungan aplikasi pengirim template untuk SATU akun (users.pengirim_izin, konteks-luar.ts).
+ * Fitur internal: berlaku juga untuk akun staf (tidak otomatis menyala), dan pemilik akun tidak diberi tahu. Dimatikan =
+ * kuncinya langsung ditolak; kunci & pembuka terdaftar tetap tersimpan, jadi menyalakan lagi tidak perlu kunci baru.
+ */
+export async function setIzinPengirim(pelaku: User, id: number, nyala: boolean): Promise<void> {
+  if (pelaku.peran !== "developer") throw new PenggunaError("Hanya developer yang bisa mengatur sambungan aplikasi pengirim.");
+  const u = await wajib(id);
+  const sql = await db();
+  const [berubah] = await sql`UPDATE users SET pengirim_izin = ${nyala} WHERE id = ${id} AND pengirim_izin <> ${nyala} RETURNING id`;
+  if (!berubah) return;
+  segarkanNomor();
+  await catatLog(pelaku, nyala ? "aktifkan sambungan pengirim" : "matikan sambungan pengirim", u.email);
 }
 
 /** Hanya admin yang memanggil ini (requireAdminUtama di aksinya). Menurunkan admin dijaga: bukan diri sendiri & bukan admin aktif terakhir. */

@@ -61,7 +61,7 @@ const BLOK_INTERNAL =
 
 /** Tag XML blok sistem pasif (tanpa tag aksi <abaikan>, <kirim_produk>, <lewati> yang diurai terpisah). */
 const POLA_XML_BLOK = new RegExp(
-  String.raw`<\s*\|?\s*\/?\s*\|?\s*(?:${BLOK_INTERNAL}|penilaian|sapaan|tahap_funnel|katalog_produk|gambar_panduan|foto_pelanggan|koreksi_jawaban)\b[^<>]*>`,
+  String.raw`<\s*\|?\s*\/?\s*\|?\s*(?:${BLOK_INTERNAL}|penilaian|sapaan|tahap_funnel|katalog_produk|gambar_panduan|foto_pelanggan|koreksi_jawaban|tawaran_pembuka)\b[^<>]*>`,
   "gi"
 );
 /** Penanda blok sistem yang ditulis model tanpa kurung sudut, mis. "-penilaian pesan-", "--- penilaian pesan ---", "*penilaian pesan*", "[penilaian_pesan]". */

@@ -10,7 +10,7 @@ import { nomorMilik } from "@/lib/numbers";
 import { penggunaById } from "@/lib/pengguna";
 import { kuotaBawaan, requireStaf } from "@/lib/session";
 import { infoSesi } from "@/lib/wa";
-import { AksiAkun, FormAiAkun, FormFunnel, FormIzinFollowup, FormKatalogPintar, FormBonusKuota, FormBlokir, FormKuota, FormNomorTambahan, HapusAkun, HentikanLangganan, PutuskanWa } from "../../form-admin";
+import { AksiAkun, FormAiAkun, FormFunnel, FormIzinFollowup, FormIzinPengirim, FormKatalogPintar, FormBonusKuota, FormBlokir, FormKuota, FormNomorTambahan, HapusAkun, HentikanLangganan, PutuskanWa } from "../../form-admin";
 import { BerikanPaket } from "../../berikan-paket";
 import { sekarang } from "@/lib/db";
 import { garisWaktu } from "@/lib/jejak-akun";
@@ -261,6 +261,11 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
         {!staf(u.peran) && admin.peran === "developer" && (
           <Kartu judul="Follow-up otomatis" keterangan="Khusus developer. Nyalakan setelah pengguna memintanya lewat WhatsApp.">
             <FormIzinFollowup id={u.id} nyala={!!u.followup_izin} berbayar={!!u.paket_nama} />
+          </Kartu>
+        )}
+        {admin.peran === "developer" && (
+          <Kartu judul="Sambungan aplikasi pengirim template" keterangan="Fitur internal, khusus developer. Aplikasi LEADS mengirim template pembuka, lalu balasannya dijawab AI nomor akun ini.">
+            <FormIzinPengirim id={u.id} nyala={!!u.pengirim_izin} />
           </Kartu>
         )}
         {!staf(u.peran) && (

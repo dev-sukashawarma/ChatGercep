@@ -83,6 +83,7 @@ import {
   setKatalogPintar,
   setFunnel,
   setIzinFollowup,
+  setIzinPengirim,
   setNomorTambahan,
   hariSah,
   setBlokir,
@@ -1106,6 +1107,20 @@ export async function developerFollowupAction(id: number, nyala: boolean): Promi
     async () => {
       await setIzinFollowup(developer, id, nyala);
       return nyala ? "Follow-up otomatis diaktifkan. Pengguna mendapat notifikasi dan tinggal menyalakannya di nomornya." : "Follow-up otomatis dimatikan. Antreannya dibatalkan, setelannya tetap tersimpan.";
+    },
+    `/admin/pengguna/${id}`,
+  );
+}
+
+/** Nyalakan / matikan sambungan aplikasi pengirim template satu akun (fitur internal). HANYA peran developer: admin pun 404. */
+export async function developerPengirimAction(id: number, nyala: boolean): Promise<Hasil> {
+  const developer = await requireDeveloper();
+  if (!idSah(id) || typeof nyala !== "boolean") return { ok: false, pesan: "Data tidak valid." };
+  return jalankanAdmin(
+    [developer.id, "developer.pengirim_izin"],
+    async () => {
+      await setIzinPengirim(developer, id, nyala);
+      return nyala ? "Diaktifkan. Kartu kuncinya sekarang tampil di tab Koneksi tiap nomor akun ini." : "Dimatikan. Kuncinya langsung ditolak dan kartunya disembunyikan.";
     },
     `/admin/pengguna/${id}`,
   );

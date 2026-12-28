@@ -529,6 +529,24 @@ export function produkDisebut(o: Otak, teks: string): { id: string; skor: number
 }
 
 /**
+ * Obrolan dengan pesan pembuka dari aplikasi lain (konteks-luar-def.ts): isian template yang menunjuk tepat satu produk
+ * menggantikan seluruh teks pembukanya, karena kata manfaat dan nama usaha di teks itu bisa ikut menunjuk produk lain.
+ * Pembuka yang sudah jauh di belakang (atau belum tercatat) menjadi petunjuk paling lama. Tanpa isian yang jelas,
+ * obrolannya tidak diubah.
+ */
+export function laluTawaran(o: Otak, lalu: string[], tawaran: { isian: string[]; adalahPembuka: (teks: string) => boolean }): string[] {
+  let pilih: { teks: string; skor: number } | null = null;
+  for (const teks of tawaran.isian) {
+    const s = produkDisebut(o, teks);
+    if (s.length === 1 && s[0].skor >= SKOR_KUAT && s[0].skor > (pilih?.skor ?? 0)) pilih = { teks, skor: s[0].skor };
+  }
+  if (!pilih) return lalu;
+  const { teks } = pilih;
+  const ada = lalu.some(tawaran.adalahPembuka);
+  return ada ? lalu.map((t) => (tawaran.adalahPembuka(t) ? teks : t)) : [...lalu, teks];
+}
+
+/**
  * Produk yang sedang dibahas. Produk yang disebut di pesan sekarang selalu ikut; pesan yang menggantung ("isinya apa?",
  * "bisa buat pemula?") memakai produk terakhir di obrolan (terbaru dulu). Bila AI baru mengirim daftar banyak produk,
  * produk dari obrolan yang lebih lama hanya dipakai kalau ada di daftar itu ("yang pertama" merujuk daftarnya).

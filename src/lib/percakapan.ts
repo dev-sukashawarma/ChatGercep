@@ -336,6 +336,21 @@ export async function riwayatUntukAi(kunci: string, opsi: { sesiBaru: boolean; t
   return keluar.reverse();
 }
 
+/**
+ * Ada balasan kita (AI maupun pemilik) di chat ini sejak `sejak` (detik epoch)? Lewat indeks unik `kunci` lalu
+ * pesan_chat_percakapan_idx. `sesudahMasuk`: hanya yang tercatat sesudah pesan terakhir pelanggan, supaya pesan pembuka
+ * kita di detik yang sama tidak dikira balasannya.
+ */
+export async function adaBalasanSejak(kunci: string, sejak: number, sesudahMasuk = false): Promise<boolean> {
+  const sql = await db();
+  const [r] = await sql<{ ada: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM percakapan p JOIN pesan_chat m ON m.percakapan_id = p.id
+       WHERE p.kunci = ${kunci} AND m.peran > 0 AND m.waktu >= ${sejak}
+         ${sesudahMasuk ? sql`AND m.id > COALESCE((SELECT MAX(x.id) FROM pesan_chat x WHERE x.percakapan_id = p.id AND x.peran = 0), 0)` : sql``}) AS ada`;
+  return !!r?.ada;
+}
+
 /** Teks beberapa pesan terakhir di chat ini dari semua pihak, terbaru dulu. Satu Index Scan pada pesan_chat_percakapan_idx. */
 export async function obrolanTerakhir(kunci: string, batas = 12): Promise<string[]> {
   const sql = await db();
@@ -410,11 +425,13 @@ const HAPUS_PER_PUTARAN = 5_000;
  *   1. Percakapan yang pesan terakhirnya pun sudah kedaluwarsa dihapus utuh (isinya ikut lewat ON DELETE CASCADE).
  *   2. Pesan lama di percakapan yang masih berjalan dihapus per putaran (lewat pesan_chat_waktu_idx), dan penghitung
  *      `masuk_n`/`bot_n`/`manusia_n` dikurangi dalam pernyataan yang sama supaya tetap cocok dengan isinya.
- * Statistik harian (tabel stats), pelajaran AI, dan keadaan chat tidak disentuh.
+ * Statistik harian (tabel stats), pelajaran AI, dan keadaan chat tidak disentuh. Pembuka yang didaftarkan aplikasi lain
+ * (konteks-luar.ts) ikut dihapus pada umur yang sama.
  */
 export async function hapusHistoriKedaluwarsa(kini = sekarang()): Promise<{ percakapan: number; pesan: number }> {
   const batas = kini - UMUR_HISTORI_HARI * 86400;
   const sql = await db();
+  await sql`DELETE FROM kiriman_luar WHERE dibuat < ${batas}`;
   const utuh = await sql`DELETE FROM percakapan WHERE terakhir_pada < ${batas}`;
   let pesan = 0;
   for (;;) {
