@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUp, BellRing, FileText, Film, Image as IkonGambar, Loader2, Lock, Megaphone, MessageSquareText, Paperclip, Pencil, Plus, Send, Sparkles, Trash2, UserRound, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BellRing, ChevronDown, FileText, Film, Image as IkonGambar, Loader2, Lock, Megaphone, MessageSquareText, Paperclip, Pencil, Plus, Send, Trash2, UserRound, X } from "@/components/ikon";
 import { BATAS_MATERI, type JenisMateri, MAKS_TEKS_SAPAAN, type Materi, type Produk, type SapaanIklan, teksSapaan } from "@/lib/katalog-def";
 import { useBahasa } from "./bahasa";
 import { Pesan, Saklar } from "./ui";
+import Link from "./link";
+import { JudulBagian, kelasButir, kelasSegmen } from "./pola";
 import { useTurOpsional } from "./tur";
 import { TUR_KATALOG_PINTAR } from "./isi-tur";
 
@@ -28,10 +30,33 @@ const urlMateri = (m: Pick<Materi, "id" | "diubah">) => `/api/katalog/materi/ber
 const mb = (n: number) => `${(n / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`;
 
 function IkonJenis({ jenis, className = "size-4" }: { jenis: JenisMateri | null; className?: string }) {
-  if (jenis === "video") return <Film className={`${className} text-violet-500`} aria-hidden />;
+  if (jenis === "video") return <Film className={`${className} text-nila`} aria-hidden />;
   if (jenis === "dokumen") return <FileText className={`${className} text-danger`} aria-hidden />;
   if (jenis === "gambar") return <IkonGambar className={`${className} text-accent`} aria-hidden />;
   return <MessageSquareText className={`${className} text-muted`} aria-hidden />;
+}
+
+/** Dialog katalog (produk & materi), sebentuk dengan dialog Informasi Usaha. */
+export function DialogKatalog({ judul, tutup, children }: { judul: string; tutup: () => void; children: React.ReactNode }) {
+  const { t } = useBahasa();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} onClose={tutup} aria-label={judul} className="m-auto max-h-[92svh] w-[min(600px,100vw)] max-w-none rounded-3xl bg-surface p-0 text-fg shadow-pop backdrop:bg-fg/40 max-sm:mb-0 max-sm:rounded-b-none">
+      <div className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-7">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h2 className="t-g">{judul}</h2>
+          <button type="button" onClick={tutup} aria-label={t("Tutup", "Close")} className="-mr-2.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:text-fg">
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
 }
 
 /** Unggah dengan kemajuan (fetch belum punya progres unggah). */
@@ -69,6 +94,7 @@ export function MateriProduk({ numberId, produk, bukaAwal = false }: { numberId:
   }, [bukaAwal]);
   const [sedang, mulai] = useTransition();
   const [tanyaHapus, setTanyaHapus] = useState<number | null>(null);
+  const [terbuka, setTerbuka] = useState(false);
   const { t } = useBahasa();
   const penuh = daftar.length >= BATAS_MATERI.perProduk;
 
@@ -78,129 +104,87 @@ export function MateriProduk({ numberId, produk, bukaAwal = false }: { numberId:
       router.refresh();
     });
 
+  const kelasIkon = "grid size-9 place-items-center rounded-xl text-faint hover:bg-subtle hover:text-fg disabled:opacity-30";
+  const geser = (id: number, arah: -1 | 1) => jalankan(() => fetch("/api/katalog/materi", { method: "PATCH", body: JSON.stringify({ number_id: numberId, id, arah }) }));
   return (
-    <div ref={kotak} data-tur="katalog-pintar-materi" className="mt-2 rounded-lg border border-line bg-subtle/40 p-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[12px] font-semibold text-muted">
-          {t("Materi jawaban", "Answer materials")}{" "}
-          <span className="tabular-nums text-faint">
-            {daftar.length}/{BATAS_MATERI.perProduk}
-          </span>
-        </p>
-        {!edit && (
-          <button
-            type="button"
-            data-analitik="Katalog Pintar: tambah materi"
-            disabled={penuh}
-            onClick={() => setEdit("baru")}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-semibold text-accent hover:bg-accent-soft disabled:opacity-40"
-          >
-            <Plus className="size-3.5" aria-hidden /> {t("Tambah", "Add")}
-          </button>
-        )}
-      </div>
-      {daftar.length === 0 && !edit && (
-        <p className="mt-1 text-[12px] text-faint">
-          {t("Mis. Brosur (PDF), Lokasi (gambar peta), Video ke lokasi, Skema cicilan.", "E.g. Brochure (PDF), Location (map image), Site video, Installment plan.")}
-        </p>
+    <div ref={kotak} data-tur="katalog-pintar-materi" className="sm:pl-[72px]">
+      {daftar.length === 0 ? (
+        <button type="button" data-analitik="Katalog Pintar: tambah materi" onClick={() => setEdit("baru")} className="t-lk mt-1 inline-flex min-h-7 items-center gap-1.5 rounded text-accent hover:underline">
+          <Plus className="size-4" aria-hidden /> {t("Tambah materi", "Add material")}
+        </button>
+      ) : (
+        <button type="button" data-analitik="Katalog Pintar: buka materi" aria-expanded={terbuka} onClick={() => setTerbuka((x) => !x)} className="t-lk mt-1 inline-flex min-h-7 items-center gap-1.5 rounded text-accent hover:underline">
+          {t(`${daftar.length} materi`, `${daftar.length} ${daftar.length === 1 ? "material" : "materials"}`)}
+          <ChevronDown className={`size-4 transition-transform ${terbuka ? "rotate-180" : ""}`} aria-hidden />
+        </button>
       )}
-      {daftar.length > 0 && (
-        <ul className={`mt-1.5 space-y-1 ${sedang ? "opacity-60" : ""}`}>
-          {daftar.map((m, i) => (
-            <li key={m.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-surface px-2 py-1.5">
-              <IkonJenis jenis={m.jenis} />
-              <span className="min-w-[10rem] flex-1">
-                <span className="block truncate text-[12.5px] font-semibold">{m.topik}</span>
-                <span className="block truncate text-[11.5px] text-muted">
-                  {m.teks || (m.namaBerkas ?? "")}
-                  {m.dikirimN > 0 && <span className="text-faint"> · {t(`terkirim ${m.dikirimN}×`, `sent ${m.dikirimN}×`)}</span>}
+      {daftar.length > 0 && terbuka && (
+        <div className={sedang ? "opacity-60" : ""}>
+          <ul>
+            {daftar.map((m, i) => (
+              <li key={m.id} className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-2">
+                <IkonJenis jenis={m.jenis} className="size-5 shrink-0" />
+                <span className="min-w-[10rem] flex-1">
+                  <span className="t-ln block truncate">{m.topik}</span>
+                  <span className="t-ik block truncate text-muted">
+                    {m.teks || (m.namaBerkas ?? "")}
+                    {m.dikirimN > 0 && <span className="text-faint"> · {t(`terkirim ${m.dikirimN}×`, `sent ${m.dikirimN}×`)}</span>}
+                  </span>
                 </span>
-              </span>
-              {tanyaHapus === m.id ? (
-                <span className="ml-auto flex shrink-0 items-center gap-1">
-                  <button
-                    type="button"
-                    data-analitik="Katalog Pintar: hapus materi (ya)"
-                    onClick={() => jalankan(() => fetch(`/api/katalog/materi?number_id=${numberId}&id=${m.id}`, { method: "DELETE" }))}
-                    className="btn bg-danger px-2 py-1 text-[12px] text-white"
-                  >
-                    {t("Hapus", "Delete")}
-                  </button>
-                  <button type="button" onClick={() => setTanyaHapus(null)} className="btn btn-ghost px-2 py-1 text-[12px]">
-                    {t("Batal", "Cancel")}
-                  </button>
-                </span>
-              ) : (
-                <span className="ml-auto flex shrink-0 items-center">
-                  <button
-                    type="button"
-                    aria-label={t(`Naikkan ${m.topik}`, `Move ${m.topik} up`)}
-                    disabled={i === 0 || sedang}
-                    onClick={() =>
-                      jalankan(() =>
-                        fetch("/api/katalog/materi", {
-                          method: "PATCH",
-                          body: JSON.stringify({
-                            number_id: numberId,
-                            id: m.id,
-                            arah: -1,
-                          }),
-                        }),
-                      )
-                    }
-                    className="grid size-7 place-items-center rounded text-faint hover:bg-subtle hover:text-fg disabled:opacity-30"
-                  >
-                    <ArrowUp className="size-3.5" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t(`Turunkan ${m.topik}`, `Move ${m.topik} down`)}
-                    disabled={i === daftar.length - 1 || sedang}
-                    onClick={() =>
-                      jalankan(() =>
-                        fetch("/api/katalog/materi", {
-                          method: "PATCH",
-                          body: JSON.stringify({
-                            number_id: numberId,
-                            id: m.id,
-                            arah: 1,
-                          }),
-                        }),
-                      )
-                    }
-                    className="grid size-7 place-items-center rounded text-faint hover:bg-subtle hover:text-fg disabled:opacity-30"
-                  >
-                    <ArrowDown className="size-3.5" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    data-analitik="Katalog Pintar: ubah materi"
-                    aria-label={t(`Ubah ${m.topik}`, `Edit ${m.topik}`)}
-                    onClick={() => setEdit(m)}
-                    className="grid size-8 place-items-center rounded-md text-muted hover:bg-subtle hover:text-fg"
-                  >
-                    <Pencil className="size-3.5" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t(`Hapus ${m.topik}`, `Delete ${m.topik}`)}
-                    onClick={() => setTanyaHapus(m.id)}
-                    className="grid size-8 place-items-center rounded-md text-muted hover:bg-danger-soft hover:text-danger"
-                  >
-                    <Trash2 className="size-3.5" aria-hidden />
-                  </button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
+                {tanyaHapus === m.id ? (
+                  <span className="ml-auto flex shrink-0 items-center gap-2">
+                    <button type="button" data-analitik="Katalog Pintar: hapus materi (ya)" onClick={() => jalankan(() => fetch(`/api/katalog/materi?number_id=${numberId}&id=${m.id}`, { method: "DELETE" }))} className="btn btn-danger btn-kecil">
+                      {t("Hapus", "Delete")}
+                    </button>
+                    <button type="button" onClick={() => setTanyaHapus(null)} className="btn btn-ghost btn-kecil">
+                      {t("Batal", "Cancel")}
+                    </button>
+                  </span>
+                ) : (
+                  <span className="ml-auto flex shrink-0 items-center">
+                    <button type="button" aria-label={t(`Naikkan ${m.topik}`, `Move ${m.topik} up`)} disabled={i === 0 || sedang} onClick={() => geser(m.id, -1)} className={kelasIkon}>
+                      <ArrowUp className="size-4" aria-hidden />
+                    </button>
+                    <button type="button" aria-label={t(`Turunkan ${m.topik}`, `Move ${m.topik} down`)} disabled={i === daftar.length - 1 || sedang} onClick={() => geser(m.id, 1)} className={kelasIkon}>
+                      <ArrowDown className="size-4" aria-hidden />
+                    </button>
+                    <button type="button" data-analitik="Katalog Pintar: ubah materi" aria-label={t(`Ubah ${m.topik}`, `Edit ${m.topik}`)} onClick={() => setEdit(m)} className={kelasIkon}>
+                      <Pencil className="size-4" aria-hidden />
+                    </button>
+                    <button type="button" aria-label={t(`Hapus ${m.topik}`, `Delete ${m.topik}`)} onClick={() => setTanyaHapus(m.id)} className={`${kelasIkon} hover:!bg-danger-soft hover:!text-danger`}>
+                      <Trash2 className="size-4" aria-hidden />
+                    </button>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center gap-3 border-t border-line pt-2">
+            <button type="button" data-analitik="Katalog Pintar: tambah materi" disabled={penuh} onClick={() => setEdit("baru")} className="btn btn-ghost btn-kecil">
+              <Plus aria-hidden /> {t("Tambah materi", "Add material")}
+            </button>
+            <span className="t-im text-faint tabular-nums">
+              {daftar.length}/{BATAS_MATERI.perProduk}
+            </span>
+          </div>
+        </div>
       )}
-      {bukaAwal && edit === "baru" && daftar.length === 0 && (
-        <p className="mt-1 text-[12px] font-semibold text-accent">
-          {t("Produk tersimpan. Tambahkan video, brosur PDF, atau gambar untuk produk ini, atau tutup bila tidak perlu.", "Product saved. Add a video, PDF brochure, or image for this product, or close this if you don't need it.")}
-        </p>
+      {edit && (
+        <DialogKatalog judul={edit === "baru" ? t("Materi baru", "New material") : t("Ubah materi", "Edit material")} tutup={() => setEdit(null)}>
+          <p className="t-lb -mt-3 mb-4 truncate">{produk.nama}</p>
+          {bukaAwal && edit === "baru" && daftar.length === 0 && (
+            <p className="t-ik mb-4 rounded-[14px] bg-santan px-5 py-4">
+              {t("Produk tersimpan. Tambahkan video, brosur PDF, atau gambar untuk produk ini, atau tutup bila tidak perlu.", "Product saved. Add a video, PDF brochure, or image for this product, or close this if you don't need it.")}
+            </p>
+          )}
+          {daftar.length === 0 && (
+            <p className="t-ik mb-4 text-muted">
+              {t("Mis. Brosur (PDF), Lokasi (gambar peta), Video ke lokasi, Skema cicilan.", "E.g. Brochure (PDF), Location (map image), Site video, Installment plan.")}
+            </p>
+          )}
+          <FormMateri key={edit === "baru" ? "baru" : edit.id} numberId={numberId} produk={produk} materi={edit === "baru" ? null : edit} selesai={() => setEdit(null)} />
+        </DialogKatalog>
       )}
-      {edit && <FormMateri key={edit === "baru" ? "baru" : edit.id} numberId={numberId} produk={produk} materi={edit === "baru" ? null : edit} selesai={() => setEdit(null)} />}
     </div>
   );
 }
@@ -278,16 +262,8 @@ function FormMateri({ numberId, produk, materi, selesai }: { numberId: number; p
 
   const sedang = progres !== null;
   return (
-    <form onSubmit={simpan} className="mt-2 animate-masuk rounded-lg border border-accent/40 bg-surface p-3">
-      <div className="flex items-center justify-between">
-        <p className="text-[12.5px] font-bold">
-          {materi ? t("Ubah materi", "Edit material") : t("Materi baru", "New material")} · <span className="font-semibold text-muted">{produk.nama}</span>
-        </p>
-        <button type="button" onClick={selesai} aria-label={t("Tutup", "Close")} className="grid size-7 place-items-center rounded-md text-muted hover:bg-subtle">
-          <X className="size-4" aria-hidden />
-        </button>
-      </div>
-      <label className="mt-2 block">
+    <form onSubmit={simpan} className="space-y-5">
+      <label className="block">
         <span className="label">{t("Topik (kapan dikirim)", "Topic (when it's sent)")}</span>
         <input
           value={topik}
@@ -300,20 +276,21 @@ function FormMateri({ numberId, produk, materi, selesai }: { numberId: number; p
         />
       </label>
       {!materi && (
-        <div className="mt-1.5 flex flex-wrap gap-1">
+        <div className="!mt-2 flex flex-wrap gap-1.5">
           {SARAN_TOPIK.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => setTopik(s)}
-              className={`rounded-full border px-2 py-0.5 text-[11.5px] ${topik === s ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line text-muted hover:border-line-strong"}`}
+              aria-pressed={topik === s}
+              className={`h-8 rounded-lg px-2.5 ${topik === s ? "t-lm bg-accent-soft text-accent-hover" : "t-im bg-subtle text-muted hover:text-fg"}`}
             >
               {s}
             </button>
           ))}
         </div>
       )}
-      <label className="mt-3 block">
+      <label className="block">
         <span className="label">{t("Teks jawaban (ikut terkirim sebagai keterangan)", "Answer text (sent as the caption)")}</span>
         <textarea
           value={teks}
@@ -323,14 +300,14 @@ function FormMateri({ numberId, produk, materi, selesai }: { numberId: number; p
           placeholder={t("mis. Lokasi 5 menit dari tol, dekat sekolah & pasar. Link maps: …", "e.g. 5 minutes from the toll road, near schools & markets. Maps link: …")}
           className="field"
         />
-        <span className="mt-0.5 block text-right text-[11px] text-faint tabular-nums">
+        <span className="t-im mt-1 block text-right text-faint tabular-nums">
           {teks.length}/{BATAS_MATERI.teks}
         </span>
       </label>
-      <div className="mt-1">
+      <div>
         <span className="label">{t("Lampiran (opsional)", "Attachment (optional)")}</span>
         {tampil ? (
-          <div className="flex items-center gap-2 rounded-lg border border-line bg-subtle/40 p-2">
+          <div className="flex items-center gap-3 border-y border-line py-3">
             {tampil.jenis === "gambar" ? (
               // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal / berkas privat
               <img src={tampil.url} alt="" className="size-14 rounded-md object-cover" />
@@ -341,14 +318,14 @@ function FormMateri({ numberId, produk, materi, selesai }: { numberId: number; p
                 <FileText className="size-6 text-danger" aria-hidden />
               </span>
             )}
-            <span className="min-w-0 flex-1 text-[12px]">
-              <span className="block truncate font-semibold">{tampil.nama}</span>
+            <span className="t-ik min-w-0 flex-1">
+              <span className="t-lk block truncate">{tampil.nama}</span>
               <span className="text-muted">
                 {tampil.jenis === "video" ? "Video" : tampil.jenis === "dokumen" ? "PDF" : t("Gambar", "Image")}
                 {berkas ? ` · ${mb(berkas.blob.size)}` : ""}
               </span>
             </span>
-            <button type="button" onClick={() => input.current?.click()} className="btn btn-ghost px-2 py-1 text-[12px]">
+            <button type="button" onClick={() => input.current?.click()} className="btn btn-ghost btn-kecil">
               {t("Ganti", "Replace")}
             </button>
             <button
@@ -358,7 +335,7 @@ function FormMateri({ numberId, produk, materi, selesai }: { numberId: number; p
                 setBerkas(null);
                 setHapusBerkas(true);
               }}
-              className="grid size-7 place-items-center rounded-md text-muted hover:bg-danger-soft hover:text-danger"
+              className="grid size-9 place-items-center rounded-xl text-muted hover:bg-danger-soft hover:text-danger"
             >
               <X className="size-4" aria-hidden />
             </button>
@@ -367,7 +344,7 @@ function FormMateri({ numberId, produk, materi, selesai }: { numberId: number; p
           <button
             type="button"
             onClick={() => input.current?.click()}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong px-3 py-3 text-[12.5px] text-muted hover:border-accent hover:text-accent"
+            className="t-ik flex min-h-14 w-full items-center justify-center gap-2 rounded-[14px] bg-santan px-4 py-3 text-muted hover:text-accent"
           >
             <Paperclip className="size-4" aria-hidden /> {t("Pilih gambar, video MP4 (≤16 MB), atau PDF (≤10 MB)", "Choose an image, MP4 video (≤16 MB), or PDF (≤10 MB)")}
           </button>
@@ -386,52 +363,65 @@ function FormMateri({ numberId, produk, materi, selesai }: { numberId: number; p
           }}
         />
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      {galat && <Pesan ok={false}>{galat}</Pesan>}
+      <div className="flex flex-wrap items-center justify-end gap-2.5">
+        <button type="button" onClick={selesai} className="btn btn-ghost">
+          {t("Batal", "Cancel")}
+        </button>
         <button type="submit" disabled={sedang} className="btn btn-primary">
-          {sedang && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {sedang && <Loader2 className="animate-spin" aria-hidden />}
           {sedang && progres! < 1 && berkas
             ? t(`Mengunggah ${Math.round(progres! * 100)}%`, `Uploading ${Math.round(progres! * 100)}%`)
             : materi
               ? t("Simpan", "Save")
               : t("Tambah materi", "Add material")}
         </button>
-        <button type="button" onClick={selesai} className="btn btn-ghost">
-          {t("Batal", "Cancel")}
-        </button>
-        {galat && <Pesan ok={false}>{galat}</Pesan>}
       </div>
     </form>
   );
 }
 
 /** Kartu ajakan untuk nomor yang belum diizinkan memakai Katalog Pintar (izin per nomor). */
+/** Izinnya sudah ada (atau katalog memang belum terbuka), tetapi akunnya tidak sedang berlangganan. */
+export function SapaanPerluPaket() {
+  const { t } = useBahasa();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] bg-santan px-5 py-4">
+      <p className="t-in">{t("Sapaan pertama berjalan selama akun Anda punya paket aktif.", "The first greeting runs while your account has an active plan.")}</p>
+      <Link href="/langganan" className="btn btn-primary btn-kecil">
+        {t("Lihat paket", "View plans")}
+      </Link>
+    </div>
+  );
+}
+
 export function KatalogPintarTerkunci() {
   const { t } = useBahasa();
   return (
-    <section className="card p-5">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-[15px] font-bold tracking-tight">
-          <Sparkles className="size-4 text-accent" aria-hidden /> Katalog Pintar
-        </h2>
-        <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2.5 py-1 text-[11.5px] font-semibold text-muted">
-          <Lock className="size-3" aria-hidden /> {t("Perlu diaktifkan", "Needs activation")}
-        </span>
-      </div>
-      <ul className="mt-3 grid gap-2 text-[13px] text-muted sm:grid-cols-3">
-        <li className="rounded-lg border border-line p-3">
-          <FileText className="mb-1 size-4 text-accent" aria-hidden />
-          {t("AI mengirim brosur, video, & PDF per produk sesuai pertanyaan pelanggan.", "AI sends brochures, videos & PDFs per product based on the customer's question.")}
-        </li>
-        <li className="rounded-lg border border-line p-3">
-          <Megaphone className="mb-1 size-4 text-accent" aria-hidden />
-          {t("Sapaan otomatis untuk lead dari iklan Meta, lengkap dengan pilihan produk.", "Automatic greeting for Meta ad leads, with product choices.")}
-        </li>
-        <li className="rounded-lg border border-line p-3">
-          <BellRing className="mb-1 size-4 text-accent" aria-hidden />
-          {t("Laporan prospek hangat & panas langsung ke Telegram kamu.", "Warm & hot lead reports straight to your Telegram.")}
-        </li>
+    <section>
+      <JudulBagian
+        judul="Katalog Pintar"
+        aksi={
+          <span className="t-lm inline-flex h-7 items-center gap-1.5 rounded-lg bg-subtle px-2.5 text-muted">
+            <Lock className="size-3.5" aria-hidden /> {t("Perlu diaktifkan", "Needs activation")}
+          </span>
+        }
+      />
+      <ul>
+        {(
+          [
+            [FileText, t("AI mengirim brosur, video, & PDF per produk sesuai pertanyaan pelanggan.", "AI sends brochures, videos & PDFs per product based on the customer's question.")],
+            [Megaphone, t("Sapaan otomatis untuk lead dari iklan Meta, lengkap dengan pilihan produk.", "Automatic greeting for Meta ad leads, with product choices.")],
+            [BellRing, t("Laporan prospek hangat & panas langsung ke Telegram Anda.", "Warm & hot lead reports straight to your Telegram.")],
+          ] as const
+        ).map(([Ikon, isi]) => (
+          <li key={isi} className="flex min-h-[76px] items-center gap-4 border-b border-line py-3">
+            <Ikon className="size-6 shrink-0 text-accent" aria-hidden />
+            <p className="t-in">{isi}</p>
+          </li>
+        ))}
       </ul>
-      <p className="mt-3 text-[12.5px] text-muted">
+      <p className="t-in mt-6 rounded-[14px] bg-santan px-5 py-4">
         {t("Hubungi CS ChatGerCep untuk mengaktifkan Katalog Pintar di nomor ini.", "Contact ChatGerCep support to enable Smart Catalog on this number.")}
       </p>
     </section>
@@ -513,13 +503,11 @@ export function KartuSapaan({ numberId, awal, produk, terkirim }: { numberId: nu
     });
 
   return (
-    <section className="card p-5" data-tur="katalog-pintar-sapaan">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-[15px] font-bold tracking-tight">
-            <Megaphone className="size-4 text-accent" aria-hidden /> {t("Sapaan pertama lead", "First greeting for leads")}
-          </h2>
-          <p className="hint mt-0.5">
+    <section data-tur="katalog-pintar-sapaan">
+      <div className="flex min-h-20 items-center justify-between gap-4 border-b border-line pb-4">
+        <div className="min-w-0">
+          <h2 className="t-lb">{t("Kirim sapaan pertama", "Send a first greeting")}</h2>
+          <p className="t-in text-muted">
             {t(
               "Dikirim otomatis sekali, saat orang baru pertama kali chat. Pesan berikutnya dijawab AI seperti biasa.",
               "Sent automatically once, when someone chats for the first time. Later messages are answered by AI as usual.",
@@ -529,21 +517,22 @@ export function KartuSapaan({ numberId, awal, produk, terkirim }: { numberId: nu
         <Saklar aktif={s.aktif} onUbah={(v) => ubah({ aktif: v })} label={t("Sapaan pertama aktif", "First greeting on")} analitik="Katalog Pintar: saklar sapaan" />
       </div>
 
-      <div className={`mt-4 space-y-4 ${s.aktif ? "" : "opacity-60"}`}>
+      <div className={`mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px] ${s.aktif ? "" : "opacity-60"}`}>
+        <div className="min-w-0 space-y-5">
         <fieldset>
           <legend className="label">{t("Kirim untuk", "Send to")}</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div>
             {(
               [
                 ["iklan", t("Lead dari iklan Meta saja", "Meta ad leads only"), t("Chat yang masuk lewat iklan Click-to-WhatsApp", "Chats that come from Click-to-WhatsApp ads")],
                 ["semua", t("Semua chat baru", "All new chats"), t("Setiap orang yang pertama kali chat", "Everyone who chats for the first time")],
               ] as const
             ).map(([v, judul, ket]) => (
-              <label key={v} className={`flex cursor-pointer gap-2 rounded-lg border p-3 ${s.cakupan === v ? "border-accent bg-accent-soft/30" : "border-line hover:border-line-strong"}`}>
-                <input type="radio" name={`cakupan-${numberId}`} checked={s.cakupan === v} onChange={() => ubah({ cakupan: v })} className="mt-0.5 accent-[var(--color-accent)]" />
+              <label key={v} className="flex min-h-16 cursor-pointer items-center gap-3 border-b border-line py-2.5">
+                <input type="radio" name={`cakupan-${numberId}`} checked={s.cakupan === v} onChange={() => ubah({ cakupan: v })} className="size-5 shrink-0 accent-[var(--color-accent)]" />
                 <span>
-                  <span className="block text-[13px] font-semibold">{judul}</span>
-                  <span className="block text-[12px] text-muted">{ket}</span>
+                  <span className="t-ln block">{judul}</span>
+                  <span className="t-ik block text-muted">{ket}</span>
                 </span>
               </label>
             ))}
@@ -559,9 +548,9 @@ export function KartuSapaan({ numberId, awal, produk, terkirim }: { numberId: nu
               type="button"
               onClick={sisipNama}
               title={t("Sisipkan nama pelanggan (diisi otomatis oleh sistem)", "Insert the customer's name (filled in automatically)")}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft/40 px-2.5 text-[12px] font-semibold text-accent transition-colors hover:bg-accent-soft sm:min-h-0 sm:py-1"
+              className="btn btn-ghost btn-kecil"
             >
-              <UserRound className="size-3.5" aria-hidden /> {t("+ Nama pelanggan", "+ Customer name")}
+              <UserRound aria-hidden /> {t("+ Nama pelanggan", "+ Customer name")}
             </button>
           </div>
           <textarea
@@ -577,7 +566,7 @@ export function KartuSapaan({ numberId, awal, produk, terkirim }: { numberId: nu
             )}
             className="field"
           />
-          <span className="mt-1 flex justify-between gap-3 text-[11.5px]">
+          <span className="t-im mt-2 flex justify-between gap-3">
             <span className={pakaiNama ? "text-accent" : "text-muted"}>
               {pakaiNama
                 ? t(
@@ -592,11 +581,11 @@ export function KartuSapaan({ numberId, awal, produk, terkirim }: { numberId: nu
           </span>
         </div>
 
-        <label className="flex items-start gap-2">
-          <input type="checkbox" checked={s.pilihan} onChange={(e) => ubah({ pilihan: e.target.checked })} className="mt-0.5 size-4 accent-[var(--color-accent)]" />
-          <span className="text-[13px]">
-            <span className="font-semibold">{t("Sertakan daftar pilihan produk", "Include a product choice list")}</span>
-            <span className="block text-[12px] text-muted">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input type="checkbox" checked={s.pilihan} onChange={(e) => ubah({ pilihan: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent)]" />
+          <span>
+            <span className="t-ln block">{t("Sertakan daftar pilihan produk", "Include a product choice list")}</span>
+            <span className="t-ik block text-muted">
               {t("Pelanggan cukup membalas angka, AI langsung fokus ke produk yang dipilih.", "Customers just reply with a number, and AI focuses on the chosen product.")}
             </span>
           </span>
@@ -605,13 +594,13 @@ export function KartuSapaan({ numberId, awal, produk, terkirim }: { numberId: nu
         <div>
           <span className="label">
             {t("Lampiran sapaan", "Greeting attachments")}{" "}
-            <span className="font-normal text-faint">
+            <span className="t-ik text-faint">
               ({s.materi.length}/{BATAS_MATERI.perBalasan})
             </span>
           </span>
           {semuaMateri.length === 0 ? (
-            <p className="text-[12.5px] text-muted">
-              {t("Tambahkan materi (mis. brosur) di produk katalog di atas, lalu pilih di sini.", "Add materials (e.g. a brochure) to a catalog product above, then pick them here.")}
+            <p className="t-ik text-muted">
+              {t("Tambahkan materi (mis. brosur) di Katalog produk, lalu pilih di sini.", "Add materials (e.g. a brochure) in the Product catalog, then pick them here.")}
             </p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
@@ -627,7 +616,8 @@ export function KartuSapaan({ numberId, awal, produk, terkirim }: { numberId: nu
                         materi: dipilih ? s.materi.filter((x) => x !== m.id) : [...s.materi, m.id],
                       })
                     }
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] disabled:opacity-40 ${dipilih ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line text-muted hover:border-line-strong"}`}
+                    aria-pressed={dipilih}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 disabled:opacity-40 ${dipilih ? "t-lm bg-accent-soft text-accent-hover" : "t-im bg-subtle text-muted hover:text-fg"}`}
                   >
                     <IkonJenis jenis={m.jenis} className="size-3.5" /> {m.produk} · {m.topik}
                   </button>
@@ -637,19 +627,25 @@ export function KartuSapaan({ numberId, awal, produk, terkirim }: { numberId: nu
           )}
         </div>
 
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={simpan} disabled={sedang} className="btn btn-primary">
+            {sedang && <Loader2 className="animate-spin" aria-hidden />}
+            {t("Simpan sapaan", "Save greeting")}
+          </button>
+          {terkirim > 0 && <span className="t-ik text-muted tabular-nums">{t(`Sudah terkirim ${terkirim}×`, `Sent ${terkirim}×`)}</span>}
+          {pesan && <Pesan ok={pesan.ok}>{pesan.teks}</Pesan>}
+        </div>
+        </div>
+
         {(pratinjau || lampiran.length > 0) && (
-          <div className="rounded-xl bg-[#e7ddd3] p-3 dark:bg-[#0b141a]">
-            <p className="mb-1.5 text-[11px] font-semibold text-black/50 dark:text-white/50">
-              <span className="uppercase">{t("Pratinjau di WhatsApp", "WhatsApp preview")}</span>
-              {pakaiNama && <span className="font-normal"> · {t(`contoh untuk pelanggan bernama ${CONTOH_NAMA}`, `example for a customer named ${CONTOH_NAMA}`)}</span>}
+          <div className="flex min-w-0 flex-col gap-2 rounded-[20px] bg-santan p-4 lg:sticky lg:top-6">
+            <p className="t-lk">
+              {t("Pratinjau di WhatsApp", "WhatsApp preview")}
+              {pakaiNama && <span className="t-im block text-muted">{t(`Contoh untuk pelanggan bernama ${CONTOH_NAMA}`, `Example for a customer named ${CONTOH_NAMA}`)}</span>}
             </p>
-            {pratinjau && (
-              <div className="ml-auto max-w-[85%] rounded-lg rounded-tr-sm bg-[#d9fdd3] px-3 py-2 text-[13px] whitespace-pre-wrap text-black shadow-sm dark:bg-[#005c4b] dark:text-white">
-                {pratinjau}
-              </div>
-            )}
+            {pratinjau && <div className="t-ik max-w-[92%] self-end rounded-[18px] rounded-br-[4px] bg-accent-soft px-4 py-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{pratinjau}</div>}
             {lampiran.map((m) => (
-              <div key={m.id} className="mt-1.5 ml-auto flex max-w-[85%] items-center gap-2 rounded-lg bg-[#d9fdd3] px-3 py-2 text-[12.5px] text-black shadow-sm dark:bg-[#005c4b] dark:text-white">
+              <div key={m.id} className="t-ik flex max-w-[92%] items-center gap-2 self-end rounded-[18px] rounded-br-[4px] bg-accent-soft px-4 py-3">
                 <IkonJenis jenis={m.jenis} />
                 <span className="truncate">
                   {m.produk} · {m.topik}
@@ -658,15 +654,6 @@ export function KartuSapaan({ numberId, awal, produk, terkirim }: { numberId: nu
             ))}
           </div>
         )}
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={simpan} disabled={sedang} className="btn btn-primary">
-          {sedang && <Loader2 className="size-4 animate-spin" aria-hidden />}
-          {t("Simpan sapaan", "Save greeting")}
-        </button>
-        {terkirim > 0 && <span className="text-[12px] text-muted tabular-nums">{t(`Sudah terkirim ${terkirim}×`, `Sent ${terkirim}×`)}</span>}
-        {pesan && <Pesan ok={pesan.ok}>{pesan.teks}</Pesan>}
       </div>
     </section>
   );
@@ -741,35 +728,33 @@ export function KartuTelegram({ awal }: { awal: StatusTg }) {
     });
 
   return (
-    <section className="card p-5" data-tur="katalog-pintar-telegram">
-      <h2 className="flex items-center gap-2 text-[15px] font-bold tracking-tight">
-        <BellRing className="size-4 text-accent" aria-hidden /> {t("Notifikasi prospek ke Telegram", "Lead alerts on Telegram")}
-      </h2>
-      <p className="hint mt-0.5">
-        {t(
-          "Saat AI menilai chat jadi prospek hangat atau panas, laporannya langsung masuk Telegram kamu supaya bisa di-follow up manual. Lewat Telegram, jadi nomor WhatsApp kamu tetap aman.",
+    <section data-tur="katalog-pintar-telegram">
+      <JudulBagian
+        judul={t("Notifikasi prospek ke Telegram", "Lead alerts on Telegram")}
+        teks={t(
+          "Saat AI menilai chat jadi prospek hangat atau panas, laporannya langsung masuk Telegram Anda supaya bisa di-follow up manual. Lewat Telegram, jadi nomor WhatsApp Anda tetap aman.",
           "When AI judges a chat a warm or hot lead, the report goes straight to your Telegram so you can follow up manually. Via Telegram, so your WhatsApp number stays safe.",
         )}
-      </p>
+      />
 
       {!st.siap ? (
-        <p className="mt-4 rounded-lg bg-subtle px-3 py-2.5 text-[12.5px] text-muted">
+        <p className="t-in rounded-[14px] bg-santan px-5 py-4">
           {t("Bot Telegram ChatGerCep sedang disiapkan. Coba lagi nanti.", "The ChatGerCep Telegram bot is being set up. Please check back later.")}
         </p>
       ) : st.tersambung ? (
-        <div className="mt-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-success/30 bg-success/5 px-3 py-2.5">
-            <span className="text-[13px]">
-              <span className="font-semibold text-success">✓ {t("Tersambung", "Connected")}</span>
-              {st.nama && <span className="text-muted"> · {st.nama}</span>}
-            </span>
-            <button type="button" onClick={putus} disabled={sedang} className="text-[12px] font-semibold text-danger hover:underline">
+        <div className="space-y-5">
+          <div className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-line py-3">
+            <div className="min-w-0">
+              <p className="t-lb">{t("Tersambung", "Connected")}</p>
+              {st.nama && <p className="t-in truncate text-muted">{st.nama}</p>}
+            </div>
+            <button type="button" onClick={putus} disabled={sedang} className="btn btn-danger btn-kecil">
               {t("Putuskan", "Disconnect")}
             </button>
           </div>
           <fieldset>
             <legend className="label">{t("Kirim notifikasi untuk", "Send alerts for")}</legend>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className={kelasSegmen}>
               {(
                 [
                   [1, t("Hangat & panas", "Warm & hot")],
@@ -777,13 +762,7 @@ export function KartuTelegram({ awal }: { awal: StatusTg }) {
                   [0, t("Mati", "Off")],
                 ] as const
               ).map(([v, l]) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => aturNotif(v)}
-                  disabled={sedang}
-                  className={`rounded-lg border px-2 py-2 text-[12.5px] font-semibold ${st.notif === v ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:border-line-strong"}`}
-                >
+                <button key={v} type="button" onClick={() => aturNotif(v)} disabled={sedang} aria-pressed={st.notif === v} className={kelasButir(st.notif === v)}>
                   {l}
                 </button>
               ))}
@@ -791,19 +770,19 @@ export function KartuTelegram({ awal }: { awal: StatusTg }) {
           </fieldset>
         </div>
       ) : (
-        <div className="mt-4 space-y-2">
-          <ol className="space-y-1 text-[12.5px] text-muted">
+        <div className="space-y-4">
+          <ol className="t-in space-y-1 text-muted">
             <li>1. {t("Tekan tombol di bawah, Telegram akan terbuka.", "Press the button below and Telegram will open.")}</li>
             <li>2. {t("Tekan Start / Mulai di chat bot ChatGerCep.", "Press Start in the ChatGerCep bot chat.")}</li>
             <li>3. {t("Selesai, halaman ini otomatis berubah jadi Tersambung.", "Done, this page switches to Connected automatically.")}</li>
           </ol>
           <button type="button" onClick={sambung} disabled={sedang} className="btn btn-primary">
-            {sedang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
+            {sedang ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
             {t("Sambungkan Telegram", "Connect Telegram")}
           </button>
           {menunggu && (
-            <p className="flex items-center gap-1.5 text-[12.5px] text-muted">
-              <Loader2 className="size-3.5 animate-spin" aria-hidden /> {t("Menunggu kamu menekan Start di Telegram…", "Waiting for you to press Start in Telegram…")}
+            <p className="t-ik flex items-center gap-2 text-muted">
+              <Loader2 className="size-4 animate-spin" aria-hidden /> {t("Menunggu Anda menekan Start di Telegram…", "Waiting for you to press Start in Telegram…")}
             </p>
           )}
           {galat && <Pesan ok={false}>{galat}</Pesan>}

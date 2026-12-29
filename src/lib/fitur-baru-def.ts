@@ -23,9 +23,10 @@ export interface FiturBaru {
   tur: string;
   /**
    * Halaman tujuan. `nomor-qr` = tab Pengaturan nomor pertama yang tersambung lewat scan QR (pengguna tanpa nomor itu
-   * dilewati); `nomor-katalog` = tab Katalog nomor pertama; `nomor-statistik` = kartu statistik nomor pertama.
+   * dilewati); `nomor-katalog` = tab Katalog nomor pertama; `nomor-statistik` = angka di menu Pelanggan
+   * nomor pertama; `beranda` = Beranda (hanya akun yang sudah punya nomor).
    */
-  tujuan: "nomor-qr" | "nomor-katalog" | "nomor-funnel" | "nomor-statistik";
+  tujuan: "nomor-qr" | "nomor-katalog" | "nomor-funnel" | "nomor-statistik" | "beranda";
   /**
    * Hanya untuk akun yang memenuhi syarat ini (mis. diizinkan staf). Fitur bersyarat juga diumumkan ke akun yang dibuat
    * sesudah rilis, karena aksesnya baru diberikan belakangan.
@@ -34,6 +35,18 @@ export interface FiturBaru {
 }
 
 export const FITUR_BARU: readonly FiturBaru[] = [
+  {
+    kode: "tampilan-baru",
+    rilis: Math.floor(Date.UTC(2026, 11, 29, 8, 35) / 1000), // 29 Des 2026 15.35 WIB
+    berlakuHari: 45,
+    judul: { id: "Dashboard Anda sekarang lebih sederhana", en: "Your dashboard is simpler now" },
+    isi: {
+      id: "Pilih nomor WhatsApp cukup sekali di kiri atas, lalu semua menu mengikutinya. Beranda langsung menunjukkan siapa yang siap beli dan siapa yang menunggu jawaban Anda. Semua pengaturan lama tetap tersimpan.",
+      en: "Pick your WhatsApp number once at the top left and every menu follows it. The Overview shows who is ready to buy and who is waiting for your reply. All your existing settings are still in place.",
+    },
+    tur: "tampilan",
+    tujuan: "beranda",
+  },
   {
     kode: "periode-nomor",
     rilis: Math.floor(Date.UTC(2026, 11, 17, 2, 0) / 1000), // 17 Des 2026 09.00 WIB
@@ -102,4 +115,4 @@ export const FITUR_BARU: readonly FiturBaru[] = [
 export const KUNCI_LIHAT = (kode: string) => `baru:${kode}`;
 
 /** Jalur halaman tujuan (tanpa awalan bahasa); `?tur=` memutar turnya begitu halaman tampil. */
-export const jalurFiturBaru = (f: FiturBaru, numberId: number) => `/nomor/${numberId}?tur=${encodeURIComponent(f.tur)}#${f.tujuan === "nomor-katalog" ? "katalog" : f.tujuan === "nomor-funnel" ? "funnel" : f.tujuan === "nomor-statistik" ? "koneksi" : "pengaturan"}`;
+export const jalurFiturBaru = (f: FiturBaru, numberId: number) => f.tujuan === "beranda" ? `/dashboard?tur=${encodeURIComponent(f.tur)}` : `/nomor/${numberId}?tur=${encodeURIComponent(f.tur)}#${f.tujuan === "nomor-katalog" ? "katalog" : f.tujuan === "nomor-funnel" ? "funnel" : f.tujuan === "nomor-statistik" ? "pelanggan" : "pengaturan"}`;

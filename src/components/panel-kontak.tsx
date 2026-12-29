@@ -2,18 +2,19 @@
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
-import { BookOpen, Check, ChevronDown, CircleHelp, Contact, Loader2, MessageCircleOff, RefreshCw, Search, Sparkles, Star, UserRound, X } from "lucide-react";
+import { Check, CircleHelp, Loader2, RefreshCw, Search, Star, X } from "@/components/ikon";
 import { daftarKontakAction, perbaruiKontakAction, ringkasanKontakAction, setAbaikanKontakAction, setTetapBalasAction } from "@/app/actions";
 import type { Kontak, RingkasanKontak } from "@/lib/kontak";
 import { angka, formatNomor, jamWib, kunciHariWib, tanggal } from "@/lib/format";
 import { useBahasa } from "./bahasa";
 import { TUR_KONTAK } from "./isi-tur";
+import { Avatar } from "./pola";
 import { useTurOpsional } from "./tur";
 import { Saklar } from "./ui";
 
 /**
  * "Jangan balas kontak yang tersimpan di HP" + kontak pengecualian yang tetap dibalas AI (lib/kontak.ts).
- * Panduan cara kerjanya selalu tampil (3 kartu) supaya pemilik paham sebelum menyalakan; tanya-jawab bisa dibuka.
+ * Cara kerja & tanya-jawab terlipat; panduan sorotan membuka lipatan "cara kerja" supaya bisa disorot.
  */
 export function PanelKontak({
   numberId,
@@ -49,7 +50,12 @@ export function PanelKontak({
   const [galat, setGalat] = useState<string | null>(null);
   const permintaan = useRef(0);
   const tur = useTurOpsional();
-  const mulaiTur = () => tur?.mulai("kontak", TUR_KONTAK(t));
+  const caraKerja = useRef<HTMLDetailsElement>(null);
+  const mulaiTur = () => {
+    // Sorotan melewati elemen yang tidak terlihat, jadi lipatannya dibuka dulu.
+    if (caraKerja.current) caraKerja.current.open = true;
+    tur?.mulai("kontak", TUR_KONTAK(t));
+  };
 
   // Datang dari pengumuman "Fitur baru" atau notifikasinya (?tur=kontak): putar panduannya, lalu buang parameternya.
   const turDiminta = useSearchParams().get("tur") === "kontak";
@@ -167,14 +173,11 @@ export function PanelKontak({
   const galatTarik = b === "en" ? ringkasan.galatEn : ringkasan.galat;
 
   return (
-    <section className="card" id="kontak-tersimpan">
-      <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
-        <div className="min-w-0">
-          <h2 className="flex items-start gap-2 text-[15px] font-bold tracking-tight">
-            <Contact className="mt-[3px] size-4 shrink-0 text-accent" aria-hidden />
-            {t("Jangan balas kontak yang tersimpan di HP", "Don't reply to contacts saved on the phone")}
-          </h2>
-          <p className="hint mt-0.5">
+    <section className="-mt-10" id="kontak-tersimpan">
+      <div className="flex min-h-20 items-center gap-3 py-3 sm:gap-4">
+        <div className="min-w-0 flex-1">
+          <h3 className="t-lb">{t("Jangan balas kontak yang tersimpan di HP", "Don't reply to contacts saved on the phone")}</h3>
+          <p className="t-in text-muted">
             {resmi
               ? t("Hanya untuk nomor yang tersambung lewat scan QR.", "Only for numbers connected by scanning a QR code.")
               : aktif
@@ -182,174 +185,169 @@ export function PanelKontak({
                 : t("Mati: AI membalas semua chat, termasuk dari kontak yang tersimpan.", "Off: AI replies to every chat, including saved contacts.")}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-          {tur && (
-            <button type="button" onClick={mulaiTur} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-semibold text-accent hover:bg-accent-soft" data-analitik="Panduan kontak tersimpan">
-              <CircleHelp className="size-4" aria-hidden />
-              <span className="max-sm:sr-only">{t("Panduan", "Guide")}</span>
-            </button>
-          )}
-          <span data-tur="kontak-saklar" className="inline-flex rounded-full">
-            <Saklar aktif={aktif && !resmi} disabled={resmi} label={t("Jangan balas kontak yang tersimpan di HP", "Don't reply to contacts saved on the phone")} analitik="Saklar abaikan kontak tersimpan" onUbah={ubahAktif} />
-          </span>
-        </div>
-      </div>
-
-      <div className="space-y-5 px-5 py-5 sm:px-6">
-        <CaraKerja />
-
-        {galat && <p className="rounded-lg bg-danger-soft px-3 py-2 text-[12.5px] font-semibold text-danger">{galat}</p>}
-
-        {resmi ? (
-          <p className="rounded-xl bg-subtle px-4 py-3 text-[13px] text-muted">
-            {t(
-              "Nomor ini memakai WhatsApp resmi (Cloud API Meta). Meta tidak membagikan buku telepon HP, jadi AI tidak bisa tahu kontak mana yang tersimpan. Fitur ini tersedia untuk nomor yang tersambung lewat scan QR.",
-              "This number uses official WhatsApp (Meta Cloud API). Meta doesn't share the phone's address book, so the AI can't tell which contacts are saved. This feature is available for numbers connected by scanning a QR code.",
-            )}
-          </p>
-        ) : !aktif ? (
-          <div className="flex items-start gap-3 rounded-xl border border-dashed border-line-strong px-4 py-4 text-[13px] text-muted">
-            <Sparkles className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-            <p>
-              {t(
-                "Nyalakan sakelar di kanan atas. Daftar kontak diambil otomatis dari WhatsApp di HP Anda, tanpa perlu mengunggah apa pun. Setelah itu Anda bisa memilih kontak yang tetap boleh dibalas AI.",
-                "Turn on the switch at the top right. Your contact list is pulled automatically from WhatsApp on your phone, nothing to upload. Then you can choose contacts the AI may still reply to.",
-              )}
-            </p>
-          </div>
-        ) : (
-          <>
-            {/* Status buku telepon */}
-            <div data-tur="kontak-status" className="flex flex-col gap-3 rounded-xl bg-subtle/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 text-[13px]">
-                {ringkasan.sedang ? (
-                  <p className="flex items-center gap-2 font-semibold text-fg">
-                    <Loader2 className="size-4 animate-spin text-accent" aria-hidden />
-                    {t("Mengambil daftar kontak dari HP…", "Fetching the contact list from the phone…")}
-                  </p>
-                ) : (
-                  <p className="font-semibold text-fg">
-                    {ringkasan.total > 0
-                      ? t(`${angka(ringkasan.total)} kontak tersimpan terbaca`, `${angka(ringkasan.total, b)} saved ${ringkasan.total === 1 ? "contact" : "contacts"} found`)
-                      : t("Belum ada kontak terbaca", "No contacts found yet")}
-                  </p>
-                )}
-                <p className="hint mt-0.5">
-                  {galatTarik && !ringkasan.sedang
-                    ? galatTarik
-                    : ringkasan.terakhir
-                      ? t(`Diperbarui ${kapan(ringkasan.terakhir, "id")}. Kontak baru di HP ikut terbaca sendiri dalam beberapa detik.`, `Updated ${kapan(ringkasan.terakhir, "en")}. New contacts on the phone are picked up on their own within seconds.`)
-                      : t("Pastikan nomor tersambung. Daftar diambil otomatis begitu nomor tersambung.", "Make sure the number is connected. The list is fetched automatically once it connects.")}
-                </p>
-              </div>
-              <button type="button" onClick={perbarui} disabled={ringkasan.sedang} className="btn btn-ghost h-9 shrink-0 self-start px-3 sm:self-auto" data-analitik="Perbarui daftar kontak">
-                <RefreshCw className={`size-4 ${ringkasan.sedang ? "animate-spin" : ""}`} aria-hidden />
-                {t("Perbarui daftar", "Refresh list")}
-              </button>
-            </div>
-
-            {/* Pengecualian */}
-            <div data-tur="kontak-tetap">
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-faint uppercase">
-                <Star className="size-3.5" aria-hidden />
-                {t("Tetap dibalas AI", "Still replied to by AI")} ({angka(ringkasan.tetap, b)})
-              </p>
-              {tetap.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-line-strong px-4 py-4 text-[13px] text-muted">
-                  {t(
-                    "Belum ada. Contoh: pelanggan langganan yang nomornya Anda simpan tapi tetap ingin dilayani AI. Cari kontaknya di bawah, lalu ketuk “Tetap balas”.",
-                    "None yet. Example: a regular customer whose number you saved but still want the AI to serve. Find them below, then tap “Keep replying”.",
-                  )}
-                </p>
-              ) : (
-                <ul data-analitik-privat className="flex flex-wrap gap-2">
-                  {tetap.map((k) => (
-                    <li key={k.jid} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft py-1 pr-1 pl-3 text-[13px] font-semibold text-fg">
-                      <span className="truncate">{namaKontak(k)}</span>
-                      <button
-                        type="button"
-                        onClick={() => void ubahTetap(k, false)}
-                        aria-label={t(`Hapus ${namaKontak(k)} dari daftar tetap dibalas`, `Remove ${namaKontak(k)} from the keep-replying list`)}
-                        className="grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-surface hover:text-danger"
-                      >
-                        <X className="size-3.5" aria-hidden />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {/* Semua kontak + cari */}
-            <div>
-              <label htmlFor={`cari-kontak-${numberId}`} className="mb-2 block text-xs font-semibold tracking-wide text-faint uppercase">
-                {t("Kontak tersimpan di HP", "Contacts saved on the phone")}
-              </label>
-              <div className="relative" data-tur="kontak-cari">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" aria-hidden />
-                <input
-                  id={`cari-kontak-${numberId}`}
-                  type="search"
-                  value={cari}
-                  onChange={(e) => setCari(e.target.value)}
-                  placeholder={t("Cari nama atau nomor HP…", "Search a name or number…")}
-                  className="field pl-9"
-                  autoComplete="off"
-                />
-                {mencari && <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-faint" aria-hidden />}
-              </div>
-              {daftar.length === 0 ? (
-                <div className="mt-2 rounded-xl border border-dashed border-line-strong px-4 py-8 text-center text-[13px] text-muted">
-                  <UserRound className="mx-auto mb-2 size-6 text-faint" aria-hidden />
-                  {cari.trim()
-                    ? t("Tidak ada kontak yang cocok. Baru disimpan di HP? Ketuk “Perbarui daftar”.", "No matching contacts. Just saved it on the phone? Tap “Refresh list”.")
-                    : ringkasan.sedang
-                      ? t("Sebentar, daftar kontak sedang diambil…", "One moment, fetching the contact list…")
-                      : t("Belum ada kontak. Ketuk “Perbarui daftar” saat nomor tersambung.", "No contacts yet. Tap “Refresh list” while the number is connected.")}
-                </div>
-              ) : (
-                <ul data-analitik-privat className="mt-2 max-h-[420px] divide-y divide-line overflow-y-auto rounded-xl border border-line">
-                  {daftar.map((k, n) => (
-                    <li key={k.jid} className="flex items-center gap-3 px-3 py-2.5" data-tur={n === 0 ? "kontak-tetap-balas" : undefined}>
-                      <span className={`grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-bold uppercase ${k.tetap_balas ? "bg-accent text-on-accent" : "bg-subtle text-muted"}`} aria-hidden>
-                        {(k.nama ?? "#").trim().charAt(0) || "#"}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 text-[13.5px] leading-snug font-semibold [overflow-wrap:anywhere]">{namaKontak(k)}</p>
-                        <p className="text-[12px] text-muted tabular-nums">
-                          <span className="whitespace-nowrap">{k.telepon ? formatNomor(k.telepon) : t("Nomor disembunyikan WhatsApp", "Number hidden by WhatsApp")}</span>
-                          <span className="hidden sm:inline">
-                            {" · "}
-                            {k.tetap_balas ? <span className="font-semibold text-accent">{t("Dibalas AI", "AI replies")}</span> : t("AI tidak membalas", "AI doesn't reply")}
-                          </span>
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        aria-pressed={k.tetap_balas}
-                        onClick={() => void ubahTetap(k, !k.tetap_balas)}
-                        className={`btn h-8 shrink-0 px-2.5 text-[12.5px] sm:px-3 ${k.tetap_balas ? "btn-primary" : "btn-ghost"}`}
-                        data-analitik={k.tetap_balas ? "Batal tetap balas" : "Tetap balas"}
-                      >
-                        {k.tetap_balas ? <Check className="size-3.5" aria-hidden /> : <Star className="size-3.5" aria-hidden />}
-                        {k.tetap_balas ? t("Tetap dibalas", "Replying") : t("Tetap balas", "Keep replying")}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {adaLagi && (
-                <button type="button" onClick={muatLagi} disabled={memuat} className="btn btn-ghost mt-3 w-full">
-                  {memuat && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                  {t("Muat lagi", "Load more")}
-                </button>
-              )}
-            </div>
-          </>
+        {tur && (
+          <button type="button" onClick={mulaiTur} className="t-lk inline-flex min-h-11 shrink-0 items-center gap-1.5 text-accent hover:underline" data-analitik="Panduan kontak tersimpan">
+            <CircleHelp className="size-5" aria-hidden />
+            <span className="max-sm:sr-only">{t("Panduan", "Guide")}</span>
+          </button>
         )}
+        <span data-tur="kontak-saklar" className="inline-flex shrink-0 rounded-full">
+          <Saklar aktif={aktif && !resmi} disabled={resmi} label={t("Jangan balas kontak yang tersimpan di HP", "Don't reply to contacts saved on the phone")} analitik="Saklar abaikan kontak tersimpan" onUbah={ubahAktif} />
+        </span>
+      </div>
+      {galat && <p className="t-ik pb-2 text-danger">{galat}</p>}
+      {!resmi && !aktif && (
+        <p className="t-ik pb-2 text-muted">
+          {t(
+            "Saat dinyalakan, daftar kontak diambil otomatis dari WhatsApp di HP Anda, lalu Anda bisa memilih yang tetap dibalas AI.",
+            "When turned on, your contact list is pulled from WhatsApp on your phone, then you can choose who the AI may still reply to.",
+          )}
+        </p>
+      )}
 
+      <div className="border-b border-line">
+        <details ref={caraKerja}>
+          <summary className="t-lk flex min-h-11 cursor-pointer items-center text-accent select-none">{t("Cara kerja fitur ini", "How this feature works")}</summary>
+          <CaraKerja />
+        </details>
         <TanyaJawab />
       </div>
+
+      {!resmi && aktif && (
+        <div className="space-y-6 pt-2">
+          {/* Status buku telepon */}
+          <div data-tur="kontak-status" className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3">
+            <div className="min-w-[14rem] flex-1">
+              {ringkasan.sedang ? (
+                <p className="t-lb flex items-center gap-2">
+                  <Loader2 className="size-5 animate-spin text-accent" aria-hidden />
+                  {t("Mengambil daftar kontak dari HP…", "Fetching the contact list from the phone…")}
+                </p>
+              ) : (
+                <p className="t-lb">
+                  {ringkasan.total > 0
+                    ? t(`${angka(ringkasan.total)} kontak tersimpan terbaca`, `${angka(ringkasan.total, b)} saved ${ringkasan.total === 1 ? "contact" : "contacts"} found`)
+                    : t("Belum ada kontak terbaca", "No contacts found yet")}
+                </p>
+              )}
+              <p className="t-ik mt-0.5 text-muted">
+                {galatTarik && !ringkasan.sedang
+                  ? galatTarik
+                  : ringkasan.terakhir
+                    ? t(`Diperbarui ${kapan(ringkasan.terakhir, "id")}. Kontak baru di HP ikut terbaca sendiri dalam beberapa detik.`, `Updated ${kapan(ringkasan.terakhir, "en")}. New contacts on the phone are picked up on their own within seconds.`)
+                    : t("Pastikan nomor tersambung. Daftar diambil otomatis begitu nomor tersambung.", "Make sure the number is connected. The list is fetched automatically once it connects.")}
+              </p>
+            </div>
+            <button type="button" onClick={perbarui} disabled={ringkasan.sedang} className="btn btn-ghost btn-kecil shrink-0" data-analitik="Perbarui daftar kontak">
+              <RefreshCw className={ringkasan.sedang ? "animate-spin" : ""} aria-hidden />
+              {t("Perbarui daftar", "Refresh list")}
+            </button>
+          </div>
+
+          {/* Pengecualian */}
+          <div data-tur="kontak-tetap">
+            <p className="t-k mb-2">
+              {t("Tetap dibalas AI", "Still replied to by AI")} ({angka(ringkasan.tetap, b)})
+            </p>
+            {tetap.length === 0 ? (
+              <p className="t-ik text-muted">
+                {t(
+                  "Belum ada. Contoh: pelanggan langganan yang nomornya Anda simpan tapi tetap ingin dilayani AI. Cari kontaknya di bawah, lalu ketuk “Tetap balas”.",
+                  "None yet. Example: a regular customer whose number you saved but still want the AI to serve. Find them below, then tap “Keep replying”.",
+                )}
+              </p>
+            ) : (
+              <ul data-analitik-privat className="flex flex-wrap gap-2">
+                {tetap.map((k) => (
+                  <li key={k.jid} className="t-lk inline-flex max-w-full items-center gap-1.5 rounded-lg bg-accent-soft py-1 pr-1 pl-3 text-accent-hover">
+                    <span className="truncate">{namaKontak(k)}</span>
+                    <button
+                      type="button"
+                      onClick={() => void ubahTetap(k, false)}
+                      aria-label={t(`Hapus ${namaKontak(k)} dari daftar tetap dibalas`, `Remove ${namaKontak(k)} from the keep-replying list`)}
+                      className="grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-surface hover:text-danger"
+                    >
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Semua kontak + cari */}
+          <div>
+            <label htmlFor={`cari-kontak-${numberId}`} className="t-k mb-2 block">
+              {t("Kontak tersimpan di HP", "Contacts saved on the phone")}
+            </label>
+            <div className="relative max-w-xl" data-tur="kontak-cari">
+              <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" aria-hidden />
+              <input
+                id={`cari-kontak-${numberId}`}
+                type="search"
+                value={cari}
+                onChange={(e) => setCari(e.target.value)}
+                placeholder={t("Cari nama atau nomor HP…", "Search a name or number…")}
+                className="field w-full"
+                style={{ paddingLeft: 44 }}
+                autoComplete="off"
+              />
+              {mencari && <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-faint" aria-hidden />}
+            </div>
+            {daftar.length === 0 ? (
+              <p className="t-in mt-2 border-y border-line py-7 text-muted">
+                {cari.trim()
+                  ? t("Tidak ada kontak yang cocok. Baru disimpan di HP? Ketuk “Perbarui daftar”.", "No matching contacts. Just saved it on the phone? Tap “Refresh list”.")
+                  : ringkasan.sedang
+                    ? t("Sebentar, daftar kontak sedang diambil…", "One moment, fetching the contact list…")
+                    : t("Belum ada kontak. Ketuk “Perbarui daftar” saat nomor tersambung.", "No contacts yet. Tap “Refresh list” while the number is connected.")}
+              </p>
+            ) : (
+              <ul data-analitik-privat className="mt-2 max-h-[480px] overflow-y-auto">
+                {daftar.map((k, n) => (
+                  <li key={k.jid} className="flex min-h-20 items-center gap-3 border-b border-line py-3 sm:gap-4" data-tur={n === 0 ? "kontak-tetap-balas" : undefined}>
+                    <Avatar nama={namaKontak(k)} nada={k.tetap_balas ? "ai" : "netral"} />
+                    <div className="min-w-0 flex-1">
+                      <p className="t-lb line-clamp-2 [overflow-wrap:anywhere]">{namaKontak(k)}</p>
+                      <p className="t-ik text-muted tabular-nums">
+                        <span className="whitespace-nowrap">{k.telepon ? formatNomor(k.telepon) : t("Nomor disembunyikan WhatsApp", "Number hidden by WhatsApp")}</span>
+                        <span className="hidden sm:inline">
+                          {" · "}
+                          {k.tetap_balas ? <span className="t-lk text-accent">{t("Dibalas AI", "AI replies")}</span> : t("AI tidak membalas", "AI doesn't reply")}
+                        </span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-pressed={k.tetap_balas}
+                      onClick={() => void ubahTetap(k, !k.tetap_balas)}
+                      className={`btn btn-kecil shrink-0 ${k.tetap_balas ? "btn-primary" : "btn-ghost"}`}
+                      data-analitik={k.tetap_balas ? "Batal tetap balas" : "Tetap balas"}
+                    >
+                      {k.tetap_balas ? <Check aria-hidden /> : <Star aria-hidden />}
+                      {k.tetap_balas ? t("Tetap dibalas", "Replying") : t("Tetap balas", "Keep replying")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {adaLagi && (
+              <button type="button" onClick={muatLagi} disabled={memuat} className="btn btn-ghost btn-kecil mt-4">
+                {memuat && <Loader2 className="animate-spin" aria-hidden />}
+                {t("Muat lagi", "Load more")}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {resmi && (
+        <p className="t-ik pt-3 text-muted">
+          {t(
+            "Nomor ini memakai WhatsApp resmi (Cloud API Meta). Meta tidak membagikan buku telepon HP, jadi AI tidak bisa tahu kontak mana yang tersimpan. Fitur ini tersedia untuk nomor yang tersambung lewat scan QR.",
+            "This number uses official WhatsApp (Meta Cloud API). Meta doesn't share the phone's address book, so the AI can't tell which contacts are saved. This feature is available for numbers connected by scanning a QR code.",
+          )}
+        </p>
+      )}
     </section>
   );
 }
@@ -368,26 +366,20 @@ const namaKontak = (k: Kontak) => k.nama || (k.telepon ? formatNomor(k.telepon) 
 /** Tiga keadaan dalam satu pandangan: siapa yang dibalas AI dan siapa yang tidak. */
 function CaraKerja() {
   const { t } = useBahasa();
-  const kartu = [
+  const keadaan = [
     {
-      ikon: <UserRound className="size-4" aria-hidden />,
-      warna: "bg-accent-soft text-accent",
       judul: t("Nomor baru / belum disimpan", "New / unsaved number"),
       hasil: t("Dibalas AI", "AI replies"),
       nada: "text-accent",
       contoh: t("Calon pembeli dari iklan, status, atau link WA.", "Prospects from ads, status, or a WA link."),
     },
     {
-      ikon: <MessageCircleOff className="size-4" aria-hidden />,
-      warna: "bg-subtle text-muted",
       judul: t("Kontak tersimpan di HP", "Contact saved on the phone"),
       hasil: t("Tidak dibalas AI", "AI stays quiet"),
       nada: "text-muted",
       contoh: t("Keluarga, teman, supplier: Anda balas sendiri.", "Family, friends, suppliers: you reply yourself."),
     },
     {
-      ikon: <Star className="size-4" aria-hidden />,
-      warna: "bg-warning-soft text-warning",
       judul: t("Kontak tersimpan pilihan Anda", "Saved contact you picked"),
       hasil: t("Tetap dibalas AI", "AI still replies"),
       nada: "text-accent",
@@ -395,15 +387,13 @@ function CaraKerja() {
     },
   ];
   return (
-    <ol data-tur="kontak-cara" className="grid gap-2 sm:grid-cols-3 sm:gap-2.5" aria-label={t("Cara kerja fitur ini", "How this feature works")}>
-      {kartu.map((k) => (
-        <li key={k.judul} className="flex items-start gap-3 rounded-xl border border-line p-3 sm:block sm:p-3.5">
-          <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${k.warna}`}>{k.ikon}</span>
-          <div className="min-w-0">
-            <p className="text-[13px] leading-snug font-semibold sm:mt-2.5">{k.judul}</p>
-            <p className={`mt-0.5 text-[13px] font-bold sm:mt-1 ${k.nada}`}>→ {k.hasil}</p>
-            <p className="hint mt-0.5 sm:mt-1">{k.contoh}</p>
-          </div>
+    <ol data-tur="kontak-cara" className="max-w-2xl space-y-3 pb-4" aria-label={t("Cara kerja fitur ini", "How this feature works")}>
+      {keadaan.map((k) => (
+        <li key={k.judul}>
+          <p className="t-lk">
+            {k.judul}: <span className={k.nada}>{k.hasil}</span>
+          </p>
+          <p className="t-ik text-muted">{k.contoh}</p>
         </li>
       ))}
     </ol>
@@ -414,7 +404,7 @@ function CaraKerja() {
 function TanyaJawab() {
   const { t } = useBahasa();
   const langkah = [
-    t("Pastikan nomor ini tersambung (tab Koneksi berstatus Terhubung).", "Make sure this number is connected (Connection tab shows Connected)."),
+    t("Pastikan nomor ini tersambung (di menu Pengaturan tertulis Terhubung).", "Make sure this number is connected (the Settings menu shows Connected)."),
     t("Nyalakan sakelar “Jangan balas kontak yang tersimpan di HP”.", "Turn on “Don't reply to contacts saved on the phone”."),
     t("Tunggu beberapa detik sampai muncul “… kontak tersimpan terbaca”.", "Wait a few seconds until “… saved contacts found” appears."),
     t("Ada kontak tersimpan yang tetap ingin dilayani AI? Cari namanya, lalu ketuk “Tetap balas”.", "Any saved contact the AI should still serve? Search for them, then tap “Keep replying”."),
@@ -430,8 +420,8 @@ function TanyaJawab() {
     {
       q: t("Pesan dari kontak tersimpan hilang?", "Do messages from saved contacts disappear?"),
       a: t(
-        "Tidak. Pesannya tetap masuk ke WhatsApp di HP dan tercatat di tab Percakapan. Hanya AI yang tidak membalas, jadi Anda yang membalasnya.",
-        "No. They still arrive in WhatsApp on your phone and appear in the Conversations tab. Only the AI stays quiet, so you answer them.",
+        "Tidak. Pesannya tetap masuk ke WhatsApp di HP dan tercatat di menu Chat. Hanya AI yang tidak membalas, jadi Anda yang membalasnya.",
+        "No. They still arrive in WhatsApp on your phone and appear in the Chat menu. Only the AI stays quiet, so you answer them.",
       ),
     },
     {
@@ -471,21 +461,15 @@ function TanyaJawab() {
     },
   ];
   return (
-    <details data-tur="kontak-panduan" className="group rounded-xl border border-line">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[13.5px] font-semibold [&::-webkit-details-marker]:hidden">
-        <span className="flex items-center gap-2">
-          <BookOpen className="size-4 text-accent" aria-hidden />
-          {t("Panduan & pertanyaan umum", "Guide & FAQ")}
-        </span>
-        <ChevronDown className="size-4 text-faint transition-transform group-open:rotate-180" aria-hidden />
-      </summary>
-      <div className="space-y-4 border-t border-line px-4 py-4">
+    <details data-tur="kontak-panduan">
+      <summary className="t-lk flex min-h-11 cursor-pointer items-center text-accent select-none">{t("Panduan & pertanyaan umum", "Guide & FAQ")}</summary>
+      <div className="max-w-2xl space-y-4 pb-4">
         <div>
-          <p className="text-[13px] font-bold">{t("Cara memakai dalam 4 langkah", "How to use it in 4 steps")}</p>
+          <p className="t-lk">{t("Cara memakai dalam 4 langkah", "How to use it in 4 steps")}</p>
           <ol className="mt-2 space-y-2">
             {langkah.map((l, i) => (
-              <li key={l} className="flex gap-2.5 text-[13px] text-muted">
-                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-bold text-on-accent">{i + 1}</span>
+              <li key={l} className="t-ik flex gap-2.5 text-muted">
+                <span className="t-lm grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-hover">{i + 1}</span>
                 <span>{l}</span>
               </li>
             ))}
@@ -494,8 +478,8 @@ function TanyaJawab() {
         <dl className="space-y-3">
           {tanya.map((x) => (
             <div key={x.q}>
-              <dt className="text-[13px] font-semibold">{x.q}</dt>
-              <dd className="mt-0.5 text-[13px] text-muted">{x.a}</dd>
+              <dt className="t-lk">{x.q}</dt>
+              <dd className="t-ik mt-0.5 text-muted">{x.a}</dd>
             </div>
           ))}
         </dl>

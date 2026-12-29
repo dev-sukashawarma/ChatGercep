@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { ArrowRight, Check, Lock, Share2, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Lock, Share2, Sparkles } from "@/components/ikon";
 import { adminHargaAction } from "@/app/actions";
 import { KursInfo } from "@/components/kurs-info";
 import { useKursLangsung } from "@/components/kurs-langsung";
@@ -131,7 +131,7 @@ function Berubah({ lama, baru, f }: { lama: number; baru: number; f: (n: number)
   if (lama === baru) return <>{f(baru)}</>;
   return (
     <>
-      <s className="mr-1 text-[0.8em] font-normal text-faint">{f(lama)}</s>
+      <s className="mr-1 text-[0.8em] t-ik text-faint">{f(lama)}</s>
       {f(baru)}
     </>
   );
@@ -244,8 +244,8 @@ export function SimulasiHarga({
         <input key={id} type="hidden" name="ikut" value={id} />
       ))}
 
-      <div className="rounded-xl border border-line bg-subtle/40 p-4 text-[12.5px] text-muted">
-        <p className="font-semibold text-fg">Data nyata 30 hari terakhir</p>
+      <div className="rounded-[14px] bg-santan px-5 py-4 t-ik text-muted">
+        <p className="t-lk text-fg">Data nyata 30 hari terakhir</p>
         {nyata.nomor ? (
           <p className="mt-1">
             {angka(nyata.nomor)} nomor aktif dibalas AI selama {nyata.hari} hari: rata-rata <b className="text-fg">{angka(r / 30)} balasan/hari per nomor</b> (±{angka(r)}/bulan),
@@ -258,7 +258,7 @@ export function SimulasiHarga({
         <p className="mt-1">Jumlah nomor di setiap paket = kuota balasan ÷ pemakaian rata-rata satu nomor, jadi nomor tambahan tidak membuat paket rugi.</p>
       </div>
 
-      <div className="grid w-full grid-cols-2 rounded-xl border border-line p-1 text-[12.5px] font-semibold sm:inline-flex sm:w-auto" role="radiogroup" aria-label="Mode simulasi">
+      <div className="grid w-full grid-cols-2 rounded-xl bg-subtle p-1 t-lk sm:inline-flex sm:w-auto" role="radiogroup" aria-label="Mode simulasi">
         {(
           [
             ["kunci-kuota", "Kuota tetap → hitung harga"],
@@ -271,7 +271,7 @@ export function SimulasiHarga({
             role="radio"
             aria-checked={mode === kMode}
             onClick={() => setMode(kMode)}
-            className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left leading-tight transition-colors sm:px-3 ${mode === kMode ? "bg-accent text-white" : "text-muted hover:text-fg"}`}
+            className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left transition-colors sm:px-3 ${mode === kMode ? "bg-surface text-fg shadow-[0_1px_3px_rgba(74,46,18,0.16)]" : "text-muted hover:text-fg"}`}
           >
             <Lock className="size-3.5 shrink-0" aria-hidden /> {label}
           </button>
@@ -290,7 +290,7 @@ export function SimulasiHarga({
             Kuota balasan yang terpakai <b className="tabular-nums">{pemakaian}%</b>
           </span>
           <input type="range" name="pemakaian" min={10} max={100} step={10} value={pemakaian} onChange={(e) => setPemakaian(Number(e.target.value))} className="w-full accent-[var(--c-accent)]" />
-          <span className="text-[11.5px] text-faint">100% = pelanggan menghabiskan kuota (paling aman).</span>
+          <span className="t-im text-faint">100% = pelanggan menghabiskan kuota (paling aman).</span>
         </label>
         <div>
           <label htmlFor="sim-model" className="label">
@@ -326,24 +326,24 @@ export function SimulasiHarga({
       </div>
 
       {/* ---------- Panel Perhitungan & Pengaturan Komisi Afiliasi ---------- */}
-      <div className="rounded-2xl border border-line bg-subtle/30 p-3 sm:p-5">
+      <div className="border-t border-line pt-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="flex items-center gap-1.5 text-[13.5px] font-bold text-fg">
+            <p className="flex items-center gap-1.5 t-ln text-fg">
               <Share2 className="size-4 text-accent" aria-hidden /> Perhitungan & Pengaturan Komisi Afiliasi
             </p>
-            <p className="mt-0.5 text-[12px] text-muted">
+            <p className="mt-0.5 t-im text-muted">
               Atur komisi untuk semua paket sekaligus atau berbeda-beda tiap paket, lalu lihat langsung dampaknya ke modal, komisi, dan untung bersih.
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border border-line bg-surface p-1 text-[12px] font-semibold" role="radiogroup" aria-label="Mode pengaturan komisi">
+          <div className="inline-flex rounded-xl bg-subtle p-1 t-lm" role="radiogroup" aria-label="Mode pengaturan komisi">
             <button
               type="button"
               role="radio"
               aria-checked={modeKomisi === "semua"}
               onClick={() => gantiModeKomisi("semua")}
-              className={`rounded-lg px-3 py-1.5 transition-colors ${modeKomisi === "semua" ? "bg-accent text-on-accent" : "text-muted hover:text-fg"}`}
+              className={`rounded-lg px-3 py-1.5 transition-colors ${modeKomisi === "semua" ? "bg-surface text-fg shadow-[0_1px_3px_rgba(74,46,18,0.16)]" : "text-muted hover:text-fg"}`}
             >
               Semua paket sama
             </button>
@@ -352,7 +352,7 @@ export function SimulasiHarga({
               role="radio"
               aria-checked={modeKomisi === "per-paket"}
               onClick={() => gantiModeKomisi("per-paket")}
-              className={`rounded-lg px-3 py-1.5 transition-colors ${modeKomisi === "per-paket" ? "bg-accent text-on-accent" : "text-muted hover:text-fg"}`}
+              className={`rounded-lg px-3 py-1.5 transition-colors ${modeKomisi === "per-paket" ? "bg-surface text-fg shadow-[0_1px_3px_rgba(74,46,18,0.16)]" : "text-muted hover:text-fg"}`}
             >
               Atur per paket
             </button>
@@ -363,14 +363,14 @@ export function SimulasiHarga({
           <div className="mt-4 grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-center">
             <div>
               <span className="label">Jenis komisi semua paket</span>
-              <div className="inline-flex w-full rounded-xl border border-line bg-surface p-1 text-[12px] font-semibold">
+              <div className="inline-flex w-full rounded-xl bg-subtle p-1 t-lm">
                 <button
                   type="button"
                   onClick={() => {
                     setKomisiGlobalJenis("persen");
                     if (komisiGlobalNilai > 100) setKomisiGlobalNilai(20);
                   }}
-                  className={`flex-1 rounded-lg py-1.5 transition-colors ${komisiGlobalJenis === "persen" ? "bg-accent text-on-accent" : "text-muted hover:text-fg"}`}
+                  className={`flex-1 rounded-lg py-1.5 transition-colors ${komisiGlobalJenis === "persen" ? "bg-surface text-fg shadow-[0_1px_3px_rgba(74,46,18,0.16)]" : "text-muted hover:text-fg"}`}
                 >
                   Persen (%)
                 </button>
@@ -380,7 +380,7 @@ export function SimulasiHarga({
                     setKomisiGlobalJenis("rupiah");
                     if (komisiGlobalNilai <= 100) setKomisiGlobalNilai(25_000);
                   }}
-                  className={`flex-1 rounded-lg py-1.5 transition-colors ${komisiGlobalJenis === "rupiah" ? "bg-accent text-on-accent" : "text-muted hover:text-fg"}`}
+                  className={`flex-1 rounded-lg py-1.5 transition-colors ${komisiGlobalJenis === "rupiah" ? "bg-surface text-fg shadow-[0_1px_3px_rgba(74,46,18,0.16)]" : "text-muted hover:text-fg"}`}
                 >
                   Nominal (Rp)
                 </button>
@@ -389,9 +389,9 @@ export function SimulasiHarga({
 
             {komisiGlobalJenis === "persen" ? (
               <div>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[12.5px]">
-                  <span className="font-semibold text-fg">Besaran komisi afiliasi (semua paket)</span>
-                  <b className="text-[14px] text-accent tabular-nums">{komisiGlobalNilai}% dari harga paket</b>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 t-ik">
+                  <span className="t-lk text-fg">Besaran komisi afiliasi (semua paket)</span>
+                  <b className="t-ik text-accent tabular-nums">{komisiGlobalNilai}% dari harga paket</b>
                 </div>
                 <input
                   type="range"
@@ -408,7 +408,7 @@ export function SimulasiHarga({
                       key={pct}
                       type="button"
                       onClick={() => setKomisiGlobalNilai(pct)}
-                      className={`min-h-9 rounded-full border px-3 text-[11.5px] font-semibold tabular-nums transition-colors sm:min-h-0 sm:py-0.5 ${
+                      className={`min-h-9 rounded-lg border px-3 t-lm tabular-nums transition-colors sm:min-h-0 sm:py-0.5 ${
                         komisiGlobalNilai === pct ? "border-accent bg-accent text-on-accent" : "border-line bg-surface text-muted hover:text-fg"
                       }`}
                     >
@@ -436,17 +436,17 @@ export function SimulasiHarga({
             )}
           </div>
         ) : (
-          <p className="mt-3 border-t border-line pt-3 text-[12px] text-muted">
+          <p className="mt-3 border-t border-line pt-3 t-im text-muted">
             Mode <b className="text-fg">Atur per paket</b> aktif: silakan ubah persentase (<b className="text-fg">%</b>) atau nominal (<b className="text-fg">Rp</b>) komisi langsung pada masing-masing kartu paket di bawah ini.
           </p>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-line py-3">
           <div>
-            <p className="text-[12.5px] font-semibold text-fg">
+            <p className="t-lk text-fg">
               Masukkan komisi afiliasi ke dalam target margin harga/kuota
             </p>
-            <p className="text-[11.5px] text-muted">
+            <p className="t-im text-muted">
               {masukkanKomisiKeTarget
                 ? "Aktif: Harga/kuota dihitung agar setelah dipotong Modal + Biaya Bayar + Komisi Afiliasi, untung bersih tetap mencapai target margin."
                 : "Nonaktif: Harga/kuota dihitung dari modal dasar, lalu kartu menampilkan sisa untung bersih bila pembelian berasal dari link afiliasi."}
@@ -461,23 +461,23 @@ export function SimulasiHarga({
       </div>
 
       <div>
-        <p className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-muted uppercase">
+        <p className="mb-2 flex items-center gap-1.5 t-lm text-muted">
           <Sparkles className="size-3.5 text-accent" aria-hidden /> Pratinjau paket, modal, komisi afiliasi & untung bersih
         </p>
-        <p className="mb-3 text-[12px] text-muted">
+        <p className="mb-3 t-im text-muted">
           Centang paket yang mau ikut diterapkan. Saat klik tombol terapkan di bawah, harga, kuota, sekaligus pengaturan komisi afiliasi pada paket yang dicentang akan disimpan.
         </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {baris.map(({ p, baru, kom, h, mustahil, komisiSimulasi, untungSetelahKomisi, marginSetelahKomisi }) => {
             const persenKomisiEfektif = baru.harga > 0 ? Math.round((komisiSimulasi / baru.harga) * 100) : 0;
             return (
-              <div key={p.id} className={`flex flex-col justify-between rounded-2xl border p-3 sm:p-4 ${p.unggulan ? "border-accent/50 bg-accent-soft/20" : "border-line bg-surface"}`}>
+              <div key={p.id} className={`flex flex-col justify-between rounded-[20px] px-5 py-4 ${p.unggulan ? "bg-accent-soft" : "bg-santan"}`}>
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[14px] font-bold">{p.nama}</p>
+                    <p className="t-ln">{p.nama}</p>
                     <span className="flex items-center gap-2">
-                      {p.unggulan && <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-accent">unggulan</span>}
-                      <label className="flex cursor-pointer items-center gap-1 text-[11.5px] font-medium text-muted">
+                      {p.unggulan && <span className="rounded-md bg-accent-soft px-1.5 py-0.5 t-lm text-accent">unggulan</span>}
+                      <label className="flex cursor-pointer items-center gap-1 t-im text-muted">
                         <input type="checkbox" checked={ikut.has(p.id)} onChange={(e) => ubahIkut(p.id, e.target.checked)} className="centang" />
                         ikut
                       </label>
@@ -485,17 +485,17 @@ export function SimulasiHarga({
                   </div>
 
                   {mustahil && (
-                    <p className="mt-2 text-[12px] font-medium text-warning">
+                    <p className="mt-2 t-im text-kunyit-tua">
                       {mode === "kunci-harga" ? `Harga ${rp(p.harga)} di bawah margin ${margin}%` : "Margin + biaya bayar + komisi mencapai 100%"}: paket ini tidak diubah.
                     </p>
                   )}
 
-                  <p className="mt-2 text-[22px] font-extrabold tracking-tight tabular-nums">
+                  <p className="mt-2 t-g tabular-nums">
                     <Berubah lama={p.harga} baru={baru.harga} f={rp} />
-                    <span className="text-[12px] font-medium text-muted"> / {p.durasi_hari} hari</span>
+                    <span className="t-im text-muted"> / {p.durasi_hari} hari</span>
                   </p>
 
-                  <ul className="mt-2.5 space-y-1 text-[12.5px] tabular-nums">
+                  <ul className="mt-2.5 space-y-1 t-ik tabular-nums">
                     <li>
                       <b>
                         <Berubah lama={p.kuota_balasan} baru={baru.kuota_balasan} f={angka} />
@@ -512,10 +512,10 @@ export function SimulasiHarga({
 
                   {/* Kontrol komisi per paket jika mode "per-paket" aktif */}
                   {modeKomisi === "per-paket" && (
-                    <div className="mt-3 rounded-xl border border-line bg-subtle/50 p-2.5">
+                    <div className="mt-3 border-t border-line pt-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-muted uppercase">Komisi Paket {p.nama}</span>
-                        <div className="inline-flex rounded-lg border border-line bg-surface p-0.5 text-[11px] font-semibold">
+                        <span className="t-lm text-muted">Komisi Paket {p.nama}</span>
+                        <div className="inline-flex rounded-lg bg-subtle p-0.5 t-lm">
                           <button
                             type="button"
                             onClick={() => ubahKomisiSatuPaket(p.id, { jenis: "persen" })}
@@ -540,9 +540,9 @@ export function SimulasiHarga({
                           step={kom.jenis === "persen" ? 1 : 1000}
                           value={kom.nilai}
                           onChange={(e) => ubahKomisiSatuPaket(p.id, { nilai: Math.max(0, Number(e.target.value) || 0) })}
-                          className="field py-1.5 text-[12.5px] font-bold tabular-nums"
+                          className="field py-1.5 t-lk tabular-nums"
                         />
-                        <span className="shrink-0 text-[11.5px] font-semibold text-muted">
+                        <span className="shrink-0 t-lm text-muted">
                           {kom.jenis === "persen" ? `% (${rp(komisiSimulasi)})` : "Rupiah"}
                         </span>
                       </div>
@@ -551,38 +551,38 @@ export function SimulasiHarga({
                 </div>
 
                 {/* Ringkasan Modal, Komisi, Untung Normal & Untung Bersih Afiliasi */}
-                <div className="mt-3 space-y-2 border-t border-line pt-3 text-[11.5px] tabular-nums">
+                <div className="mt-3 space-y-2 border-t border-line pt-3 t-im tabular-nums">
                   <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
-                    <div className="rounded-lg bg-subtle/40 px-2.5 py-1.5">
+                    <div className="py-1.5">
                       <span className="text-muted">Modal + Midtrans</span>
-                      <b className="block text-[12.5px] text-fg">{rp(h.modal + h.biayaBayar)}</b>
-                      <span className="text-[10.5px] text-faint">
+                      <b className="block t-ik text-fg">{rp(h.modal + h.biayaBayar)}</b>
+                      <span className="t-im text-faint">
                         AI/Srv {rp(h.modal)} + Bayar {rp(h.biayaBayar)}
                       </span>
                     </div>
-                    <div className="rounded-lg bg-accent-soft/40 px-2.5 py-1.5">
+                    <div className="py-1.5">
                       <span className="text-muted">
                         Komisi ({kom.jenis === "persen" ? `${kom.nilai}%` : `${persenKomisiEfektif}%`})
                       </span>
-                      <b className="block text-[12.5px] text-accent">{rp(komisiSimulasi)}</b>
-                      <span className="text-[10.5px] text-faint">
+                      <b className="block t-ik text-accent">{rp(komisiSimulasi)}</b>
+                      <span className="t-im text-faint">
                         {komisiSimulasi > 0 ? labelKomisiPaket(kom.jenis, kom.nilai, baru.harga) : "Tanpa komisi"}
                       </span>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-2 rounded-lg border border-line bg-surface px-2.5 py-2 min-[400px]:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 border-t border-line py-2 min-[400px]:grid-cols-2">
                     <div>
                       <span className="text-muted">Untung (Tanpa Afiliasi)</span>
-                      <b className={`block text-[12.5px] ${h.untung < 0 ? "text-danger" : "text-success"}`}>
-                        {rp(h.untung)} <span className="text-[11px] font-semibold">({persen(h.margin)})</span>
+                      <b className={`block t-ik ${h.untung < 0 ? "text-danger" : "text-success"}`}>
+                        {rp(h.untung)} <span className="t-lm">({persen(h.margin)})</span>
                       </b>
                     </div>
                     <div className="border-t border-line pt-2 min-[400px]:border-t-0 min-[400px]:border-l min-[400px]:pt-0 min-[400px]:pl-2">
                       <span className="text-muted">Untung (Via Afiliasi)</span>
-                      <b className={`block text-[12.5px] ${untungSetelahKomisi < 0 ? "text-danger" : "text-success"}`}>
+                      <b className={`block t-ik ${untungSetelahKomisi < 0 ? "text-danger" : "text-success"}`}>
                         {rp(untungSetelahKomisi)}{" "}
-                        <span className="text-[11px] font-semibold">({persen(marginSetelahKomisi)})</span>
+                        <span className="t-lm">({persen(marginSetelahKomisi)})</span>
                       </b>
                     </div>
                   </div>
@@ -593,22 +593,22 @@ export function SimulasiHarga({
         </div>
       </div>
 
-      <details className="rounded-xl border border-line">
-        <summary className="cursor-pointer px-3 py-2.5 text-[12.5px] font-semibold text-muted">
+      <details className="border-y border-line">
+        <summary className="cursor-pointer px-3 py-2.5 t-lk text-muted">
           Rincian paket saat ini (harga tersimpan vs modal, komisi afiliasi & untung)
         </summary>
         {/* HP: kartu per paket (tabel 7 kolom tidak muat). */}
         <ul className="divide-y divide-line border-t border-line tabular-nums md:hidden">
           {baris.map(({ p, kom, sekarang: s, komisiSekarang, untungSekarangSetelahKomisi, marginSekarangSetelahKomisi }) => (
-            <li key={p.id} className="space-y-2 px-3 py-3 text-[12.5px]">
+            <li key={p.id} className="space-y-2 px-3 py-3 t-ik">
               <div className="flex items-start justify-between gap-3">
                 <span className="min-w-0">
-                  <span className="block font-semibold">{p.nama}</span>
-                  <span className="block text-[11px] text-faint">
+                  <span className="block t-lk">{p.nama}</span>
+                  <span className="block t-im text-faint">
                     {angka(p.kuota_balasan)} balasan · {p.kuota_nomor} nomor · {p.durasi_hari} hari
                   </span>
                 </span>
-                <b className="shrink-0 font-semibold">{rp(p.harga)}</b>
+                <b className="shrink-0 t-lk">{rp(p.harga)}</b>
               </div>
               <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
                 <dt className="text-muted">Modal AI+Srv</dt>
@@ -617,23 +617,23 @@ export function SimulasiHarga({
                 <dd className="text-right">{rp(s.biayaBayar)}</dd>
                 <dt className="text-muted">Komisi afiliasi</dt>
                 <dd className="text-right text-accent">
-                  {rp(komisiSekarang)} <span className="text-[11px] text-muted">({kom.jenis === "persen" ? `${kom.nilai}%` : "tetap"})</span>
+                  {rp(komisiSekarang)} <span className="t-im text-muted">({kom.jenis === "persen" ? `${kom.nilai}%` : "tetap"})</span>
                 </dd>
                 <dt className="text-muted">Untung normal</dt>
-                <dd className={`text-right ${s.untung < 0 ? "font-bold text-danger" : "text-success"}`}>
-                  {rp(s.untung)} <span className="text-[11px] text-muted">({persen(s.margin)})</span>
+                <dd className={`text-right ${s.untung < 0 ? "t-lk text-danger" : "text-success"}`}>
+                  {rp(s.untung)} <span className="t-im text-muted">({persen(s.margin)})</span>
                 </dd>
                 <dt className="text-muted">Untung via afiliasi</dt>
-                <dd className={`text-right font-semibold ${untungSekarangSetelahKomisi < 0 ? "text-danger" : "text-success"}`}>
-                  {rp(untungSekarangSetelahKomisi)} <span className="text-[11px]">({persen(marginSekarangSetelahKomisi)})</span>
+                <dd className={`text-right t-lk ${untungSekarangSetelahKomisi < 0 ? "text-danger" : "text-success"}`}>
+                  {rp(untungSekarangSetelahKomisi)} <span className="t-im">({persen(marginSekarangSetelahKomisi)})</span>
                 </dd>
               </dl>
             </li>
           ))}
         </ul>
         <div className="hidden overflow-x-auto border-t border-line md:block">
-          <table className="w-full min-w-[760px] text-left text-[12.5px]">
-            <thead className="bg-subtle/60 text-[11px] font-semibold tracking-wide text-muted uppercase">
+          <table className="w-full min-w-[760px] text-left t-ik">
+            <thead className="border-b border-line t-ik text-muted">
               <tr>
                 <th className="px-3 py-2.5">Paket</th>
                 <th className="px-3 py-2.5 text-right">Harga</th>
@@ -647,27 +647,27 @@ export function SimulasiHarga({
             <tbody className="divide-y divide-line tabular-nums">
               {baris.map(({ p, kom, sekarang: s, komisiSekarang, untungSekarangSetelahKomisi, marginSekarangSetelahKomisi }) => (
                 <tr key={p.id}>
-                  <td className="px-3 py-2.5 font-semibold">
+                  <td className="px-3 py-2.5 t-lk">
                     {p.nama}
-                    <span className="block text-[11px] font-normal text-faint">
+                    <span className="block t-im text-faint">
                       {angka(p.kuota_balasan)} balasan · {p.kuota_nomor} nomor · {p.durasi_hari} hari
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-right font-semibold">{rp(p.harga)}</td>
+                  <td className="px-3 py-2.5 text-right t-lk">{rp(p.harga)}</td>
                   <td className="px-3 py-2.5 text-right">{rp(s.modal)}</td>
                   <td className="px-3 py-2.5 text-right">{rp(s.biayaBayar)}</td>
                   <td className="px-3 py-2.5 text-right text-accent">
                     {rp(komisiSekarang)}{" "}
-                    <span className="text-[11px] text-muted">
+                    <span className="t-im text-muted">
                       ({kom.jenis === "persen" ? `${kom.nilai}%` : "tetap"})
                     </span>
                   </td>
-                  <td className={`px-3 py-2.5 text-right ${s.untung < 0 ? "font-bold text-danger" : "text-success"}`}>
-                    {rp(s.untung)} <span className="text-[11px] text-muted">({persen(s.margin)})</span>
+                  <td className={`px-3 py-2.5 text-right ${s.untung < 0 ? "t-lk text-danger" : "text-success"}`}>
+                    {rp(s.untung)} <span className="t-im text-muted">({persen(s.margin)})</span>
                   </td>
-                  <td className={`px-3 py-2.5 text-right font-semibold ${untungSekarangSetelahKomisi < 0 ? "text-danger" : "text-success"}`}>
+                  <td className={`px-3 py-2.5 text-right t-lk ${untungSekarangSetelahKomisi < 0 ? "text-danger" : "text-success"}`}>
                     {rp(untungSekarangSetelahKomisi)}{" "}
-                    <span className="text-[11px]">({persen(marginSekarangSetelahKomisi)})</span>
+                    <span className="t-im">({persen(marginSekarangSetelahKomisi)})</span>
                   </td>
                 </tr>
               ))}
@@ -677,20 +677,20 @@ export function SimulasiHarga({
       </details>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <SubmitButton className="btn btn-ghost border border-line">Simpan acuan</SubmitButton>
+        <SubmitButton className="btn btn-ghost">Simpan acuan</SubmitButton>
         <button
           type="submit"
           name="terapkan_komisi"
           value="1"
-          className="btn btn-ghost h-auto min-h-[2.375rem] max-w-full border border-accent/40 bg-accent-soft/30 py-2 text-left whitespace-normal text-accent hover:bg-accent-soft/60"
+          className="btn btn-ghost max-w-full text-left whitespace-normal max-sm:h-auto! max-sm:py-2!"
         >
-          <Check className="size-4 shrink-0" aria-hidden /> Terapkan komisi saja ke paket dicentang
+          <Check aria-hidden /> Terapkan komisi saja ke paket dicentang
         </button>
         <button
           type="submit"
           name="terapkan"
           value="1"
-          className="btn btn-primary h-auto min-h-[2.375rem] max-w-full py-2 text-center whitespace-normal"
+          className="btn btn-primary max-w-full text-center whitespace-normal max-sm:h-auto! max-sm:py-2!"
         >
           Terapkan harga, kuota & komisi ke paket dicentang <ArrowRight className="size-4" aria-hidden />
         </button>

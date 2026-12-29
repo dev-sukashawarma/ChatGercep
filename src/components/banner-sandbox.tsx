@@ -1,9 +1,10 @@
-import { FlaskConical } from "lucide-react";
+import { FlaskConical } from "@/components/ikon";
 import { teksHalaman } from "@/lib/bahasa-halaman";
 import { tanggal } from "@/lib/format";
 import { modeMesin } from "@/lib/mode";
 import { requireUser } from "@/lib/session";
 import { alasanTerbatas, infoLisensi, muatLisensi, sandboxAktif } from "@/lib/mesin/lisensi";
+import { Pemberitahuan } from "@/components/pola";
 import { TombolPerbaruiLisensi } from "./tombol-perbarui-lisensi";
 
 /**
@@ -20,26 +21,29 @@ export async function BannerSandbox() {
   const l = infoLisensi();
   const terbatas = alasanTerbatas();
   return (
-    <div role="status" className={`mb-6 flex flex-col gap-4 rounded-2xl border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${terbatas ? "border-danger/40 bg-danger-soft" : "border-warning/40 bg-warning-soft"}`}>
-      <div className="flex gap-3">
-        <FlaskConical className={`mt-0.5 size-5 shrink-0 ${terbatas ? "text-danger" : "text-warning"}`} aria-hidden />
-        <div className="text-[13px]">
-          <p className="font-bold text-fg">
+    <div className="mb-6">
+      <Pemberitahuan
+        jenis={terbatas ? "merah" : "kuning"}
+        ikon={<FlaskConical aria-hidden />}
+        judul={
+          <>
             {t("Mode sandbox", "Sandbox mode")}
-            <span className="font-normal text-muted">
+            <span className="t-ik text-muted">
               {" · "}
               {l.nomor_uji
                 ? t(`hanya dengan nomor penguji ${l.nomor_uji}`, `only with tester number ${l.nomor_uji}`)
                 : t("nomor penguji belum didaftarkan (kirim UJI <kode> dari HP penguji)", "tester number not registered yet (send UJI <code> from the tester's phone)")}
             </span>
-          </p>
-          <p className="mt-0.5 text-muted">
+          </>
+        }
+        teks={
+          <>
             {l.berlaku_sampai ? t(`Berlaku s.d. ${tanggal(l.berlaku_sampai)}`, `Valid until ${tanggal(l.berlaku_sampai, b)}`) : ""}
-          </p>
-          {terbatas && <p className="mt-1 font-semibold text-danger">{terbatas.pesan}</p>}
-        </div>
-      </div>
-      <TombolPerbaruiLisensi />
+            {terbatas && <span className="t-lk mt-1 block text-danger">{terbatas.pesan}</span>}
+          </>
+        }
+        aksi={<TombolPerbaruiLisensi />}
+      />
     </div>
   );
 }

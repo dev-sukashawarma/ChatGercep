@@ -1,11 +1,12 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { GraduationCap, Loader2, Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "@/components/ikon";
 import { hapusPelajaranAction, muatPelajaranAction, setBelajarAction } from "@/app/actions";
 import { angka, waktuSingkatWib } from "@/lib/format";
 import type { ItemPelajaran } from "@/lib/pelajaran";
 import { useBahasa } from "./bahasa";
+import { JudulBagian } from "./pola";
 import { Saklar, TombolKonfirmasi } from "./ui";
 
 /**
@@ -51,11 +52,11 @@ export function PanelPelajaran({
   };
 
   return (
-    <section className="card">
-      <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+    <section className="space-y-8">
+      <div className="flex min-h-20 items-center justify-between gap-4 border-b border-line py-3">
         <div className="min-w-0">
-          <h2 className="text-[15px] font-bold tracking-tight">{t("Belajar dari balasan manusia", "Learn from human replies")}</h2>
-          <p className="hint mt-0.5">
+          <h2 className="t-lb">{t("Belajar dari balasan manusia", "Learn from human replies")}</h2>
+          <p className="t-in text-muted">
             {aktif
               ? t(
                   "Saat Anda membalas sendiri dari HP, balasan itu diingat dan dipakai AI untuk pertanyaan serupa dari pelanggan lain.",
@@ -79,54 +80,58 @@ export function PanelPelajaran({
         />
       </div>
 
-      <div className="px-5 py-5 sm:px-6">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <p className="text-xs font-semibold tracking-wide text-faint uppercase">{t("Balasan dipelajari", "Learned replies")} ({angka(total, b)})</p>
-          {total > 0 && (
-            <TombolKonfirmasi
-              label={t("Hapus semua", "Delete all")}
-              tanya={t("Hapus semua pelajaran?", "Delete all learned replies?")}
-              ya={t("Ya, hapus", "Yes, delete")}
-              className="btn btn-ghost h-8 px-3 text-danger"
-              aksi={async () => {
-                const h = await hapusPelajaranAction(numberId);
-                if (h.ok) {
-                  setDaftar([]);
-                  setTotal(0);
-                  setAdaLagi(false);
-                }
-                return h;
-              }}
-            />
-          )}
-        </div>
+      <div>
+        <JudulBagian
+          judul={t(`Balasan dipelajari (${angka(total, b)})`, `Learned replies (${angka(total, b)})`)}
+          aksi={
+            total > 0 && (
+              <TombolKonfirmasi
+                label={t("Hapus semua", "Delete all")}
+                tanya={t("Hapus semua pelajaran?", "Delete all learned replies?")}
+                ya={t("Ya, hapus", "Yes, delete")}
+                className="btn btn-danger btn-kecil"
+                aksi={async () => {
+                  const h = await hapusPelajaranAction(numberId);
+                  if (h.ok) {
+                    setDaftar([]);
+                    setTotal(0);
+                    setAdaLagi(false);
+                  }
+                  return h;
+                }}
+              />
+            )
+          }
+        />
         {daftar.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-line-strong px-4 py-8 text-center text-[13px] text-muted">
-            <GraduationCap className="mx-auto mb-2 size-6 text-faint" aria-hidden />
+          <p className="t-in border-y border-line py-8 text-muted">
             {t(
               'Belum ada. Balasan Anda dari HP yang cukup berisi (mis. nomor rekening, cara pemesanan, kebijakan) akan muncul di sini. Balasan pendek seperti "ok kak" dilewati.',
               'Nothing yet. Substantial replies you send from your phone (e.g. bank account details, how to order, policies) will show up here. Short replies like "ok, thanks" are skipped.'
             )}
-          </div>
+          </p>
         ) : (
-          <ul data-analitik-privat className="max-h-[480px] divide-y divide-line overflow-y-auto rounded-xl border border-line">
+          <ul data-analitik-privat className="border-t border-line">
             {daftar.map((p) => (
               <Baris key={p.id} p={p} numberId={numberId} kini={kini} onHapus={() => buang(p.id)} />
             ))}
           </ul>
         )}
         {adaLagi && (
-          <button type="button" onClick={muatLagi} disabled={memuat} className="btn btn-ghost mt-3 w-full">
-            {memuat && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          <button type="button" onClick={muatLagi} disabled={memuat} className="btn btn-ghost mt-4">
+            {memuat && <Loader2 className="animate-spin" aria-hidden />}
             {t("Muat lagi", "Load more")}
           </button>
         )}
-        <p className="hint mt-3">
-          {t(
-            "AI memakai fakta umum dari balasan ini (rekening, prosedur, kebijakan) dan meniru cara Anda menjawab, tetapi tidak menyebut detail milik pelanggan lain. Bila bertentangan dengan Informasi Usaha, Informasi Usaha yang diikuti. Hapus balasan yang tidak boleh ditiru.",
-            "The AI uses general facts from these replies (bank details, procedures, policies) and mimics how you answer, but never mentions details belonging to other customers. If they conflict with your Business Info, the Business Info wins. Delete any reply that shouldn't be copied."
-          )}
-        </p>
+        <details className="mt-4">
+          <summary className="t-lk cursor-pointer text-muted hover:text-fg">{t("Bagaimana AI memakai balasan ini?", "How does the AI use these replies?")}</summary>
+          <p className="t-ik mt-2 max-w-2xl text-muted">
+            {t(
+              "AI memakai fakta umum dari balasan ini (rekening, prosedur, kebijakan) dan meniru cara Anda menjawab, tetapi tidak menyebut detail milik pelanggan lain. Bila bertentangan dengan Informasi Usaha, Informasi Usaha yang diikuti. Hapus balasan yang tidak boleh ditiru.",
+              "The AI uses general facts from these replies (bank details, procedures, policies) and mimics how you answer, but never mentions details belonging to other customers. If they conflict with your Business Info, the Business Info wins. Delete any reply that shouldn't be copied."
+            )}
+          </p>
+        </details>
       </div>
     </section>
   );
@@ -137,19 +142,19 @@ function Baris({ p, numberId, kini, onHapus }: { p: ItemPelajaran; numberId: num
   const [tanya, setTanya] = useState(false);
   const [tunggu, mulai] = useTransition();
   return (
-    <li className="flex gap-2 px-3 py-3 sm:gap-3 sm:px-3.5">
-      <div className="min-w-0 flex-1 space-y-1.5 text-[13px] leading-relaxed [overflow-wrap:anywhere]">
+    <li className="flex min-h-20 items-center gap-3 border-b border-line py-3 sm:gap-4">
+      <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
         {p.pertanyaan && (
-          <p className="line-clamp-3 whitespace-pre-wrap text-muted">
-            <span className="font-semibold text-faint">{t("Pelanggan: ", "Customer: ")}</span>
+          <p className="t-in line-clamp-3 whitespace-pre-wrap text-muted">
+            <span className="t-lk text-faint">{t("Pelanggan: ", "Customer: ")}</span>
             {p.pertanyaan}
           </p>
         )}
-        <p className="line-clamp-6 whitespace-pre-wrap text-fg">
-          <span className="font-semibold text-accent">{t("Anda: ", "You: ")}</span>
+        <p className="t-in line-clamp-6 whitespace-pre-wrap">
+          <span className="t-lk text-accent">{t("Anda: ", "You: ")}</span>
           {p.jawaban}
         </p>
-        <p className="hint">
+        <p className="t-im text-muted">
           {waktuSingkatWib(p.terakhir_pada, kini, b)}
           {p.kali > 1 && t(` · dikirim ${angka(p.kali)}×`, ` · sent ${angka(p.kali, b)}×`)}
         </p>
@@ -160,7 +165,7 @@ function Baris({ p, numberId, kini, onHapus }: { p: ItemPelajaran; numberId: num
             type="button"
             data-analitik="Hapus pelajaran: ya"
             disabled={tunggu}
-            className="btn h-8 bg-danger px-3 text-white"
+            className="btn btn-danger btn-kecil"
             onClick={() =>
               mulai(async () => {
                 const h = await hapusPelajaranAction(numberId, p.id);
@@ -169,10 +174,10 @@ function Baris({ p, numberId, kini, onHapus }: { p: ItemPelajaran; numberId: num
               })
             }
           >
-            {tunggu && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+            {tunggu && <Loader2 className="animate-spin" aria-hidden />}
             {t("Hapus", "Delete")}
           </button>
-          <button type="button" data-analitik="Hapus pelajaran: batal" disabled={tunggu} className="btn btn-ghost h-8 px-3" onClick={() => setTanya(false)}>
+          <button type="button" data-analitik="Hapus pelajaran: batal" disabled={tunggu} className="btn btn-ghost btn-kecil" onClick={() => setTanya(false)}>
             {t("Batal", "Cancel")}
           </button>
         </div>
@@ -182,7 +187,7 @@ function Baris({ p, numberId, kini, onHapus }: { p: ItemPelajaran; numberId: num
           data-analitik="Hapus pelajaran"
           onClick={() => setTanya(true)}
           aria-label={t("Hapus pelajaran ini", "Delete this learned reply")}
-          className="grid size-9 shrink-0 place-items-center rounded-lg text-faint hover:bg-danger-soft hover:text-danger"
+          className="grid size-11 shrink-0 place-items-center rounded-xl text-faint hover:bg-danger-soft hover:text-danger"
         >
           <Trash2 className="size-4" aria-hidden />
         </button>

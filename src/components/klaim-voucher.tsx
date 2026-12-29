@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Calendar, Check, CircleAlert, MessageSquare, Smartphone, Sparkles, Ticket } from "lucide-react";
+import { ArrowRight, Calendar, Check, CircleAlert, MessageSquare, Smartphone, Sparkles, Ticket } from "@/components/ikon";
 import Link from "@/components/link";
+import { Pemberitahuan } from "@/components/pola";
 import { klaimVoucherAction } from "@/app/actions";
 import { useBahasa } from "@/components/bahasa";
 import { angka, tanggal } from "@/lib/format";
@@ -73,59 +74,18 @@ export function KotakKlaimVoucher({ voucherEmail = [], ringkas = false }: Props)
     return null;
   }
 
-  return (
-    <div id="klaim-voucher" className="card border-accent/25 p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-            <Ticket className="size-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[16px] font-semibold tracking-tight text-fg">
-                {t("Punya Voucher Panduan / Promo?", "Have a Guide / Promo Voucher?")}
-              </h2>
-              {(daftarBelumDiklaim.length > 0 || voucherDariUrl) && !sukses && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11.5px] font-semibold text-accent">
-                  <Sparkles className="size-3" />
-                  {t("Siap Diaktifkan", "Ready to Activate")}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 text-[13px] text-muted">
-              {t(
-                "Beli Panduan ChatGerCep di akbaralatas.com? Klaim kode voucher Anda di sini untuk langsung mengaktifkan paket dan kuota balasan AI.",
-                "Bought the ChatGerCep Guide on akbaralatas.com? Claim your voucher code here to instantly activate your plan and AI reply quota.",
-              )}
-            </p>
-          </div>
-        </div>
-        {ringkas && !terbukaInput && !sukses && (
-          <button
-            type="button"
-            onClick={() => setTerbukaInput(true)}
-            className="btn btn-secondary h-9 px-3.5 text-[12.5px]"
-          >
-            {t("Masukkan Kode Manual", "Enter Code Manually")}
-          </button>
-        )}
-      </div>
+  // Voucher yang menunggu diaktifkan tampil menonjol dan lebih dulu; kalau tidak ada, cukup satu baris di bawah paket.
+  const mendesak = daftarBelumDiklaim.length > 0 || Boolean(voucherDariUrl) || Boolean(sukses);
 
+  return (
+    <div id="klaim-voucher" className={mendesak ? "space-y-4 rounded-[14px] bg-santan px-5 py-4" : "order-1 border-b border-line pb-5"}>
       {sukses && (
-        <div className="mt-4 rounded-xl border border-success/25 bg-success-soft p-4">
-          <div className="flex items-start gap-3">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success text-white">
-              <Check className="size-4 stroke-[2.5]" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[14.5px] font-semibold text-fg">
-                {t(
-                  `Voucher ${sukses.kode} berhasil diaktifkan!`,
-                  `Voucher ${sukses.kode} successfully activated!`,
-                )}
-              </div>
-              <p className="mt-1 text-[13px] text-muted">
-                {sukses.diperpanjang
+        <Pemberitahuan
+          jenis="hijau"
+          ikon={<Check aria-hidden />}
+          judul={t(`Voucher ${sukses.kode} berhasil diaktifkan!`, `Voucher ${sukses.kode} successfully activated!`)}
+          teks={
+            sukses.diperpanjang
                   ? t(
                       `Paket Anda diperpanjang +${sukses.durasi_hari} hari dan kuota balasan AI bertambah +${angka(sukses.tambahan_balasan, b)} balasan (aktif sampai ${tanggal(sukses.sampai, b)}).`,
                       `Your plan was extended by +${sukses.durasi_hari} days and AI reply quota increased by +${angka(sukses.tambahan_balasan, b)} replies (active until ${tanggal(sukses.sampai, b)}).`,
@@ -133,123 +93,125 @@ export function KotakKlaimVoucher({ voucherEmail = [], ringkas = false }: Props)
                   : t(
                       `${sukses.nama_paket} aktif dengan ${angka(sukses.kuota_balasan, b)} kuota balasan AI dan ${sukses.kuota_nomor} nomor WhatsApp (aktif sampai ${tanggal(sukses.sampai, b)}).`,
                       `${sukses.nama_paket} is now active with ${angka(sukses.kuota_balasan, b)} AI replies and ${sukses.kuota_nomor} WhatsApp number(s) (active until ${tanggal(sukses.sampai, b)}).`,
-                    )}
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                <Link href="/dashboard" className="btn btn-primary h-9 px-4 text-[13px]">
-                  {t("Hubungkan & Atur Nomor WhatsApp", "Connect & Set Up WhatsApp Number")}
-                  <ArrowRight className="size-3.5" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
+                    )
+          }
+          aksi={
+            <Link href="/dashboard" className="btn btn-primary btn-kecil">
+              {t("Hubungkan & Atur Nomor WhatsApp", "Connect & Set Up WhatsApp Number")}
+              <ArrowRight aria-hidden />
+            </Link>
+          }
+        />
       )}
 
       {daftarBelumDiklaim.length > 0 && (
-        <div className="mt-4 space-y-2.5">
-          <div className="text-[12px] font-semibold uppercase tracking-wider text-accent">
-            {t("Voucher Terdeteksi Otomatis untuk Email Anda", "Voucher Automatically Detected for Your Email")}
-          </div>
-          {daftarBelumDiklaim.map((v) => {
-            const sibuk = sedangKlaim && kodeSedangDiklaim === v.kode;
-            return (
-              <div
-                key={v.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/25 bg-accent-soft/50 p-3.5 sm:px-4"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-lg border border-accent/30 bg-surface px-2.5 py-0.5 font-mono text-[13.5px] font-bold tracking-wider text-accent">
-                      {v.kode}
-                    </span>
-                    <span className="text-[14px] font-semibold text-fg">{v.nama_paket}</span>
-                    {v.order_id && (
-                      <span className="text-[12px] text-muted">
-                        · {t("Pesanan", "Order")} #{v.order_id}
+        <div>
+          <p className="t-lk text-accent">{t("Voucher Terdeteksi Otomatis untuk Email Anda", "Voucher Automatically Detected for Your Email")}</p>
+          <ul>
+            {daftarBelumDiklaim.map((v) => {
+              const sibuk = sedangKlaim && kodeSedangDiklaim === v.kode;
+              return (
+                <li key={v.id} className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-line py-3">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="t-lk rounded-lg bg-surface px-2.5 py-0.5 font-mono text-accent">{v.kode}</span>
+                      <span className="t-lb">{v.nama_paket}</span>
+                      {v.order_id && (
+                        <span className="t-im text-muted">
+                          · {t("Pesanan", "Order")} #{v.order_id}
+                        </span>
+                      )}
+                    </div>
+                    <div className="t-ik flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+                      <span className="inline-flex items-center gap-1.5">
+                        <MessageSquare className="size-4 text-accent" aria-hidden />+{angka(v.kuota_balasan, b)} {t("balasan AI", "AI replies")}
                       </span>
-                    )}
+                      <span className="inline-flex items-center gap-1.5">
+                        <Smartphone className="size-4" aria-hidden />
+                        {v.kuota_nomor} {t("nomor WhatsApp", "WhatsApp number")}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calendar className="size-4" aria-hidden />
+                        {v.durasi_hari} {t("hari masa aktif", "days active")}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-muted">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-fg">
-                      <MessageSquare className="size-3.5 text-accent" />
-                      +{angka(v.kuota_balasan, b)} {t("balasan AI", "AI replies")}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Smartphone className="size-3.5 text-muted" />
-                      {v.kuota_nomor} {t("nomor WhatsApp", "WhatsApp number")}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="size-3.5 text-muted" />
-                      {v.durasi_hari} {t("hari masa aktif", "days active")}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={sedangKlaim}
-                  onClick={() => jalankanKlaim(v.kode)}
-                  className="btn btn-primary h-10 shrink-0 px-4 text-[13.5px]"
-                >
-                  <Check className="size-4" />
-                  {sibuk
-                    ? t("Mengaktifkan…", "Activating…")
-                    : t("Aktifkan Sekarang (1-Klik)", "Activate Now (1-Click)")}
-                </button>
-              </div>
-            );
-          })}
+                  <button type="button" disabled={sedangKlaim} onClick={() => jalankanKlaim(v.kode)} className="btn btn-primary btn-kecil shrink-0">
+                    <Check aria-hidden />
+                    {sibuk ? t("Mengaktifkan…", "Activating…") : t("Aktifkan Sekarang (1-Klik)", "Activate Now (1-Click)")}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 
-      {terbukaInput && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            jalankanKlaim(kode);
-          }}
-          className="mt-4"
-        >
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                value={kode}
-                onChange={(e) => {
-                  setKode(e.target.value.toUpperCase());
-                  if (galat) setGalat(null);
-                }}
-                placeholder={t("Masukkan kode voucher, contoh: CG-8K2M-9P4Q", "Enter voucher code, e.g. CG-8K2M-9P4Q")}
-                maxLength={32}
-                aria-label={t("Kode Voucher", "Voucher Code")}
-                className="field h-11 w-full font-mono text-[14px] font-semibold tracking-wider uppercase placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:normal-case"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={sedangKlaim || !kode.trim()}
-              className="btn btn-primary h-11 shrink-0 px-5 text-[13.5px]"
-            >
-              <Ticket className="size-4" />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
+        <div className="min-w-0 lg:w-[300px] lg:shrink-0">
+          <h2 className="t-lb flex flex-wrap items-center gap-2">
+            {t("Punya Voucher Panduan / Promo?", "Have a Guide / Promo Voucher?")}
+            {(daftarBelumDiklaim.length > 0 || voucherDariUrl) && !sukses && (
+              <span className="t-lm inline-flex h-7 items-center gap-1 rounded-lg bg-accent-soft px-2.5 text-accent-hover">
+                <Sparkles className="size-3.5" aria-hidden />
+                {t("Siap Diaktifkan", "Ready to Activate")}
+              </span>
+            )}
+          </h2>
+        </div>
+        {terbukaInput ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              jalankanKlaim(kode);
+            }}
+            className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center"
+          >
+            <input
+              type="text"
+              value={kode}
+              onChange={(e) => {
+                setKode(e.target.value.toUpperCase());
+                if (galat) setGalat(null);
+              }}
+              placeholder={t("Masukkan kode voucher, contoh: CG-8K2M-9P4Q", "Enter voucher code, e.g. CG-8K2M-9P4Q")}
+              maxLength={32}
+              aria-label={t("Kode Voucher", "Voucher Code")}
+              className="field min-w-0 flex-1 font-mono uppercase placeholder:font-sans placeholder:normal-case"
+            />
+            <button type="submit" disabled={sedangKlaim || !kode.trim()} className={`btn shrink-0 ${voucherDariUrl ? "btn-primary" : "btn-ghost"}`}>
+              <Ticket aria-hidden />
               {sedangKlaim && kodeSedangDiklaim === normalisasiKodeVoucher(kode)
                 ? t("Mengaktifkan Voucher…", "Activating Voucher…")
                 : t("Klaim & Aktifkan Voucher", "Claim & Activate Voucher")}
             </button>
-          </div>
-          {voucherDariUrl && !sukses && (
-            <p className="mt-2 text-[12.5px] font-medium text-accent">
-              {t(
-                "Kode voucher dari tautan pembelian Anda sudah terisi otomatis. Klik tombol \"Klaim & Aktifkan Voucher\" untuk mengaktifkan paket.",
-                "Your voucher code from the purchase link has been filled in automatically. Click \"Claim & Activate Voucher\" to activate your plan.",
-              )}
-            </p>
+          </form>
+        ) : (
+          !sukses && (
+            <button type="button" onClick={() => setTerbukaInput(true)} className="btn btn-ghost btn-kecil self-start lg:ml-auto">
+              {t("Masukkan Kode Manual", "Enter Code Manually")}
+            </button>
+          )
+        )}
+      </div>
+      <p className="t-ik mt-2 text-muted">
+        {t(
+          "Beli Panduan ChatGerCep di akbaralatas.com? Klaim kode voucher Anda di sini untuk langsung mengaktifkan paket dan kuota balasan AI.",
+          "Bought the ChatGerCep Guide on akbaralatas.com? Claim your voucher code here to instantly activate your plan and AI reply quota.",
+        )}
+      </p>
+      {terbukaInput && voucherDariUrl && !sukses && (
+        <p className="t-lk mt-2 text-accent">
+          {t(
+            "Kode voucher dari tautan pembelian Anda sudah terisi otomatis. Klik tombol \"Klaim & Aktifkan Voucher\" untuk mengaktifkan paket.",
+            "Your voucher code from the purchase link has been filled in automatically. Click \"Claim & Activate Voucher\" to activate your plan.",
           )}
-        </form>
+        </p>
       )}
 
       {galat && (
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-[13px] font-medium text-danger">
-          <CircleAlert className="size-4 shrink-0" />
+        <div role="alert" className="t-lk mt-3 flex items-center gap-2 rounded-[14px] bg-danger-soft px-4 py-3 text-danger">
+          <CircleAlert className="size-4 shrink-0" aria-hidden />
           <span>{galat}</span>
         </div>
       )}

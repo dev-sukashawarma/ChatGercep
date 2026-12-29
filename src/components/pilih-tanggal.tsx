@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, X } from "@/components/ikon";
 import { useBahasa } from "./bahasa";
 
 const BULAN = {
@@ -108,7 +108,7 @@ export function PilihTanggal({
           className={`field flex min-h-[2.75rem] items-center gap-2.5 text-left ${nilai ? "pr-10" : ""} ${buka ? "border-accent ring-[3px] ring-accent-soft" : ""}`}
         >
           <CalendarDays className="size-4 shrink-0 text-muted" aria-hidden />
-          <span className={`truncate ${p ? "font-semibold" : "text-muted"}`}>{teksTombol}</span>
+          <span className={`truncate ${p ? "" : "text-muted"}`}>{teksTombol}</span>
         </button>
         {nilai && (
           <button
@@ -140,7 +140,7 @@ export function PilihTanggal({
             <button type="button" onClick={() => geser(-1)} aria-label={t("Bulan sebelumnya", "Previous month")} className="grid size-9 place-items-center rounded-lg text-muted hover:bg-subtle hover:text-fg">
               <ChevronLeft className="size-4" aria-hidden />
             </button>
-            <p className="text-[13.5px] font-bold" aria-live="polite">
+            <p className="t-ln" aria-live="polite">
               {BULAN[b][lihat.m]} {lihat.y}
             </p>
             <button type="button" onClick={() => geser(1)} aria-label={t("Bulan berikutnya", "Next month")} className="grid size-9 place-items-center rounded-lg text-muted hover:bg-subtle hover:text-fg">
@@ -149,7 +149,7 @@ export function PilihTanggal({
           </div>
           <div className="grid grid-cols-7 gap-0.5 text-center">
             {HARI[b].map((h) => (
-              <span key={h} className="pb-1 text-[11px] font-semibold text-faint">
+              <span key={h} className="t-lm pb-1 text-faint">
                 {h}
               </span>
             ))}
@@ -171,8 +171,8 @@ export function PilihTanggal({
                     ubah(v);
                     tutup();
                   }}
-                  className={`grid h-9 place-items-center rounded-lg text-[13px] tabular-nums transition-colors ${
-                    dipilih ? "bg-accent font-bold text-on-accent" : kini ? "font-bold text-accent ring-1 ring-accent/40 hover:bg-accent-soft" : "hover:bg-subtle"
+                  className={`grid h-9 place-items-center rounded-lg tabular-nums transition-colors ${
+                    dipilih ? "t-lk bg-accent text-on-accent" : kini ? "t-lk text-accent ring-1 ring-accent/40 hover:bg-accent-soft" : "t-ik hover:bg-subtle"
                   }`}
                 >
                   {d}
@@ -187,7 +187,7 @@ export function PilihTanggal({
                 ubah("");
                 tutup();
               }}
-              className="rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-muted hover:bg-subtle hover:text-fg"
+              className="t-lk rounded-lg px-2.5 py-1.5 text-muted hover:bg-subtle hover:text-fg"
             >
               {t("Hapus", "Clear")}
             </button>
@@ -197,7 +197,7 @@ export function PilihTanggal({
                 ubah(hariIni);
                 tutup();
               }}
-              className="rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-accent hover:bg-accent-soft"
+              className="t-lk rounded-lg px-2.5 py-1.5 text-accent hover:bg-accent-soft"
             >
               {t("Hari ini", "Today")}
             </button>

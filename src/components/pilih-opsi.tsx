@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "@/components/ikon";
 import { useBahasa } from "./bahasa";
 
 export interface ItemOpsi {
@@ -133,17 +133,17 @@ export function PilihOpsi({
       >
         <span className="min-w-0">
           {terpilih ? (
-            <>
-              <span className="block truncate font-semibold">{terpilih.label}</span>
-              {terpilih.sub && <span className="block truncate text-[11.5px] text-faint">{terpilih.sub}</span>}
-            </>
+            <span className="block truncate">
+              {terpilih.label}
+              {terpilih.sub && <span className="t-ik ml-2 text-muted">{terpilih.sub}</span>}
+            </span>
           ) : (
             <span className="block truncate text-muted">{placeholder}</span>
           )}
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {terpilih?.lencana && (
-            <span className="rounded-md bg-subtle px-2 py-0.5 text-[11px] font-semibold text-muted">
+            <span className="t-lm rounded-lg bg-subtle px-2 py-0.5 text-muted">
               {terpilih.lencana}
             </span>
           )}
@@ -199,12 +199,12 @@ export function PilihOpsi({
                   <span className="flex min-w-0 items-center gap-2">
                     <Check className={`size-4 shrink-0 text-accent ${dipilih ? "" : "invisible"}`} aria-hidden />
                     <span className="min-w-0">
-                      <span className={`block truncate text-[13.5px] ${dipilih ? "font-bold" : "font-semibold"}`}>{o.label}</span>
-                      {o.sub && <span className="block truncate text-[11.5px] text-faint">{o.sub}</span>}
+                      <span className={`block truncate ${dipilih ? "t-ln" : "t-ik"}`}>{o.label}</span>
+                      {o.sub && <span className="t-im block truncate text-faint">{o.sub}</span>}
                     </span>
                   </span>
                   {o.lencana && (
-                    <span className="shrink-0 rounded-md bg-subtle px-2 py-0.5 text-[11px] font-semibold text-muted">
+                    <span className="t-lm shrink-0 rounded-lg bg-subtle px-2 py-0.5 text-muted">
                       {o.lencana}
                     </span>
                   )}
@@ -212,7 +212,7 @@ export function PilihOpsi({
               );
             })}
             {!tampil.length && (
-              <li className="px-3 py-5 text-center text-[13px] text-muted">{t(`Tidak ditemukan pilihan untuk “${cari}”.`, `No options found for “${cari}”.`)}</li>
+              <li className="t-ik px-3 py-5 text-center text-muted">{t(`Tidak ditemukan pilihan untuk “${cari}”.`, `No options found for “${cari}”.`)}</li>
             )}
           </ul>
         </div>

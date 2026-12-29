@@ -1,133 +1,105 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AJARI, type IdBagian, LABEL_BAGIAN, TUR_BAGIAN, bukaBagian, catatHalamanNomor, diAjari, turUntuk } from "./bagian-nomor";
 import { useBahasa } from "./bahasa";
+import { KepalaHalaman } from "./pola";
 
 export interface TabNomorDef {
-  id: string;
-  label: { id: string; en: string };
-  ikon: React.ReactNode;
-  /** Angka kecil di samping label (mis. jumlah dokumen); null = tidak tampil. */
-  hitung?: number | null;
-  /** Nilai data-tur bagian di dalam tab ini: tur panduan membuka tab ini saat menyorotnya. */
-  tur?: string[];
+  id: IdBagian;
+  /** Satu kalimat di bawah judul; tanpa ini bagiannya punya kepala sendiri (Chat, Informasi Usaha). */
+  teks?: { id: string; en: string };
+  /** Memenuhi layar tanpa jarak tepi (Chat). */
+  penuh?: boolean;
   isi: React.ReactNode;
 }
 
-/** Tautan lama ke bagian halaman (#histori, #uji) tetap mendarat di tab yang benar. */
-const ALIAS: Record<string, string> = { histori: "percakapan", uji: "uji-bot" };
+/** Tautan lama ke bagian halaman tetap mendarat di tempat yang benar. */
+const ALIAS: Record<string, IdBagian> = { histori: "percakapan", uji: "uji-bot", funnel: "pelanggan", laporan: "pelanggan" };
 
-/** Buka tab dari komponen lain di halaman ini (mis. kartu "Langkah memulai"). */
-export function bukaTabNomor(id: string) {
-  window.dispatchEvent(new CustomEvent("nomor:tab", { detail: id }));
-}
+/** Buka bagian dari komponen lain di halaman ini (mis. kartu "Langkah memulai"). */
+export const bukaTabNomor = (id: string): void => bukaBagian((ALIAS[id] ?? id) as IdBagian);
 
 /**
- * Tab halaman nomor: satu bagian tampil per layar. Semua isi tab sudah dirender server dan tetap terpasang saat
- * berpindah (hanya disembunyikan), jadi pindah tab instan, tanpa permintaan baru, dan isian form tidak hilang.
- * Tab aktif disimpan di hash URL (#knowledge) supaya bisa dibagikan dan bertahan saat dimuat ulang.
+ * Isi halaman nomor: satu bagian tampil per layar, dipilih dari sidebar (desktop) atau bilah bawah (HP). Semua bagian
+ * sudah dirender server dan tetap terpasang saat berpindah (hanya disembunyikan), jadi pindah bagian instan, tanpa
+ * permintaan baru, dan isian form tidak hilang. Bagian aktif disimpan di hash URL (#knowledge) supaya bisa dibagikan,
+ * bertahan saat dimuat ulang, dan tombol Kembali peramban bekerja.
  */
-export function TabNomor({ tab }: { tab: TabNomorDef[] }) {
+export function TabNomor({ numberId, nama, awal: awalServer, tab }: { numberId: number; nama: string; /** Bagian yang dibuka bila alamatnya tanpa hash. */ awal: IdBagian; tab: TabNomorDef[] }) {
   const { b, t } = useBahasa();
-  const [aktif, setAktif] = useState(tab[0].id);
-  const nav = useRef<HTMLDivElement>(null);
-  const daftar = useRef(tab.map((x) => ({ id: x.id, tur: x.tur ?? [] })));
+  // Dibekukan: nomor yang baru tersambung mengubah `awal` dari server, tetapi layar tidak boleh melompat sendiri.
+  const [awal] = useState(awalServer);
+  const [aktif, setAktif] = useState<IdBagian>(awal);
+  const [daftar] = useState(() => tab.map((x) => x.id));
 
   useEffect(() => {
-    const sah = (id: string) => daftar.current.some((x) => x.id === id);
+    const sah = (id: string): id is IdBagian => (daftar as string[]).includes(id);
     const dariHash = () => {
       const h = decodeURIComponent(location.hash.slice(1));
       const id = ALIAS[h] ?? h;
-      if (sah(id)) setAktif(id);
+      setAktif(sah(id) ? id : awal);
     };
     const buka = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
       if (!sah(id)) return;
       setAktif(id);
-      history.replaceState(null, "", `#${id}`);
-      nav.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+      if (location.hash !== `#${id}`) history.pushState(null, "", `#${id}`);
+      window.scrollTo({ top: 0, behavior: "instant" });
     };
     const tur = (e: Event) => {
       const s = (e as CustomEvent<string>).detail;
-      const x = daftar.current.find((d) => d.tur.includes(s));
-      if (x) setAktif(x.id);
+      const id = daftar.find((x) => TUR_BAGIAN[x]?.includes(s));
+      if (id) setAktif(id);
     };
     dariHash();
     window.addEventListener("hashchange", dariHash);
+    window.addEventListener("popstate", dariHash);
     window.addEventListener("nomor:tab", buka);
     window.addEventListener("tur:sasaran", tur);
     return () => {
       window.removeEventListener("hashchange", dariHash);
+      window.removeEventListener("popstate", dariHash);
       window.removeEventListener("nomor:tab", buka);
       window.removeEventListener("tur:sasaran", tur);
     };
-  }, []);
+  }, [awal, daftar]);
 
-  // Di HP daftar tab bisa digeser: jaga yang aktif tetap terlihat.
+  // Sidebar & bilah bawah menandai menu dari catatan ini.
   useEffect(() => {
-    const w = nav.current?.querySelector<HTMLElement>("[data-geser]");
-    const el = w?.querySelector<HTMLElement>(`[data-id="${aktif}"]`);
-    if (w && el && (el.offsetLeft < w.scrollLeft || el.offsetLeft + el.offsetWidth > w.scrollLeft + w.clientWidth)) {
-      w.scrollTo({ left: el.offsetLeft - 16, behavior: "smooth" });
-    }
+    catatHalamanNomor({ id: numberId, nama, aktif, ada: daftar });
+  }, [numberId, nama, aktif, daftar]);
+  useEffect(() => () => catatHalamanNomor(null), []);
+
+  // HP: pilihan yang sedang dibuka selalu terlihat di deretan submenu (geser ke samping saja, halaman tidak ikut bergulir).
+  const deretan = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const d = deretan.current;
+    const p = d?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (d && p) d.scrollLeft = p.offsetLeft - (d.clientWidth - p.offsetWidth) / 2;
   }, [aktif]);
 
-  const pilih = (id: string) => {
-    setAktif(id);
-    history.replaceState(null, "", `#${id}`);
-    const n = nav.current;
-    // Tab bar menempel di atas; bila halaman sudah tergulir melewatinya, kembali ke awal isi tab.
-    if (n && n.getBoundingClientRect().top < 0) n.scrollIntoView({ block: "start" });
-  };
-
+  const kini = tab.find((x) => x.id === aktif) ?? tab[0];
   return (
-    <div>
-      <div
-        ref={nav}
-        className="sticky top-14 z-20 -mx-4 scroll-mt-14 border-b border-line bg-canvas/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:scroll-mt-0 lg:px-10"
-      >
-        <div role="tablist" aria-label={t("Bagian nomor", "Number sections")} data-geser className="flex gap-1 overflow-x-auto py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {tab.map((x) => {
-            const ya = aktif === x.id;
+    <div data-penuh={kini.penuh ? "" : undefined} className={kini.penuh ? "flex flex-col" : undefined}>
+      {/* HP: submenu "Ajari AI" dipilih di atas isi; di desktop sudah ada di sidebar. */}
+      {diAjari(aktif) && (
+        <div ref={deretan} role="group" aria-label={t("Ajari AI", "Teach the AI")} className="relative -mx-4 mb-5 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:hidden [&::-webkit-scrollbar]:hidden">
+          {AJARI.filter((x) => daftar.includes(x)).map((x) => {
+            const ya = x === aktif || (x === "knowledge" && aktif === "uji-bot");
             return (
-              <button
-                key={x.id}
-                type="button"
-                role="tab"
-                id={`tab-${x.id}`}
-                data-id={x.id}
-                data-tur-tab={x.tur?.join(" ") || undefined}
-                data-analitik={`Tab ${x.label.id}`}
-                aria-selected={ya}
-                aria-controls={`panel-${x.id}`}
-                tabIndex={ya ? 0 : -1}
-                onClick={() => pilih(x.id)}
-                onKeyDown={(e) => {
-                  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-                  e.preventDefault();
-                  const i = tab.findIndex((y) => y.id === aktif);
-                  const j = (i + (e.key === "ArrowRight" ? 1 : tab.length - 1)) % tab.length;
-                  pilih(tab[j].id);
-                  document.getElementById(`tab-${tab[j].id}`)?.focus();
-                }}
-                className={`relative inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-[13px] font-semibold transition-colors ${
-                  ya ? "bg-ink text-ink-fg shadow-card" : "text-muted hover:bg-subtle hover:text-fg"
-                }`}
-              >
-                <span className={`inline-flex [&_svg]:size-4 ${ya ? "text-ink-signal" : "text-faint"}`}>{x.ikon}</span>
-                {x.label[b]}
-                {x.hitung != null && x.hitung > 0 && (
-                  <span className={`rounded-full px-1.5 py-0.5 text-[10.5px] leading-none font-bold tabular-nums ${ya ? "bg-white/15 text-ink-fg" : "bg-subtle text-muted"}`}>{x.hitung}</span>
-                )}
+              <button key={x} type="button" aria-pressed={ya} data-tur-tab={turUntuk([x])} data-analitik={`Bagian: ${LABEL_BAGIAN[x].id}`} onClick={() => bukaBagian(x)} className={`h-10 shrink-0 rounded-[10px] px-3.5 whitespace-nowrap ${ya ? "t-lk bg-accent-soft text-accent-hover" : "t-ik bg-subtle text-muted"}`}>
+                {LABEL_BAGIAN[x][b]}
               </button>
             );
           })}
         </div>
-      </div>
+      )}
+      {kini.teks && <KepalaHalaman judul={LABEL_BAGIAN[kini.id][b]} teks={kini.teks[b]} />}
       {tab.map((x) => (
-        <div key={x.id} role="tabpanel" id={`panel-${x.id}`} aria-labelledby={`tab-${x.id}`} hidden={aktif !== x.id} className="pt-6">
+        <section key={x.id} id={`panel-${x.id}`} aria-label={LABEL_BAGIAN[x.id][b]} hidden={aktif !== x.id} className={x.penuh ? "min-h-0 flex-1 [&:not([hidden])]:block" : undefined}>
           {x.isi}
-        </div>
+        </section>
       ))}
     </div>
   );

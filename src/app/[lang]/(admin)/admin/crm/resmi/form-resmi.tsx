@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Loader2, RefreshCw, Send } from "lucide-react";
+import { Loader2, RefreshCw, Send } from "@/components/ikon";
 import { type HasilCrmWa, crmWaTemplatAction } from "@/app/actions-crm-wa";
 
 const Pesan = ({ h }: { h: HasilCrmWa | null }) =>
   h?.pesan ? (
-    <div role="status" className={`text-[12.5px] ${h.ok ? "text-success" : "text-danger"}`}>
+    <div role="status" className={`t-ik ${h.ok ? "text-accent" : "text-danger"}`}>
       <p>{h.pesan}</p>
       {h.gagal && (
         <ul className="mt-1 space-y-1">
@@ -36,7 +36,7 @@ export function TombolTemplat({ belum }: { belum: number }) {
         </button>
         {belum > 0 && (
           <button type="button" disabled={sedang} onClick={() => jalan("ajukan")} className="btn btn-primary">
-            {sedang && aksi === "ajukan" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />} Ajukan {belum} template
+            {sedang && aksi === "ajukan" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send aria-hidden />} Ajukan {belum} template
           </button>
         )}
       </div>

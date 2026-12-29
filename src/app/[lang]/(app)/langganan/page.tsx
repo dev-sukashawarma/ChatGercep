@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { BannerGagalBayar } from "@/components/banner-akun";
 import type { Metadata } from "next";
 import Link from "@/components/link";
-import { ArrowRight, Check, CreditCard, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Check } from "@/components/ikon";
+import { JudulBagian, KepalaHalaman } from "@/components/pola";
 import { KartuLangganan } from "@/components/kartu-langganan";
 import { angka, tanggal, uang, UMUR_HISTORI_HARI } from "@/lib/format";
 import { labelKanal, ringkasKanal } from "@/lib/harga";
@@ -33,8 +34,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const STATUS = (t: T): Record<string, { label: string; kelas: string }> => ({
-  menunggu: { label: t("Menunggu pembayaran", "Awaiting payment"), kelas: "bg-warning-soft text-warning" },
-  lunas: { label: t("Lunas", "Paid"), kelas: "bg-success-soft text-success" },
+  menunggu: { label: t("Menunggu pembayaran", "Awaiting payment"), kelas: "bg-kunyit-soft text-kunyit-tua" },
+  lunas: { label: t("Lunas", "Paid"), kelas: "bg-accent-soft text-accent-hover" },
   gagal: { label: t("Gagal", "Failed"), kelas: "bg-danger-soft text-danger" },
   kedaluwarsa: { label: t("Kedaluwarsa", "Expired"), kelas: "bg-subtle text-muted" },
   dibatalkan: { label: t("Dibatalkan", "Cancelled"), kelas: "bg-subtle text-muted" },
@@ -53,15 +54,12 @@ const METODE_MANUAL_EN: Record<keyof typeof METODE_MANUAL, string> = {
 export default async function HalamanLangganan() {
   const { t } = await teksHalaman();
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">{t("Langganan", "Subscription")}</h1>
-        <p className="mt-1 text-muted">{t("Paket aktif, sisa kuota balasan AI, dan pembayaran.", "Your active plan, remaining AI reply quota, and payments.")}</p>
-      </div>
+    <div className="flex flex-col gap-8 [&>header]:mb-0">
+      <KepalaHalaman judul={t("Langganan", "Subscription")} teks={t("Paket aktif, sisa kuota balasan AI, dan pembayaran.", "Your active plan, remaining AI reply quota, and payments.")} />
       <Suspense fallback={null}>
         <BannerGagalBayar />
       </Suspense>
-      <Suspense fallback={<div aria-hidden className="card h-40 animate-denyut" />}>
+      <Suspense fallback={<div aria-hidden className="h-52 animate-denyut rounded-[20px] bg-subtle" />}>
         <KartuLangganan />
       </Suspense>
       <Suspense fallback={null}>
@@ -70,10 +68,10 @@ export default async function HalamanLangganan() {
       <Suspense fallback={null}>
         <Jaminan />
       </Suspense>
-      <Suspense fallback={<div aria-hidden className="grid gap-4 md:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="card h-80 animate-denyut" />)}</div>}>
+      <Suspense fallback={<div aria-hidden className="grid gap-4 md:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-80 animate-denyut rounded-[20px] bg-subtle" />)}</div>}>
         <Paket />
       </Suspense>
-      <Suspense fallback={<div aria-hidden className="card h-48 animate-denyut" />}>
+      <Suspense fallback={<div aria-hidden className="order-2 h-48 animate-denyut rounded-[20px] bg-subtle" />}>
         <Riwayat />
       </Suspense>
     </div>
@@ -105,13 +103,10 @@ async function Jaminan() {
   const selesai = p?.status === "selesai";
   const tujuan = p?.tujuan ? `${namaBankTampil(p.tujuan.bank)} ${p.tujuan.nomor} a.n. ${p.tujuan.nama}` : null;
   return (
-    <section aria-labelledby="judul-jaminan" className={`card p-5 sm:p-6 ${j.boleh ? "ring-1 ring-accent/40" : ""}`}>
-      <h2 id="judul-jaminan" className="flex items-center gap-2 text-[15px] font-bold">
-        <ShieldCheck className={`size-4 ${selesai ? "text-success" : "text-accent"}`} aria-hidden />
-        {selesai ? t("Dana sudah dikembalikan", "Money refunded") : t(`Jaminan uang kembali ${MASA_ID}`, `${MASA_EN_ADJ} money-back guarantee`)}
-      </h2>
+    <section aria-labelledby="judul-jaminan" className="order-3">
+      <JudulBagian id="judul-jaminan" className="pb-2" judul={selesai ? t("Dana sudah dikembalikan", "Money refunded") : t(`Jaminan uang kembali ${MASA_ID}`, `${MASA_EN_ADJ} money-back guarantee`)} />
       {selesai ? (
-        <p className="mt-1.5 text-[13px] text-muted">
+        <p className="t-in max-w-2xl text-muted">
           {p.cara === "manual"
             ? t(
                 `${rp} dari pembelian ${j.orderId} sudah ditransfer kembali${tujuan ? ` ke ${tujuan}` : ""} pada ${tanggal(p.selesai ?? p.dibuat, b)}.`,
@@ -123,29 +118,29 @@ async function Jaminan() {
               )}
         </p>
       ) : p?.status === "menunggu" || p?.status === "diproses" ? (
-        <p className="mt-1.5 text-[13px] text-muted">
+        <p className="t-in max-w-2xl text-muted">
           {p.cara === "manual"
             ? t(
-                `Pengajuan diterima pada ${tanggal(p.dibuat, b)}. Admin akan mentransfer ${rp}${tujuan ? ` ke ${tujuan}` : ""} dalam ${teksProsesRefund(t)}, lalu kamu dapat notifikasi. Paket tetap aktif sampai dana ditransfer.`,
+                `Pengajuan diterima pada ${tanggal(p.dibuat, b)}. Admin akan mentransfer ${rp}${tujuan ? ` ke ${tujuan}` : ""} dalam ${teksProsesRefund(t)}, lalu Anda dapat notifikasi. Paket tetap aktif sampai dana ditransfer.`,
                 `Request received on ${tanggal(p.dibuat, b)}. The admin will transfer ${rp}${tujuan ? ` to ${tujuan}` : ""} within ${teksProsesRefund(t)} and you'll be notified. Your plan stays active until then.`,
               )
             : t("Pengembalian dana sedang diproses Midtrans. Halaman ini diperbarui begitu selesai.", "Midtrans is processing your refund. This page updates once it's done.")}
         </p>
       ) : p?.status === "ditolak" ? (
-        <p className="mt-1.5 text-[13px] text-muted">
-          {t(`Pengajuan uang kembali ditolak admin${p.catatan ? `: ${p.catatan}` : "."} Paket kamu tetap aktif.`, `The refund request was declined by the admin${p.catatan ? `: ${p.catatan}` : "."} Your plan stays active.`)}
+        <p className="t-in max-w-2xl text-muted">
+          {t(`Pengajuan uang kembali ditolak admin${p.catatan ? `: ${p.catatan}` : "."} Paket Anda tetap aktif.`, `The refund request was declined by the admin${p.catatan ? `: ${p.catatan}` : "."} Your plan stays active.`)}
         </p>
       ) : (
         <>
-          <p className="mt-1.5 text-[13px] text-muted">
+          <p className="t-in max-w-2xl text-muted">
             {t(
               `Kurang cocok? Pembayaran pertama ${rp} bisa diminta kembali penuh sampai ${tanggal(j.sampai, b)}, selama balasan AI yang terpakai paling banyak ${angka(j.batasPakai)} (${JAMINAN_MAKS_PAKAI_PERSEN}% kuota). Terpakai sekarang: ${angka(j.terpakai)}.`,
               `Not a fit? Your first payment of ${rp} can be fully refunded until ${tanggal(j.sampai, b)}, as long as you've used at most ${angka(j.batasPakai, b)} AI replies (${JAMINAN_MAKS_PAKAI_PERSEN}% of the quota). Used so far: ${angka(j.terpakai, b)}.`,
             )}
           </p>
           {p?.status === "gagal" && (
-            <p className="mt-2 text-[12.5px] text-warning">
-              {t("Percobaan sebelumnya belum diproses Midtrans. Admin sudah diberi tahu; kamu juga bisa mencoba lagi.", "The previous attempt wasn't processed by Midtrans. The admin has been notified; you can also try again.")}
+            <p className="t-ik mt-2 text-warning">
+              {t("Percobaan sebelumnya belum diproses Midtrans. Admin sudah diberi tahu; Anda juga bisa mencoba lagi.", "The previous attempt wasn't processed by Midtrans. The admin has been notified; you can also try again.")}
             </p>
           )}
           {j.boleh ? (
@@ -153,11 +148,11 @@ async function Jaminan() {
               <FormJaminan jumlah={rp} mode={mode} kanal={j.kanal} />
             </div>
           ) : (
-            j.alasan && <p className="mt-2 text-[12.5px] font-medium text-fg">{b === "en" ? j.alasan.en : j.alasan.id}</p>
+            j.alasan && <p className="t-lk mt-2">{b === "en" ? j.alasan.en : j.alasan.id}</p>
           )}
-          <details className="group mt-4 rounded-xl border border-line bg-subtle/40 px-4 py-3 text-[12.5px]">
-            <summary className="cursor-pointer font-semibold text-fg marker:text-muted">{t("Syarat & ketentuan garansi", "Guarantee terms")}</summary>
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">
+          <details className="group mt-4 border-y border-line py-3">
+            <summary className="t-lk cursor-pointer marker:text-muted">{t("Syarat & ketentuan garansi", "Guarantee terms")}</summary>
+            <ol className="t-ik mt-2 max-w-2xl list-decimal space-y-1 pl-5 text-muted">
               {syaratJaminan(t).map((x) => (
                 <li key={x}>{x}</li>
               ))}
@@ -170,14 +165,15 @@ async function Jaminan() {
 }
 
 /** Ke halaman checkout kita sendiri (pilih metode -> instruksi bayar). Tautan biasa: tanpa JavaScript tambahan. */
-function TombolBayar({ paketId, label, nonaktif }: { paketId: number; label: string; nonaktif: boolean }) {
+function TombolBayar({ paketId, label, nonaktif, utama = true }: { paketId: number; label: string; nonaktif: boolean; utama?: boolean }) {
+  const kelas = `btn w-full ${utama ? "btn-primary" : "btn-ghost"}`;
   return nonaktif ? (
-    <button type="button" disabled className="btn btn-primary w-full">
+    <button type="button" disabled className={kelas}>
       {label}
     </button>
   ) : (
-    <Link href={`/langganan/bayar/${paketId}`} className="btn btn-primary w-full">
-      {label} <ArrowRight className="size-4" aria-hidden />
+    <Link href={`/langganan/bayar/${paketId}`} className={kelas}>
+      {label} <ArrowRight aria-hidden />
     </Link>
   );
 }
@@ -199,29 +195,23 @@ async function Paket() {
   if (!dijual.length && !adaCustom) return null;
   return (
     <section aria-labelledby="judul-paket">
-      <h2 id="judul-paket" className="text-[15px] font-bold">
-        {t("Pilih paket", "Choose a plan")}
-      </h2>
-      {!k && <p className="mt-1 text-[13px] text-warning">{t("Pembayaran online belum diaktifkan admin.", "Online payment has not been enabled by the admin yet.")}</p>}
-      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <JudulBagian id="judul-paket" judul={t("Pilih paket", "Choose a plan")} />
+      {!k && <p className="t-ik mb-3 text-warning">{t("Pembayaran online belum diaktifkan admin.", "Online payment has not been enabled by the admin yet.")}</p>}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {dijual.map((p) => (
-          <article key={p.id} className={`card relative flex flex-col p-6 ${p.unggulan ? "ring-2 ring-accent" : ""}`}>
-            {p.unggulan && (
-              <span className="absolute -top-3 left-6 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-on-accent">
-                <Sparkles className="size-3" aria-hidden /> {t("Paling banyak dipilih", "Most popular")}
-              </span>
-            )}
-            <h3 className="text-lg font-bold">{p.nama}</h3>
-            {p.deskripsi && <p className="mt-1 text-[13px] text-muted">{p.deskripsi}</p>}
-            <p className="mt-4 text-3xl font-extrabold tracking-tight tabular-nums">
-              {uang(p.harga, b, kurs)}
-              <span className="text-[13px] font-semibold text-muted"> / {t(`${p.durasi_hari} hari`, `${p.durasi_hari} ${p.durasi_hari === 1 ? "day" : "days"}`)}</span>
-            </p>
-            <ul className="mt-4 flex-1 space-y-2 text-[13.5px]">
+          <article key={p.id} className={`flex flex-col rounded-[20px] ${p.unggulan ? "bg-accent-soft px-[22px] py-5" : "border-[1.5px] border-line bg-surface px-[20.5px] py-[18.5px]"}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="t-g">{p.nama}</h3>
+              {p.unggulan && <span className="t-lm inline-flex h-7 items-center rounded-lg bg-surface px-2.5 text-accent-hover">{t("Paling banyak dipilih", "Most popular")}</span>}
+            </div>
+            {p.deskripsi && <p className="t-ik mt-1 text-muted">{p.deskripsi}</p>}
+            <p className="t-ab mt-4 whitespace-nowrap tabular-nums">{uang(p.harga, b, kurs)}</p>
+            <p className="t-ik mt-1 text-muted">/ {t(`${p.durasi_hari} hari`, `${p.durasi_hari} ${p.durasi_hari === 1 ? "day" : "days"}`)}</p>
+            <ul className="t-ik mt-4 flex-1 space-y-2">
               {[
                 t(`${angka(p.kuota_nomor)} nomor WhatsApp`, `${angka(p.kuota_nomor, b)} WhatsApp ${p.kuota_nomor === 1 ? "number" : "numbers"}`),
                 t(`${angka(p.kuota_balasan)} balasan AI`, `${angka(p.kuota_balasan, b)} AI ${p.kuota_balasan === 1 ? "reply" : "replies"}`),
-                t("Informasi Usaha & belajar dari balasanmu", "Business Info & learns from your replies"),
+                t("Informasi Usaha & belajar dari balasan Anda", "Business Info & learns from your replies"),
                 t(`Histori percakapan ${UMUR_HISTORI_HARI} hari`, `${UMUR_HISTORI_HARI}-day chat history`),
               ].map((x) => (
                 <li key={x} className="flex gap-2">
@@ -230,7 +220,7 @@ async function Paket() {
               ))}
             </ul>
             <div className="mt-5">
-              <TombolBayar paketId={p.id} label={hak.paket === p.nama ? t("Perpanjang", "Renew") : t("Pilih paket", "Choose plan")} nonaktif={!k} />
+              <TombolBayar paketId={p.id} label={hak.paket === p.nama ? t("Perpanjang", "Renew") : t("Pilih paket", "Choose plan")} nonaktif={!k} utama={p.unggulan || hak.paket === p.nama} />
             </div>
           </article>
         ))}
@@ -250,7 +240,7 @@ async function Paket() {
           />
         )}
       </div>
-      <p className="mt-3 text-[12.5px] text-muted">
+      <p className="t-ik mt-3 text-muted">
         {caraBayar && t(`Bayar lewat ${caraBayar}. `, `Pay with ${caraBayar}. `)}
         {t(
           "Perpanjang paket yang sama = masa & kuota ditambahkan. Ganti paket = paket baru mulai hari itu.",
@@ -278,65 +268,47 @@ async function Riwayat() {
             : x.metode.replace(/_/g, " ")
           : "—";
   return (
-    <section className="card overflow-hidden">
-      <div className="border-b border-line px-5 py-4">
-        <h2 className="flex items-center gap-2 text-[15px] font-bold">
-          <CreditCard className="size-4 text-accent" aria-hidden /> {t("Riwayat pembayaran", "Payment history")}
-        </h2>
-        <p className="mt-0.5 text-[12.5px] text-muted">
-          {t(
-            "Sebutkan ID pembelian saat menghubungi admin soal pembayaran, supaya transaksinya langsung ketemu.",
-            "Mention the purchase ID when you contact the admin about a payment, so it can be found right away.",
-          )}
-        </p>
-      </div>
-      <ul data-analitik-privat className="divide-y divide-line">
+    <section className="order-2">
+      <JudulBagian
+        judul={t("Riwayat pembayaran", "Payment history")}
+        teks={t(
+          "Sebutkan ID pembelian saat menghubungi admin soal pembayaran, supaya transaksinya langsung ketemu.",
+          "Mention the purchase ID when you contact the admin about a payment, so it can be found right away.",
+        )}
+      />
+      <ul data-analitik-privat>
         {daftar.map((x) => {
           const st = status[x.status];
           const bisaDibuka = ORDER_TAMPIL.test(x.order_id);
           return (
-            <li key={x.id} className="px-5 py-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="flex flex-wrap items-center gap-2">
+            <li key={x.id} className="flex min-h-20 flex-col gap-3 border-b border-line py-3 sm:flex-row sm:items-center sm:gap-4">
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-2">
+                  <span className="t-lb tabular-nums">{uang(x.jumlah, b, kurs)}</span>
                   <LencanaPaket tingkat={tingkatPaket(x.kode_paket, x.nama_paket)} nama={x.nama_paket} ukuran="sm" />
-                  <b className="text-[14px] font-bold tabular-nums">{uang(x.jumlah, b, kurs)}</b>
-                </span>
-                <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${st?.kelas ?? ""}`}>{st?.label ?? x.status}</span>
+                </p>
+                <p className="t-ik text-muted">
+                  {t("Metode", "Method")}: {metode(x)} · {t("Dibuat", "Created")}: {tanggal(x.dibuat, b)} · {t("Dibayar", "Paid")}: {x.dibayar ? tanggal(x.dibayar, b) : "-"}
+                </p>
+                <p className="t-im flex min-w-0 items-center gap-0.5 text-muted">
+                  <span className="shrink-0">{t("ID pembelian", "Purchase ID")}:&nbsp;</span>
+                  <span className="truncate font-mono">{x.order_id}</span>
+                  <TombolSalin teks={x.order_id} label={t(`Salin ID pembelian ${x.order_id}`, `Copy purchase ID ${x.order_id}`)} />
+                </p>
               </div>
-              <dl className="mt-3 grid gap-x-6 gap-y-2 text-[12.5px] sm:grid-cols-2 lg:grid-cols-4">
-                <div className="min-w-0 sm:col-span-2 lg:col-span-1">
-                  <dt className="text-muted">{t("ID pembelian", "Purchase ID")}</dt>
-                  <dd className="flex items-center gap-0.5">
-                    <span className="truncate font-mono font-semibold text-fg">{x.order_id}</span>
-                    <TombolSalin teks={x.order_id} label={t(`Salin ID pembelian ${x.order_id}`, `Copy purchase ID ${x.order_id}`)} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted">{t("Metode", "Method")}</dt>
-                  <dd className="font-medium">{metode(x)}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">{t("Dibuat", "Created")}</dt>
-                  <dd className="font-medium">{tanggal(x.dibuat, b)}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">{t("Dibayar", "Paid")}</dt>
-                  <dd className="font-medium">{x.dibayar ? tanggal(x.dibayar, b) : "—"}</dd>
-                </div>
-              </dl>
-              {bisaDibuka && (
-                <div className="mt-3">
-                  {x.status === "menunggu" && (x.kanal || x.redirect_url) ? (
-                    <Link href={`/langganan/tagihan/${encodeURIComponent(x.order_id)}`} data-analitik="Riwayat: lanjutkan bayar" className="btn btn-primary">
+              <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                <span className={`t-lm inline-flex h-7 items-center rounded-lg px-2.5 ${st?.kelas ?? ""}`}>{st?.label ?? x.status}</span>
+                {bisaDibuka &&
+                  (x.status === "menunggu" && (x.kanal || x.redirect_url) ? (
+                    <Link href={`/langganan/tagihan/${encodeURIComponent(x.order_id)}`} data-analitik="Riwayat: lanjutkan bayar" className="btn btn-primary btn-kecil">
                       {t("Lanjutkan bayar", "Continue payment")}
                     </Link>
                   ) : (
-                    <Link href={`/langganan/tagihan/${encodeURIComponent(x.order_id)}`} data-analitik="Riwayat: lihat detail pembayaran" className="text-[12.5px] font-semibold text-accent hover:underline">
-                      {t("Lihat detail pembayaran", "View payment details")} →
+                    <Link href={`/langganan/tagihan/${encodeURIComponent(x.order_id)}`} data-analitik="Riwayat: lihat detail pembayaran" className="btn btn-ghost btn-kecil">
+                      {t("Lihat detail pembayaran", "View payment details")}
                     </Link>
-                  )}
-                </div>
-              )}
+                  ))}
+              </div>
             </li>
           );
         })}

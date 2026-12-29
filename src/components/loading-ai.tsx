@@ -37,7 +37,7 @@ export function LoadingAi({ judul, onBatal, progres }: { judul: string; onBatal:
   const persen = banyak ? Math.round((progres.selesai / progres.total) * 100) : 0;
 
   return (
-    <div role="status" className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+    <div role="status" className="overflow-hidden rounded-[20px] bg-santan">
       {banyak ? (
         <div
           role="progressbar"
@@ -58,23 +58,22 @@ export function LoadingAi({ judul, onBatal, progres }: { judul: string; onBatal:
 
       <div className="flex flex-col items-center px-6 pt-8 pb-6 text-center">
         {/* Kertas dokumen */}
-        <div aria-hidden className="relative w-52 overflow-hidden rounded-xl border border-line bg-surface p-4 shadow-pop">
+        <div aria-hidden className="relative w-52 overflow-hidden rounded-xl bg-surface p-4">
           <span className="block h-2.5 w-2/5 origin-left animate-tulis rounded-full bg-accent" />
           <div className="mt-4 space-y-2.5">
             {BARIS.map((l, i) => (
               <span key={i} className="block h-1.5 origin-left animate-tulis rounded-full bg-line-strong/60" style={{ width: `${l}%`, animationDelay: `${0.25 + i * 0.3}s` }} />
             ))}
           </div>
-          <span className="absolute inset-y-0 left-0 w-1/2 animate-sapu bg-gradient-to-r from-transparent via-white/70 to-transparent" />
         </div>
 
-        <p className="mt-6 text-[15px] font-bold tracking-tight">{judul}</p>
+        <p className="t-lb mt-6">{judul}</p>
         {/* key = teks: tiap pergantian langkah memicu animasi masuk */}
-        <p key={aktif} className="mt-1 animate-masuk text-[13.5px] text-muted">
+        <p key={aktif} className="t-in mt-1 animate-masuk text-muted">
           {LANGKAH[aktif].teks[b]}…
         </p>
         {banyak && (
-          <p className="mt-2 rounded-full bg-accent-soft px-3 py-1 text-[12.5px] font-semibold text-accent tabular-nums">
+          <p className="t-lm mt-2 rounded-lg bg-accent-soft px-2.5 py-1.5 text-accent-hover tabular-nums">
             {t(`Bagian ${progres.selesai} dari ${progres.total} selesai · ${persen}%`, `${progres.selesai} of ${progres.total} parts done · ${persen}%`)}
           </p>
         )}
@@ -90,16 +89,16 @@ export function LoadingAi({ judul, onBatal, progres }: { judul: string; onBatal:
           ))}
         </ol>
 
-        <p className="mt-4 max-w-xs text-[12px] text-faint">{t("Harga, jam, dan alamat tetap persis seperti yang Anda tulis.", "Prices, hours, and addresses stay exactly as you wrote them.")}</p>
+        <p className="t-im mt-4 max-w-xs text-muted">{t("Harga, jam, dan alamat tetap persis seperti yang Anda tulis.", "Prices, hours, and addresses stay exactly as you wrote them.")}</p>
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-        <span className="text-[12px] text-faint tabular-nums">
+        <span className="t-im text-muted tabular-nums">
           {banyak
             ? t(`Dokumen panjang dirapikan per bagian · ${menit(detik)}`, `Long document, tidied up part by part · ${menit(detik)}`)
             : t(`Biasanya 10–40 detik · ${detik} dtk`, `Usually 10–40 seconds · ${detik}s`)}
         </span>
-        <button type="button" onClick={onBatal} className="rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-muted transition-colors hover:bg-subtle hover:text-fg">
+        <button type="button" onClick={onBatal} className="btn btn-ghost btn-kecil shrink-0">
           {t("Batal", "Cancel")}
         </button>
       </div>

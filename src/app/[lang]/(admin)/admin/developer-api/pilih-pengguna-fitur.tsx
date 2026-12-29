@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Loader2, Search } from "lucide-react";
+import { ChevronRight, Loader2, Search } from "@/components/ikon";
 import Link from "@/components/link";
+import { Avatar, JudulBagian } from "@/components/pola";
 
 export interface BarisPenggunaFitur {
   id: number;
@@ -55,57 +56,53 @@ export function PilihPenggunaFitur({ awal, total, global }: { awal: BarisPenggun
   const daftar = kata ? (hasil ?? awal) : awal;
   const sibuk = memuat && !!kata;
   return (
-    <section className="card overflow-hidden">
-      <div className="border-b border-line px-4 py-3.5 sm:px-5">
-        <h2 className="text-[15px] font-bold">Aturan fitur per pengguna</h2>
-        <p className="text-[12.5px] text-muted">
-          Pilih akun untuk membuka fitur tambahan atau menutup sebagian khusus untuk akun itu. Akun tanpa aturan khusus mengikuti daftar global ({global} fitur).
-        </p>
+    <section>
+      <JudulBagian
+        judul="Aturan fitur per pengguna"
+        teks={`Pilih akun untuk membuka atau menutup fitur khusus. Akun tanpa aturan khusus mengikuti daftar global (${global} fitur).`}
+      />
+      <div className="relative max-w-xl pb-3">
+        <Search className="pointer-events-none absolute top-[25px] left-4 size-5 -translate-y-1/2 text-faint" aria-hidden />
+        <input
+          type="search"
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+          placeholder="Cari nama atau email akun…"
+          aria-label="Cari akun"
+          autoComplete="off"
+          className="field !pr-10 !pl-12"
+        />
+        {sibuk && <Loader2 className="absolute top-[25px] right-3 size-4 -translate-y-1/2 animate-spin text-faint" aria-hidden />}
       </div>
-      <div className="border-b border-line px-4 py-3 sm:px-5">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" aria-hidden />
-          <input
-            type="search"
-            value={cari}
-            onChange={(e) => setCari(e.target.value)}
-            placeholder="Cari nama atau email akun…"
-            aria-label="Cari akun"
-            autoComplete="off"
-            className="field h-10 min-h-0 py-2 pr-9 pl-9 text-[13.5px]"
-          />
-          {sibuk && <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-faint" aria-hidden />}
-        </div>
-      </div>
-      {gagal && kata && <p className="border-b border-line bg-danger-soft px-4 py-2 text-[12.5px] text-danger sm:px-5">Gagal memuat daftar akun. Coba lagi.</p>}
-      {!kata && daftar.length > 0 && <p className="border-b border-line px-4 py-2 text-[11.5px] font-semibold tracking-wide text-faint uppercase sm:px-5">Diatur khusus & punya akses portal</p>}
+      {gagal && kata && <p className="t-ik mb-3 rounded-[14px] bg-danger-soft px-5 py-3 text-danger">Gagal memuat daftar akun. Coba lagi.</p>}
+      {!kata && daftar.length > 0 && <p className="t-ik border-b border-line pb-2 text-muted">Diatur khusus & punya akses portal</p>}
       {daftar.length ? (
-        <ul data-analitik-privat aria-busy={sibuk} className={`divide-y divide-line transition-opacity ${sibuk ? "opacity-60" : ""}`}>
+        <ul data-analitik-privat aria-busy={sibuk} className={`transition-opacity ${sibuk ? "opacity-60" : ""}`}>
           {daftar.map((u) => (
             <li key={u.id}>
-              <Link prefetch={false} href={`/admin/developer-api?tab=fitur&lingkup=pengguna&u=${u.id}`} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-subtle/50 sm:px-5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-subtle text-[12.5px] font-bold text-muted uppercase">{(u.nama || u.email).charAt(0)}</span>
+              <Link prefetch={false} href={`/admin/developer-api?tab=fitur&lingkup=pengguna&u=${u.id}`} className="flex min-h-[76px] items-center gap-4 border-b border-line py-3">
+                <Avatar nama={u.nama || u.email} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-semibold">{u.nama || u.email.split("@")[0]}</span>
-                  <span className="block truncate text-[12px] text-muted">
+                  <span className="t-lb block truncate">{u.nama || u.email.split("@")[0]}</span>
+                  <span className="t-ik block truncate text-muted">
                     {u.email}
                     {!u.akses_api && <span className="text-faint"> · tanpa akses portal</span>}
                   </span>
                 </span>
                 {u.fitur_khusus !== null ? (
-                  <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-bold text-accent tabular-nums">
+                  <span className="t-lm inline-flex h-7 shrink-0 items-center rounded-lg bg-accent-soft px-2.5 text-accent-hover tabular-nums">
                     Khusus {u.fitur_khusus}/{total}
                   </span>
                 ) : (
-                  <span className="shrink-0 rounded-full bg-subtle px-2 py-0.5 text-[11.5px] font-semibold text-muted">Ikut global</span>
+                  <span className="t-lm inline-flex h-7 shrink-0 items-center rounded-lg bg-subtle px-2.5 text-muted">Ikut global</span>
                 )}
-                <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
+                <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="px-5 py-10 text-center text-[13px] text-muted">
+        <p className="t-in border-y border-line py-7 text-muted">
           {sibuk ? "Memuat…" : kata ? `Tidak ada akun yang cocok dengan "${kata}".` : "Belum ada akun dengan aturan khusus atau akses portal. Cari akun di atas."}
         </p>
       )}

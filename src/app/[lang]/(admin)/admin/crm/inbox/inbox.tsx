@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { Avatar } from "@/components/pola";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, CheckCheck, CircleAlert, Clock, FileText, Inbox as IkonInbox, Loader2, Send, UserRound } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, CircleAlert, Clock, FileText, Loader2, Send, UserRound } from "@/components/ikon";
 import { crmWaBalasAction, crmWaDibacaAction } from "@/app/actions-crm-wa";
 import { type ChatCrm, type DataInbox, type PesanCrm, JENDELA_DETIK, MAKS_BALASAN, jendelaBuka } from "@/lib/crm-wa-def";
 import { formatNomor, jamWib, kunciHariWib, tanggal, waktuSingkatWib } from "@/lib/format";
@@ -11,7 +12,7 @@ import { formatNomor, jamWib, kunciHariWib, tanggal, waktuSingkatWib } from "@/l
 /** Penyegaran saat tab terlihat. Server menjawab 204 tanpa query chat selama tidak ada yang berubah. */
 const SEGARKAN_MS = 5_000;
 
-export function Inbox({ awal, tersambung, pindah, cs }: { awal: DataInbox; tersambung: boolean; pindah: boolean; cs: string | null }) {
+export function Inbox({ awal, tersambung, pindah, cs, tab }: { awal: DataInbox; tersambung: boolean; pindah: boolean; cs: string | null; tab: ReactNode }) {
   const router = useRouter();
   const [data, setData] = useState(awal);
   const [pilih, setPilih] = useState<number | null>(awal.buka?.id ?? null);
@@ -66,70 +67,75 @@ export function Inbox({ awal, tersambung, pindah, cs }: { awal: DataInbox; tersa
     setMemuat(false);
   };
 
-  if (!data.chat.length)
-    return (
-      <section className="card px-5 py-16 text-center">
-        <IkonInbox className="mx-auto size-9 text-faint" aria-hidden />
-        <h2 className="mt-3 text-[16px] font-semibold">{tersambung ? "Belum ada chat" : "WhatsApp resmi belum disambungkan"}</h2>
-        <p className="mx-auto mt-1 max-w-md text-[13px] text-muted">
-          {tersambung ? "Nyalakan sapaan otomatis di tab WhatsApp resmi. Chat pemilik akun akan muncul di sini." : "Sambungkan nomor Official SendWia dulu supaya balasan pemilik akun masuk ke sini."}
-        </p>
-        <Link href="/admin/crm/resmi" prefetch={false} className="btn btn-primary mt-5">
-          {tersambung ? "Atur sapaan otomatis" : "Sambungkan"}
-        </Link>
-      </section>
-    );
-
   return (
-    // HP: chat yang dibuka memenuhi layar (di atas menu bawah), supaya kotak balasan selalu terlihat.
+    // Susunan sama dengan halaman Chat: daftar 380px + percakapan. HP: chat yang dibuka memenuhi layar.
     <section
+      data-penuh
       data-analitik-privat
-      className={`card grid grid-rows-[minmax(0,1fr)] overflow-hidden lg:h-[calc(100dvh-17rem)] lg:min-h-[560px] lg:grid-cols-[340px_minmax(0,1fr)] ${pilih ? "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:h-dvh max-lg:rounded-none max-lg:border-0" : ""}`}
+      aria-label="Kotak masuk"
+      className={`grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] bg-surface lg:grid-cols-[380px_minmax(0,1fr)] ${pilih ? "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:h-dvh" : ""}`}
     >
-      <ul aria-label="Daftar chat" className={`min-h-0 divide-y divide-line overflow-y-auto lg:border-r lg:border-line ${pilih ? "max-lg:hidden" : ""}`}>
-        {data.chat.map((c) => (
-          <li key={c.id}>
-            <button
-              type="button"
-              onClick={() => void bukaChat(c.id)}
-              aria-current={pilih === c.id ? "true" : undefined}
-              className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors ${pilih === c.id ? "bg-accent-soft" : "hover:bg-subtle"}`}
-            >
-              <Huruf c={c} />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline gap-2">
-                  <span className={`min-w-0 flex-1 truncate text-[14px] ${c.belum ? "font-bold" : "font-semibold"}`}>{namaChat(c)}</span>
-                  <span className={`shrink-0 text-[11.5px] tabular-nums ${c.belum ? "font-semibold text-accent" : "text-faint"}`}>{waktuSingkatWib(c.terakhirPada, data.kini)}</span>
-                </span>
-                <span className="mt-0.5 flex items-center gap-2">
-                  <span className={`min-w-0 flex-1 truncate text-[12.5px] ${c.belum ? "text-fg" : "text-muted"}`}>
-                    {c.terakhirMasuk ? "" : "Kita: "}
-                    {c.terakhirTeks}
+      <div className={`min-h-0 flex-col gap-4 px-4 pt-5 lg:border-r lg:border-line lg:pt-7 ${pilih ? "hidden lg:flex" : "flex"}`}>
+        <h1 className="t-h px-2 max-lg:text-[28px]">Kotak masuk</h1>
+        <div className="flex">{tab}</div>
+        <ul aria-label="Daftar chat" className="-mx-4 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-4 pb-4">
+          {data.chat.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => void bukaChat(c.id)}
+                aria-current={pilih === c.id ? "true" : undefined}
+                className={`flex h-[76px] w-full items-center gap-3.5 rounded-[14px] px-3 text-left transition-colors ${pilih === c.id ? "lg:bg-santan" : "hover:bg-santan/60"}`}
+              >
+                <Avatar nama={namaChat(c)} />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex items-center gap-2">
+                    <span className="t-ln min-w-0 flex-1 truncate">{namaChat(c)}</span>
+                    <span className={`shrink-0 tabular-nums ${c.belum ? "t-lm text-accent" : "t-im text-muted"}`}>{waktuSingkatWib(c.terakhirPada, data.kini)}</span>
                   </span>
-                  {c.belum > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-[var(--c-on-accent)] tabular-nums">{c.belum}</span>}
+                  <span className="flex items-center gap-2">
+                    <span className={`t-ik min-w-0 flex-1 truncate ${c.belum ? "text-fg" : "text-muted"}`}>
+                      {c.terakhirMasuk ? "" : "Kita: "}
+                      {c.terakhirTeks}
+                    </span>
+                    {c.belum > 0 && <span className="t-lm grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-sambal px-1.5 text-white tabular-nums">{c.belum}</span>}
+                  </span>
                 </span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+              </button>
+            </li>
+          ))}
+          {!data.chat.length && (
+            <li className="px-2 py-6">
+              <p className="t-ln">{tersambung ? "Belum ada chat" : "Nomor WhatsApp resmi belum tersambung"}</p>
+              <p className="t-ik mt-1 text-muted">
+                {tersambung ? "Nyalakan sapaan otomatis di tab WhatsApp resmi. Chat pemilik akun akan muncul di sini." : "Balasan pemilik akun masuk ke sini setelah GercepBot tersambung ke WhatsApp resmi."}
+              </p>
+              <Link href="/admin/crm/resmi" prefetch={false} className="btn btn-primary mt-4">
+                {tersambung ? "Atur sapaan otomatis" : "Lihat WhatsApp resmi"}
+              </Link>
+            </li>
+          )}
+        </ul>
+      </div>
 
-      <div className={`flex min-h-0 min-w-0 flex-col ${pilih ? "" : "max-lg:hidden"}`}>
+      <div className={`min-h-0 min-w-0 flex-col ${pilih ? "flex" : "hidden lg:flex"}`}>
         {buka && data.pesan ? (
           <Percakapan key={buka.id} c={buka} pesan={data.pesan} kini={data.kini} tersambung={tersambung} petunjuk={pindah ? `Pelanggan sudah diarahkan ke ${cs ?? "nomor CS"}. Anda tetap bisa membalas dari sini.` : "AI menjawab chat ini. Kalau Anda membalas, AI diam dulu 30 menit."} kembali={() => void bukaChat(null)} segarkan={() => ambil(true)} />
         ) : (
-          <div className="grid flex-1 place-items-center p-6 text-center text-[13px] text-muted">
+          <div className="t-in grid flex-1 place-items-center bg-santan px-6 text-center text-muted">
             {memuat ? (
               <Loader2 className="size-5 animate-spin" aria-label="Memuat" />
             ) : pilih ? (
               <span>
                 Chat tidak ditemukan.{" "}
-                <button type="button" onClick={() => void bukaChat(null)} className="font-semibold text-accent hover:underline">
+                <button type="button" onClick={() => void bukaChat(null)} className="t-lk text-accent hover:underline">
                   Kembali ke daftar
                 </button>
               </span>
-            ) : (
+            ) : data.chat.length ? (
               "Pilih chat di sebelah kiri."
+            ) : (
+              "Belum ada percakapan."
             )}
           </div>
         )}
@@ -139,10 +145,6 @@ export function Inbox({ awal, tersambung, pindah, cs }: { awal: DataInbox; tersa
 }
 
 const namaChat = (c: ChatCrm) => c.nama || formatNomor(c.telepon);
-
-function Huruf({ c }: { c: ChatCrm }) {
-  return <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-[13px] font-bold text-ink-signal uppercase">{namaChat(c).replace(/^\+/, "").charAt(0)}</span>;
-}
 
 function Percakapan({ c, pesan, kini, tersambung, petunjuk, kembali, segarkan }: { c: ChatCrm; pesan: PesanCrm[]; kini: number; tersambung: boolean; petunjuk: string; kembali: () => void; segarkan: () => Promise<void> }) {
   const [teks, setTeks] = useState("");
@@ -178,42 +180,43 @@ function Percakapan({ c, pesan, kini, tersambung, petunjuk, kembali, segarkan }:
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-line px-3 py-3 sm:px-5">
-        <button type="button" onClick={kembali} aria-label="Kembali ke daftar chat" className="-mr-1 grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-subtle lg:hidden">
+      <header className="flex h-[72px] shrink-0 items-center gap-3 border-b border-line px-4 lg:h-[84px] lg:gap-3.5 lg:px-7">
+        <button type="button" onClick={kembali} aria-label="Kembali ke daftar chat" className="-ml-2 grid size-11 shrink-0 place-items-center rounded-xl text-muted lg:hidden">
           <ArrowLeft className="size-5" aria-hidden />
         </button>
-        <Huruf c={c} />
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[15px] font-semibold">{namaChat(c)}</h2>
-          <p className="truncate text-[12.5px] text-muted tabular-nums">{formatNomor(c.telepon)}</p>
+        <Avatar nama={namaChat(c)} />
+        <div className="flex min-w-0 flex-1 flex-col gap-px">
+          <h2 className="t-k truncate">{namaChat(c)}</h2>
+          <p className="t-ik truncate text-muted tabular-nums">{formatNomor(c.telepon)}</p>
         </div>
         {c.userId && (
-          <Link href={`/admin/pengguna/${c.userId}`} prefetch={false} aria-label="Lihat akun" className="btn btn-ghost max-sm:w-10 max-sm:px-0">
-            <UserRound className="size-4" aria-hidden /> <span className="max-sm:hidden">Lihat akun</span>
+          <Link href={`/admin/pengguna/${c.userId}`} prefetch={false} aria-label="Lihat akun" className="btn btn-ghost btn-kecil shrink-0">
+            <UserRound aria-hidden /> <span className="max-sm:hidden">Lihat akun</span>
           </Link>
         )}
       </header>
 
-      <div ref={gulir} className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-subtle/50 px-3 py-4 sm:px-5">
+      <div ref={gulir} className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-santan p-4 lg:p-7">
+        <div className="mt-auto" />
         {pesan.map((p, i) => {
           const hariBaru = i === 0 || kunciHariWib(pesan[i - 1].pada) !== kunciHariWib(p.pada);
           return (
-            <div key={p.id}>
-              {hariBaru && <p className="my-3 text-center text-[11.5px] font-medium text-muted">{tanggal(p.pada)}</p>}
+            <div key={p.id} className="flex flex-col gap-3.5">
+              {hariBaru && <p className="t-im self-center text-muted">{tanggal(p.pada)}</p>}
               <Gelembung p={p} />
             </div>
           );
         })}
       </div>
 
-      <footer className="border-t border-line px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-4">
+      <footer className="shrink-0 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-7 lg:py-4">
         {galat && (
-          <p role="alert" className="mb-2 flex items-start gap-2 text-[12.5px] text-danger">
+          <p role="alert" className="mb-2 flex items-start gap-2 t-ik text-danger">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {galat}
           </p>
         )}
         {!tersambung || c.berhenti || !buka ? (
-          <p className="flex items-start gap-2 rounded-xl bg-warning-soft px-3.5 py-3 text-[13px] text-warning">
+          <p className="flex items-start gap-2 t-ik rounded-[14px] bg-kunyit-soft px-4 py-3 text-kunyit-tua">
             <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
             {!tersambung
               ? "WhatsApp resmi sedang tidak tersambung. Buka tab WhatsApp resmi."
@@ -248,14 +251,14 @@ function Percakapan({ c, pesan, kini, tersambung, petunjuk, kembali, segarkan }:
                 maxLength={MAKS_BALASAN}
                 rows={Math.min(5, Math.max(1, teks.split("\n").length))}
                 placeholder="Tulis balasan…"
-                className="field min-h-11 flex-1 resize-none"
+                className="field flex-1 resize-none"
               />
-              <button type="submit" disabled={!teks.trim() || sedang} data-analitik="CRM: balas Inbox" aria-label="Kirim balasan" className="btn btn-primary h-11 w-11 shrink-0 px-0 sm:w-auto sm:px-4">
-                {sedang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
+              <button type="submit" disabled={!teks.trim() || sedang} data-analitik="CRM: balas Inbox" aria-label="Kirim balasan" className="btn btn-primary shrink-0">
+                {sedang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send aria-hidden />}
                 <span className="max-sm:hidden">Kirim</span>
               </button>
             </form>
-            <p className="mt-2 text-[12px] text-muted">{petunjuk} Bisa dibalas sekitar {sisaJam} jam lagi.</p>
+            <p className="mt-2 t-im text-muted">{petunjuk} Bisa dibalas sekitar {sisaJam} jam lagi.</p>
           </>
         )}
       </footer>
@@ -266,10 +269,10 @@ function Percakapan({ c, pesan, kini, tersambung, petunjuk, kembali, segarkan }:
 function Gelembung({ p }: { p: PesanCrm }) {
   const gambar = p.mediaUrl && (p.jenis === "image" || p.jenis === "sticker");
   return (
-    <div className={`flex ${p.masuk ? "justify-start" : "justify-end"}`}>
-      <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[13.5px] shadow-card sm:max-w-[70%] ${p.masuk ? "rounded-tl-md bg-surface" : p.status === "gagal" ? "rounded-tr-md bg-danger-soft" : "rounded-tr-md bg-success-soft"}`}>
+    <div className={`flex max-w-[min(420px,88%)] flex-col${p.masuk ? " self-start" : " self-end"}`}>
+      <div className={`t-in rounded-[18px] px-4 py-3 ${p.masuk ? "rounded-bl-[4px] border-[1.5px] border-line bg-surface" : p.status === "gagal" ? "rounded-br-[4px] bg-danger-soft" : "rounded-br-[4px] bg-accent-soft"}`}>
         {p.mediaUrl && (
-          <a href={p.mediaUrl} target="_blank" rel="noopener noreferrer" className="mb-1.5 flex items-center gap-2 font-semibold text-accent hover:underline">
+          <a href={p.mediaUrl} target="_blank" rel="noopener noreferrer" className="mb-1.5 flex items-center gap-2 t-lk text-accent hover:underline">
             {gambar ? (
               // eslint-disable-next-line @next/next/no-img-element -- berkas sementara di penyimpanan SendWia, bukan aset kita
               <img src={p.mediaUrl} alt="Foto dari pelanggan" loading="lazy" referrerPolicy="no-referrer" className="max-h-60 rounded-xl" />
@@ -281,13 +284,13 @@ function Gelembung({ p }: { p: PesanCrm }) {
           </a>
         )}
         {(p.teks || !p.mediaUrl) && <p className="break-words whitespace-pre-wrap">{p.teks || `[${p.jenis}]`}</p>}
-        <p className="mt-1 flex items-center justify-end gap-1.5 text-[11px] text-muted tabular-nums">
+        <p className="mt-1 flex items-center justify-end gap-1.5 t-im text-muted tabular-nums">
           {!p.masuk && (p.oleh || p.otomatis) && <span className="truncate">{p.oleh ? p.oleh.split(/\s+/)[0] : p.jenis === "template" || /wa\.me\//.test(p.teks) ? "Otomatis" : "AI"}</span>}
           {!p.masuk && !!p.biaya && <span>Rp{p.biaya.toLocaleString("id-ID")}</span>}
           <span>{jamWib(p.pada)}</span>
           {!p.masuk && <Tanda status={p.status} />}
         </p>
-        {p.status === "gagal" && p.galat && <p className="mt-1 text-[12px] text-danger">{p.galat}</p>}
+        {p.status === "gagal" && p.galat && <p className="mt-1 t-im text-danger">{p.galat}</p>}
       </div>
     </div>
   );
@@ -297,5 +300,5 @@ function Tanda({ status }: { status: PesanCrm["status"] }) {
   if (status === "mengirim") return <Clock className="size-3.5" aria-label="Mengirim" />;
   if (status === "gagal") return <CircleAlert className="size-3.5 text-danger" aria-label="Gagal" />;
   if (status === "terkirim") return <Check className="size-3.5" aria-label="Terkirim" />;
-  return <CheckCheck className={`size-3.5 ${status === "dibaca" ? "text-[#0a84d6]" : ""}`} aria-label={status === "dibaca" ? "Dibaca" : "Sampai"} />;
+  return <CheckCheck className={`size-3.5 ${status === "dibaca" ? "text-nila" : ""}`} aria-label={status === "dibaca" ? "Dibaca" : "Sampai"} />;
 }

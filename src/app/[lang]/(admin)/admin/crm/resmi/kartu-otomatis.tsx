@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CircleAlert, Loader2 } from "lucide-react";
+import { CircleAlert, Loader2 } from "@/components/ikon";
 import { crmWaOtomatisAction, crmWaPindahAction } from "@/app/actions-crm-wa";
 import { INFO_KEADAAN, KEADAAN_CRM, type KeadaanCrm } from "@/lib/crm-def";
 import { BATAS_OTOMATIS, type SetelanOtomatis } from "@/lib/crm-wa-def";
@@ -54,24 +54,24 @@ export function KartuOtomatis({ awal, menunggu, hari, rem, tahan, perkiraan }: {
   const berubah = JSON.stringify(s) !== JSON.stringify(tersimpan);
 
   return (
-    <section className="card overflow-hidden">
-      <div className="flex items-start justify-between gap-4 p-5 sm:px-6">
+    <section>
+      <div className="flex min-h-20 items-center justify-between gap-4 border-b border-line py-3">
         <div className="min-w-0">
-          <h2 className="text-[17px] font-semibold tracking-tight">Sapaan otomatis</h2>
-          <p className="mt-0.5 max-w-xl text-[13px] text-muted">Akun yang belum pernah dihubungi dikirimi satu template sesuai keadaannya dari nomor resmi.</p>
+          <h2 className="t-g">Sapaan otomatis</h2>
+          <p className="t-in mt-0.5 max-w-xl text-muted">Akun yang belum pernah dihubungi dikirimi satu template sesuai keadaannya dari nomor resmi.</p>
         </div>
         <Sakelar nyala={tersimpan.aktif} sibuk={sibuk} label="Sapaan otomatis" ubah={() => (tersimpan.aktif ? simpan({ ...tersimpan, aktif: false }) : setYakin(true))} />
       </div>
 
       {rem && !tersimpan.aktif && (
-        <p role="alert" className="mx-5 mb-4 flex items-start gap-2 rounded-xl bg-danger-soft px-3.5 py-3 text-[13px] text-danger sm:mx-6">
+        <p role="alert" className="t-ik mt-4 flex items-start gap-2 rounded-[14px] bg-danger-soft px-5 py-4 text-danger">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> Berhenti sendiri: {rem}. Cek isi template sebelum menyalakan lagi.
         </p>
       )}
       {yakin && (
-        <div className="mx-5 mb-4 rounded-xl bg-warning-soft px-4 py-3.5 sm:mx-6">
-          <p className="text-[13.5px] font-semibold">Nyalakan sapaan otomatis?</p>
-          <p className="mt-1 text-[13px] text-muted">
+        <div className="mt-4 rounded-[14px] bg-kunyit-soft px-5 py-4">
+          <p className="t-ln">Nyalakan sapaan otomatis?</p>
+          <p className="mt-1 t-ik text-muted">
             {antre > 0
               ? `${angka(antre)} akun menunggu. Sistem mengirim sekitar ${angka(perHari)} pesan per hari, perkiraan Rp${angka(perHari * perkiraan)} per hari dari saldo SendWia.`
               : "Belum ada akun yang menunggu. Akun baru akan disapa begitu memenuhi syarat."}
@@ -87,45 +87,45 @@ export function KartuOtomatis({ awal, menunggu, hari, rem, tahan, perkiraan }: {
         </div>
       )}
 
-      <dl className="grid grid-cols-3 gap-3 border-t border-line px-5 py-4 text-[13px] sm:px-6">
+      <dl>
         {[
           ["Terkirim hari ini", `${angka(hari.terkirim)} / ${angka(tersimpan.batasHari)}`],
           ["Dibalas", angka(hari.dibalas)],
           ["Biaya hari ini", `Rp${angka(hari.biaya)}`],
         ].map(([k, v]) => (
-          <div key={k} className="min-w-0">
-            <dt className="text-[12px] text-muted">{k}</dt>
-            <dd className="mt-0.5 text-[16px] font-bold tabular-nums sm:text-[18px]">{v}</dd>
+          <div key={k} className="flex items-center justify-between gap-4 border-b border-line py-3">
+            <dt className="t-in text-muted">{k}</dt>
+            <dd className="t-lb tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
-      {tersimpan.aktif && tahan && <p className="px-5 pb-4 text-[12.5px] text-warning sm:px-6">Sedang menunggu: {tahan}.</p>}
+      {tersimpan.aktif && tahan && <p className="t-ik mt-3 text-kunyit-tua">Sedang menunggu: {tahan}.</p>}
 
       <form
         onSubmit={(e) => {
           e.preventDefault();
           simpan(s);
         }}
-        className="border-t border-line px-5 py-5 sm:px-6"
+        className="mt-6 max-w-xl"
       >
         <fieldset>
-          <legend className="text-[13px] font-semibold">Siapa yang disapa</legend>
-          <div className="mt-2 grid gap-x-6 sm:grid-cols-2">
+          <legend className="t-lb">Siapa yang disapa</legend>
+          <div className="mt-2 border-t border-line">
             {KEADAAN_CRM.map((k) => (
-              <label key={k} className="flex min-h-10 cursor-pointer items-center gap-2.5 text-[13.5px]">
+              <label key={k} className="t-in flex min-h-12 cursor-pointer items-center gap-3 border-b border-line">
                 <input
                   type="checkbox"
                   checked={s.keadaan.includes(k)}
                   onChange={(e) => setS({ ...s, keadaan: KEADAAN_CRM.filter((x) => (x === k ? e.target.checked : s.keadaan.includes(x))) })}
-                  className="size-4 accent-[var(--c-accent)]"
+                  className="centang"
                 />
                 <span className="min-w-0 flex-1">{INFO_KEADAAN[k].label}</span>
-                <span className="text-[12.5px] text-muted tabular-nums">{angka(menunggu[k] ?? 0)} menunggu</span>
+                <span className="t-ik text-muted tabular-nums">{angka(menunggu[k] ?? 0)} menunggu</span>
               </label>
             ))}
           </div>
         </fieldset>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="oto-batas" className="label">
               Maksimal pesan per hari
@@ -163,12 +163,12 @@ export function KartuOtomatis({ awal, menunggu, hari, rem, tahan, perkiraan }: {
             {sibuk && !yakin && <Loader2 className="size-4 animate-spin" aria-hidden />} Simpan setelan
           </button>
           {pesan && (
-            <p role="status" className={`text-[12.5px] ${pesan.ok ? "text-success" : "text-danger"}`}>
+            <p role="status" className={`t-ik ${pesan.ok ? "text-accent" : "text-danger"}`}>
               {pesan.teks}
             </p>
           )}
         </div>
-        <p className="mt-3 text-[12.5px] text-muted">Satu akun disapa paling banyak sekali per keadaan dalam 30 hari. Yang menolak tidak disapa lagi. Kalau banyak yang gagal atau menolak, sapaan berhenti sendiri.</p>
+        <p className="mt-3 t-ik text-muted">Satu akun disapa paling banyak sekali per keadaan dalam 30 hari. Yang menolak tidak disapa lagi. Kalau banyak yang gagal atau menolak, sapaan berhenti sendiri.</p>
       </form>
     </section>
   );
@@ -186,10 +186,10 @@ export function PilihBalasan({ otak, pindah }: { otak: string | null; pindah: bo
   ];
   return (
     <fieldset disabled={sibuk}>
-      <legend className="text-[14px] font-semibold">Kalau pelanggan membalas</legend>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+      <legend className="t-lb">Kalau pelanggan membalas</legend>
+      <div className="mt-2 border-t border-line">
         {opsi.map((o) => (
-          <label key={o.judul} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3.5 py-3 text-[13px] ${pilih === o.nilai ? "border-accent bg-accent-soft/50" : "border-line hover:bg-subtle"}`}>
+          <label key={o.judul} className="t-ik flex min-h-20 cursor-pointer items-center gap-3.5 border-b border-line py-3">
             <input
               type="radio"
               name="balasan-crm"
@@ -201,17 +201,17 @@ export function PilihBalasan({ otak, pindah }: { otak: string | null; pindah: bo
                   setGalat(r.ok ? "" : (r.pesan ?? "Gagal disimpan."));
                 })
               }
-              className="mt-0.5 size-4 shrink-0 accent-[var(--c-accent)]"
+              className="bulat shrink-0"
             />
             <span>
-              <span className="block font-semibold">{o.judul}</span>
+              <span className="t-lb block">{o.judul}</span>
               <span className="mt-0.5 block text-muted">{o.isi}</span>
             </span>
           </label>
         ))}
       </div>
-      {!otak && <p className="mt-2 text-[12.5px] text-danger">Nomor CS ChatGerCep belum ditemukan atau belum tersambung, jadi balasan hanya masuk ke Inbox.</p>}
-      {galat && <p className="mt-2 text-[12.5px] text-danger">{galat}</p>}
+      {!otak && <p className="mt-2 t-ik text-danger">Nomor CS ChatGerCep belum ditemukan atau belum tersambung, jadi balasan hanya masuk ke Inbox.</p>}
+      {galat && <p className="mt-2 t-ik text-danger">{galat}</p>}
     </fieldset>
   );
 }

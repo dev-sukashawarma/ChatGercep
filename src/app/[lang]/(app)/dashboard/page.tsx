@@ -1,79 +1,53 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Bot, Users } from "lucide-react";
+import { BukuIsi, RobotIsi, TrendingDown, TrendingUp, UserIsi } from "@/components/ikon";
 import { BannerGagalBayar, BannerKuota } from "@/components/banner-akun";
-import { KartuLangganan } from "@/components/kartu-langganan";
-import { GrafikAktivitas } from "@/components/grafik-aktivitas";
-import { NumbersList } from "@/components/numbers-list";
-import { KartuTerhubung, PanelSistem, PeringatanAi } from "@/components/ringkasan-langsung";
-import { KartuStat, KartuUtama, Meter } from "@/components/stat";
-import { PanelSyaratNomor } from "@/components/syarat-nomor";
-import { TombolTambahNomor } from "@/components/tambah-nomor";
-import { angka } from "@/lib/format";
-import { daftarNomor, statHarian, tanggalWib } from "@/lib/numbers";
+import { BannerSambungan } from "@/components/banner-sambungan";
+import { DaftarMenunggu } from "@/components/daftar-menunggu";
 import { TUR_DASHBOARD } from "@/components/isi-tur";
-import { TurOtomatis } from "@/components/tur";
-import { teksHalaman } from "@/lib/bahasa-halaman";
-import { turSelesai } from "@/lib/pengguna";
-import { Maskot } from "@/components/maskot/maskot";
-import { hakAkunSekali, sisaKuotaAi, syaratBotTerpenuhi } from "@/lib/langganan";
-import { kuotaNomor, requireUser } from "@/lib/session";
-import { deretHarian, hariTerakhir, persen } from "@/lib/tren";
-import { staf } from "@/lib/peran";
-import { voucherBelumDiklaimEmail } from "@/lib/voucher";
+import { TurTampilan } from "@/components/tur-tampilan";
+import { BatangHari, Cincin, KartuGrafik, KartuProspek } from "@/components/kartu-grafik";
 import { KotakKlaimVoucher } from "@/components/klaim-voucher";
+import { MulaiDariNol } from "@/components/mulai-dari-nol";
+import { KepalaHalaman, TautanPanah } from "@/components/pola";
+import { PeringatanAi } from "@/components/ringkasan-langsung";
+import { SaklarAi } from "@/components/saklar-ai";
+import { TurOtomatis } from "@/components/tur";
+import type { T } from "@/lib/bahasa";
+import { teksHalaman } from "@/lib/bahasa-halaman";
+import { angka } from "@/lib/format";
+import { sisaKuotaAi, syaratBotTerpenuhi } from "@/lib/langganan";
+import { daftarMenunggu } from "@/lib/menunggu";
+import { fiturBoleh } from "@/lib/mesin/lisensi";
+import { nomorPilihan } from "@/lib/nomor-pilihan";
+import { tanggalWib } from "@/lib/numbers";
+import { turSelesai } from "@/lib/pengguna";
+import { staf } from "@/lib/peran";
+import { requireUser } from "@/lib/session";
+import { angkaBeranda } from "@/lib/stat-periode";
+import { topikNomor } from "@/lib/topik-nomor";
+import { topikKosong } from "@/lib/topik-usaha";
+import { persen } from "@/lib/tren";
+import { voucherBelumDiklaimEmail } from "@/lib/voucher";
 
-const fmtHariIni = {
-  id: new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long", year: "numeric" }),
-  en: new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long", year: "numeric" }),
-};
+const HARI = { id: new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", weekday: "short" }), en: new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short" }) };
 
-export default async function Beranda() {
-  const { b, t } = await teksHalaman();
-  return (
-    <div className="space-y-6 lg:space-y-8">
-      <Suspense fallback={null}>
-        <BannerGagalBayar />
-      </Suspense>
-      <Suspense fallback={null}>
-        <BannerKuota />
-      </Suspense>
-      <Suspense fallback={null}>
-        <BannerVoucherDashboard />
-      </Suspense>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <Suspense fallback={<p className="h-4" />}>
-            <TanggalHariIni />
-          </Suspense>
-          <h1 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-[28px]">{t("Ringkasan", "Overview")}</h1>
-          <p className="mt-1 max-w-xl text-muted">
-            {t(
-              "Pantau nomor WhatsApp Anda, koneksinya, dan kinerja balasan AI dalam satu layar.",
-              "Keep track of your WhatsApp numbers, their connections, and how your AI replies are doing, all on one screen."
-            )}
-          </p>
-        </div>
-        <div className="self-start sm:self-auto">
-          <TombolTambahNomor />
-        </div>
-      </div>
-      <PeringatanAi />
-      <PanelSyaratNomor b={b} />
-      <Suspense fallback={<div aria-hidden className="card h-36 animate-denyut" />}>
-        <KartuLangganan tautan />
-      </Suspense>
-      <Suspense fallback={<KerangkaRingkasan />}>
-        <Ringkasan />
-      </Suspense>
-    </div>
-  );
+/** Sapaan menurut jam WIB. */
+function salam(t: T): string {
+  const jam = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", hour12: false }).format(new Date())) % 24;
+  if (jam >= 4 && jam < 11) return t("Selamat pagi", "Good morning");
+  if (jam >= 11 && jam < 15) return t("Selamat siang", "Good afternoon");
+  if (jam >= 15 && jam < 18) return t("Selamat sore", "Good afternoon");
+  return t("Selamat malam", "Good evening");
 }
 
-async function TanggalHariIni() {
-  await connection();
-  const { b } = await teksHalaman();
-  return <p className="text-[11.5px] font-semibold tracking-[0.08em] text-accent uppercase">{fmtHariIni[b].format(new Date())}</p>;
+/** Beranda nomor yang dipilih di sidebar: kabar hari ini dalam tiga kartu, siapa yang harus dijawab, dan satu saran. */
+export default function Beranda() {
+  return (
+    <Suspense fallback={<KerangkaBeranda />}>
+      <Isi />
+    </Suspense>
+  );
 }
 
 async function BannerVoucherDashboard() {
@@ -84,131 +58,135 @@ async function BannerVoucherDashboard() {
   return <KotakKlaimVoucher voucherEmail={voucherEmail} ringkas />;
 }
 
-/** Dua query paralel: ringkasan per nomor (satu query, tanpa N+1) dan statistik 7 hari (PK stats). */
-async function Ringkasan() {
-  const [user, { b, t }] = await Promise.all([requireUser(), teksHalaman()]);
-  const hari = hariTerakhir(tanggalWib(), 7);
-  // hakAkun dibagi dengan banner kuota & kartu langganan (cache per permintaan); sisa kuota dari cache memori 60 dtk.
-  const [nomor, stat, kuota, tur, hak, sisaAi] = await Promise.all([
-    daftarNomor(user.id, staf(user.peran)),
-    statHarian(hari[0], { userId: user.id }),
-    kuotaNomor(user),
-    turSelesai(user.id),
-    hakAkunSekali(user),
-    sisaKuotaAi(user.id),
-  ]);
-
-  const tren = deretHarian(hari, stat);
-  const urutan = new Map(hari.map((t, i) => [t, i]));
-  const trenNomor = new Map<number, number[]>();
-  for (const s of stat) {
-    const i = urutan.get(s.tanggal);
-    if (i === undefined) continue;
-    let deret = trenNomor.get(s.number_id);
-    if (!deret) trenNomor.set(s.number_id, (deret = Array<number>(hari.length).fill(0)));
-    deret[i] = s.masuk;
-  }
-
-  const kini = tren[tren.length - 1];
-  const kemarin = tren[tren.length - 2];
-  const rasio = persen(kini.dibalas, kini.masuk);
-  const pelanggan = nomor.reduce((a, n) => a + n.jumlah_percakapan, 0);
-  const dokumen = nomor.reduce((a, n) => a + n.jumlah_dokumen, 0);
-  const karakter = nomor.reduce((a, n) => a + n.jumlah_karakter, 0);
-  const adaKuota = syaratBotTerpenuhi(true, sisaAi);
-
+/** Pemberitahuan yang memang ada saja (tagihan gagal, kuota, voucher, AI mati); keadaan biasa tidak menampilkan apa pun. */
+function Kabar({ id }: { id?: number }) {
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <TurOtomatis nama="dashboard" langkah={TUR_DASHBOARD} sudah={tur.includes("dashboard")} />
-      <Maskot
-        tur={{ nama: "dashboard", langkah: TUR_DASHBOARD }}
-        data={{
-          jenis: "pengguna",
-          nama: (user.nama || user.email.split("@")[0]).split(/\s+/)[0],
-          hariIni: { masuk: kini.masuk, dibalas: kini.dibalas },
-          kemarin: { masuk: kemarin.masuk, dibalas: kemarin.dibalas },
-          pekan: { masuk: tren.reduce((a, x) => a + x.masuk, 0), dibalas: tren.reduce((a, x) => a + x.dibalas, 0) },
-          nomor: nomor.map((n) => ({ id: n.id, label: n.label, botAktif: !!n.bot_aktif, knowledge: n.jumlah_karakter > 0 })),
-          kuota: { aktif: !(hak.sampai === null && hak.balasan === 0), sisa: sisaAi, batas: hak.balasan },
-        }}
-      />
-      <section aria-label={t("Statistik hari ini", "Today's stats")} data-tur="ringkasan" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <KartuUtama
-          label={t("Pesan masuk hari ini", "Incoming messages today")}
-          nilai={angka(kini.masuk, b)}
-          keterangan={t(
-            `Kemarin ${angka(kemarin.masuk)} · 7 hari ${angka(tren.reduce((a, x) => a + x.masuk, 0))}`,
-            `Yesterday ${angka(kemarin.masuk, b)} · 7 days ${angka(tren.reduce((a, x) => a + x.masuk, 0), b)}`
-          )}
-          tren={tren.map((x) => x.masuk)}
-        />
-        <KartuStat
-          label={t("Dibalas AI hari ini", "AI replies today")}
-          nilai={angka(kini.dibalas, b)}
-          ikon={<Bot className="size-4" aria-hidden />}
-          keterangan={rasio === null ? t("Belum ada pesan masuk", "No incoming messages yet") : t(`${rasio}% dari pesan masuk`, `${rasio}% of incoming messages`)}
-        >
-          {rasio !== null && <Meter persen={rasio} label={t("Persentase pesan yang dibalas AI hari ini", "Share of messages the AI replied to today")} />}
-        </KartuStat>
-        <KartuTerhubung total={nomor.length} />
-        <KartuStat
-          label={t("Pelanggan tercatat", "Customers recorded")}
-          nilai={angka(pelanggan, b)}
-          ikon={<Users className="size-4" aria-hidden />}
-          keterangan={
-            kuota === null
-              ? t(`Di ${nomor.length} nomor WhatsApp`, `Across ${nomor.length} WhatsApp ${nomor.length === 1 ? "number" : "numbers"}`)
-              : t(`Di ${nomor.length} dari ${kuota} nomor kuota akun`, `Across ${nomor.length} of the ${kuota} ${kuota === 1 ? "number" : "numbers"} in your quota`)
-          }
-        />
-      </section>
-
-      {/* Kesehatan sistem (status mesin AI, galat) hanya untuk admin; pengguna biasa cukup melihat grafik aktivitasnya. */}
-      {staf(user.peran) ? (
-        <div className="grid gap-4 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <GrafikAktivitas titik={tren} />
-          <PanelSistem botAktif={nomor.filter((n) => n.bot_aktif && n.jumlah_karakter > 0 && adaKuota).length} total={nomor.length} dokumen={dokumen} karakter={karakter} />
-        </div>
-      ) : (
-        <GrafikAktivitas titik={tren} />
-      )}
-
-      <NumbersList
-        adaKuota={adaKuota}
-        nomor={nomor.map((n) => ({
-          id: n.id,
-          wa_id: n.wa_id,
-          label: n.label,
-          bot_aktif: !!n.bot_aktif,
-          jumlah_dokumen: n.jumlah_dokumen,
-          jumlah_karakter: n.jumlah_karakter,
-          dibalas_hari_ini: n.dibalas_hari_ini,
-          masuk_hari_ini: n.masuk_hari_ini,
-          jumlah_percakapan: n.jumlah_percakapan,
-          tren: trenNomor.get(n.id) ?? Array<number>(hari.length).fill(0),
-        }))}
-      />
+    <div className="space-y-4 not-empty:mb-6">
+      <Suspense fallback={null}>
+        <BannerGagalBayar />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BannerKuota denganGagalBayar />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BannerVoucherDashboard />
+      </Suspense>
+      <PeringatanAi />
+      {id !== undefined && <BannerSambungan id={id} />}
     </div>
   );
 }
 
-function KerangkaRingkasan() {
+async function Isi() {
+  await connection();
+  const [user, { b, t }] = await Promise.all([requireUser(), teksHalaman()]);
+  const { pilihan: n } = await nomorPilihan(user.id);
+  const nama = (user.nama || user.email.split("@")[0]).split(/\s+/)[0];
+  const judul = (
+    <>
+      {salam(t)}, <span data-analitik-privat>{nama}</span>
+    </>
+  );
+  if (!n) {
+    const tur = await turSelesai(user.id);
+    return (
+      <>
+        <TurOtomatis nama="dashboard" langkah={TUR_DASHBOARD} sudah={tur.includes("dashboard")} />
+        <Kabar />
+        <KepalaHalaman judul={judul} teks={t("Tiga langkah lagi sampai AI membalas pelanggan Anda.", "Three steps until the AI replies to your customers.")} />
+        <MulaiDariNol />
+      </>
+    );
+  }
+
+  // Semua angka diagregasi di database dan diambil bersamaan; nomornya dari cache memori.
+  const [a, menunggu, { topik, terisi: adaKnowledge }, tur, sisaAi] = await Promise.all([angkaBeranda(n.id, tanggalWib()), fiturBoleh("percakapan") ? daftarMenunggu([n.id]) : null, topikNomor(n.id), turSelesai(user.id), sisaKuotaAi(user.id)]);
+  const kini = a.chat[a.chat.length - 1].jumlah;
+  const beda = kini - a.chat[a.chat.length - 2].jumlah;
+  const dijawab = a.ai + a.admin;
+  const adaKuota = syaratBotTerpenuhi(true, sisaAi);
+  const membalas = n.bot_aktif && adaKnowledge && adaKuota;
+  const kosong = topikKosong(topik);
+
   return (
-    <div aria-hidden className="space-y-6 lg:space-y-8">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="col-span-2 h-40 animate-denyut rounded-2xl bg-ink/90 xl:col-span-1" />
-        <div className="card h-36 animate-denyut" />
-        <div className="card h-36 animate-denyut" />
-        <div className="card h-36 animate-denyut" />
+    <>
+      <TurOtomatis nama="dashboard" langkah={TUR_DASHBOARD} sudah={tur.includes("dashboard")} />
+      <TurTampilan />
+      <Kabar id={n.id} />
+      <KepalaHalaman
+        judul={judul}
+        teks={membalas ? t("AI sedang menjawab chat Anda.", "The AI is answering your chats.") : t("AI sedang tidak menjawab chat Anda.", "The AI isn't answering your chats right now.")}
+        aksi={<SaklarAi key={n.id} id={n.id} aktif={n.bot_aktif} label={n.label} adaKnowledge={adaKnowledge} adaKuota={adaKuota} />}
+      />
+      <div className="space-y-8">
+        <section aria-label={t("Kabar hari ini", "Today at a glance")} data-tur="ringkasan" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <KartuGrafik
+            judul={t("Chat masuk hari ini", "Chats in today")}
+            nilai={angka(kini, b)}
+            kanan={
+              beda !== 0 && (
+                <span className={`t-lm inline-flex items-center gap-1 rounded-lg py-1 pr-2 pl-1.5 whitespace-nowrap ${beda > 0 ? "bg-accent-soft text-accent-hover" : "bg-subtle text-muted"}`}>
+                  {beda > 0 ? <TrendingUp className="size-4" aria-hidden /> : <TrendingDown className="size-4" aria-hidden />}
+                  {beda > 0 ? "+" : "−"}
+                  {angka(Math.abs(beda), b)} {t("dari kemarin", "vs yesterday")}
+                </span>
+              )
+            }
+          >
+            <BatangHari b={b} label={t("Chat masuk 7 hari terakhir", "Chats in, last 7 days")} data={a.chat.map((x) => ({ l: HARI[b].format(new Date(`${x.tanggal}T00:00:00Z`)).replace(".", ""), v: x.jumlah }))} />
+          </KartuGrafik>
+          <KartuGrafik
+            latar="hijau"
+            judul={t("Sudah dijawab", "Answered")}
+            nilai={angka(dijawab, b)}
+            warnaNilai="text-accent-hover"
+            ket={t(`dari ${angka(kini)} chat`, `of ${angka(kini, b)} ${kini === 1 ? "chat" : "chats"}`)}
+            kanan={<Cincin persen={persen(dijawab, kini)} label={t("Persentase chat hari ini yang sudah dijawab", "Share of today's chats answered")} />}
+          >
+            <p className="t-ik flex flex-wrap items-center gap-x-5 gap-y-1 text-muted">
+              <span className="flex items-center gap-2">
+                <RobotIsi className="size-[18px] text-accent" aria-hidden /> <b className="t-ln text-fg">{angka(a.ai, b)}</b> {t("oleh AI", "by the AI")}
+              </span>
+              <span className="flex items-center gap-2">
+                <UserIsi className="size-[18px] text-kunyit-tua" aria-hidden /> <b className="t-ln text-fg">{angka(a.admin, b)}</b> {t("oleh Anda", "by you")}
+              </span>
+            </p>
+          </KartuGrafik>
+          <KartuProspek b={b} hot={a.hot} warm={a.warm} cold={a.cold} beli={a.beli} className="md:max-xl:col-span-2" />
+        </section>
+
+        {menunggu && <DaftarMenunggu key={n.id} daftar={menunggu} />}
+
+        {adaKnowledge && kosong && (
+          <div className="flex items-center gap-3.5 rounded-[14px] bg-santan px-5 py-4">
+            <BukuIsi className="size-[22px] shrink-0 text-kunyit-tua" aria-hidden />
+            <p className="t-in min-w-0 flex-1">{t(`AI belum tahu ${kosong.label.id.toLowerCase()}.`, `The AI doesn't know your ${kosong.label.en.toLowerCase()} yet.`)}</p>
+            <TautanPanah href={`/nomor/${n.id}#knowledge`} data-analitik="Beranda: isi topik kosong">
+              {t("Isi sekarang", "Add it now")}
+            </TautanPanah>
+          </div>
+        )}
       </div>
-      <div className="grid gap-4 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="card h-80 animate-denyut" />
-        <div className="card h-80 animate-denyut" />
+    </>
+  );
+}
+
+function KerangkaBeranda() {
+  return (
+    <div aria-hidden>
+      <div className="mb-8 space-y-2">
+        <div className="h-9 w-72 max-w-full animate-denyut rounded-lg bg-subtle" />
+        <div className="h-5 w-64 animate-denyut rounded bg-subtle" />
       </div>
-      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-        <div className="card h-64 animate-denyut" />
-        <div className="card h-64 animate-denyut" />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="h-[212px] animate-denyut rounded-[20px] bg-santan" />
+        <div className="h-[212px] animate-denyut rounded-[20px] bg-accent-soft/60" />
+        <div className="h-[212px] animate-denyut rounded-[20px] border-[1.5px] border-line md:max-xl:col-span-2" />
       </div>
+      <div className="mt-8 h-7 w-64 animate-denyut rounded bg-subtle" />
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="h-20 animate-denyut border-b border-line" />
+      ))}
     </div>
   );
 }

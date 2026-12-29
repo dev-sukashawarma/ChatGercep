@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "@/components/ikon";
 import { type Bahasa, LOKAL } from "@/lib/bahasa";
 import { useBahasa } from "./bahasa";
 
@@ -129,12 +129,12 @@ export function PilihModel({
         className={`field flex items-center justify-between gap-3 text-left ${buka ? "border-accent ring-[3px] ring-accent-soft" : ""}`}
       >
         <span className="min-w-0">
-          <span className="block truncate font-semibold">{terpilih?.nama}</span>
-          {terpilih?.id && terpilih.id !== terpilih.nama && <span className="block truncate font-mono text-[11px] text-faint">{terpilih.id}</span>}
+          <span className="block truncate">{terpilih?.nama}</span>
+          {terpilih?.id && terpilih.id !== terpilih.nama && <span className="t-im block truncate font-mono text-faint">{terpilih.id}</span>}
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {terpilih?.rpBalasan != null && (
-            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-bold text-accent tabular-nums">
+            <span className="t-lm rounded-lg bg-accent-soft px-2 py-0.5 text-accent-hover tabular-nums">
               {rpBalasan(terpilih.rpBalasan, b)}/{satuan}
             </span>
           )}
@@ -180,32 +180,32 @@ export function PilihModel({
                   <span className="flex min-w-0 items-center gap-2">
                     <Check className={`size-4 shrink-0 text-accent ${dipilih ? "" : "invisible"}`} aria-hidden />
                     <span className="min-w-0">
-                      <span className={`block truncate text-[13.5px] ${dipilih ? "font-bold" : "font-semibold"}`}>{o.nama}</span>
-                      {o.id && <span className="block truncate font-mono text-[11px] text-faint">{o.id}</span>}
+                      <span className={`block truncate ${dipilih ? "t-ln" : "t-ik"}`}>{o.nama}</span>
+                      {o.id && <span className="t-im block truncate font-mono text-faint">{o.id}</span>}
                     </span>
                   </span>
                   {o.id && (
                     <span className="shrink-0 text-right tabular-nums">
                       {o.rpBalasan != null ? (
                         <>
-                          <span className="block text-[12.5px] font-bold">
+                          <span className="t-lk block">
                             {rpBalasan(o.rpBalasan, b)}/{satuan}
                           </span>
                           {o.masuk != null && o.keluar != null && (
-                            <span className="block text-[11px] text-faint">
+                            <span className="t-im block text-faint">
                               {usd(o.masuk, b)} / {usd(o.keluar, b)} {t("per 1 jt token", "per 1M tokens")}
                             </span>
                           )}
                         </>
                       ) : (
-                        <span className="block text-[11.5px] text-faint">{t("harga belum tercantum", "price not listed yet")}</span>
+                        <span className="t-im block text-faint">{t("harga belum tercantum", "price not listed yet")}</span>
                       )}
                     </span>
                   )}
                 </li>
               );
             })}
-            {!tampil.length && <li className="px-3 py-6 text-center text-[13px] text-muted">{t(`Tidak ada model yang cocok dengan “${cari}”.`, `No models match “${cari}”.`)}</li>}
+            {!tampil.length && <li className="t-ik px-3 py-6 text-center text-muted">{t(`Tidak ada model yang cocok dengan “${cari}”.`, `No models match “${cari}”.`)}</li>}
           </ul>
         </div>
       )}

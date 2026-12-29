@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
-import { Bot, CalendarRange, Flame, Loader2, MessageCircleMore, Users } from "lucide-react";
+import { CalendarRange, JamIsi, Loader2, RobotIsi, TrendingDown, TrendingUp, UserIsi } from "@/components/ikon";
 import { angkaNomorCustomAction } from "@/app/actions";
 import { type Bahasa, pembuatT } from "@/lib/bahasa";
 import { angka } from "@/lib/format";
+import { persen } from "@/lib/tren";
 import {
   type AngkaPeriode,
   type PeriodeNomor,
@@ -21,9 +22,27 @@ import {
   teksPembanding,
   teksRentang,
 } from "@/lib/periode-nomor";
-import { Delta, KartuStat, Meter, Sparkline } from "./stat";
 import { TUR_PERIODE } from "./isi-tur";
+import { BatangHari, Cincin, KartuGrafik, KartuProspek } from "./kartu-grafik";
+import { kelasButir, kelasSegmen } from "./pola";
 import { useTurOpsional } from "./tur";
+
+const MAKS_BATANG = 7;
+
+/**
+ * Deret harian menjadi paling banyak 7 batang: kelompok sama panjang dihitung dari hari terakhir (kelompok pertama yang
+ * boleh lebih pendek). Sampai 7 hari labelnya nama hari, selebihnya tanggal awal kelompok (30/11).
+ */
+function batang(deret: AngkaPeriode["deret"], b: Bahasa): { l: string; v: number }[] {
+  const ukuran = Math.max(1, Math.ceil(deret.length / MAKS_BATANG));
+  const fmt = new Intl.DateTimeFormat(b === "en" ? "en-US" : "id-ID", { timeZone: "UTC", ...(ukuran === 1 ? { weekday: "short" } : { day: "numeric", month: "numeric" }) });
+  const hasil: { l: string; v: number }[] = [];
+  for (let akhir = deret.length; akhir > 0; akhir -= ukuran) {
+    const isi = deret.slice(Math.max(0, akhir - ukuran), akhir);
+    hasil.unshift({ l: fmt.format(new Date(`${isi[0].tanggal}T00:00:00Z`)).replace(".", ""), v: isi.reduce((n, x) => n + x.masuk, 0) });
+  }
+  return hasil;
+}
 
 /**
  * Kartu statistik detail nomor dengan pemilih periode. Kelima periode tetap sudah dikirim server dalam satu tampilan,
@@ -116,18 +135,22 @@ export function StatPeriodeNomor({
   const chat = a?.chat ?? null;
   const totalChat = chat ? chat.ai + chat.admin + chat.belum : 0;
   const dijawab = chat ? chat.ai + chat.admin : 0;
-  const rasio = chat && totalChat > 0 ? Math.round((dijawab / totalChat) * 100) : null;
+  const beda = a ? a.masuk - a.masukLalu : 0;
   const pembanding = a ? teksPembanding(periode, a, b) : "";
+  const prospek = a?.prospek ?? { hot: 0, warm: 0, cold: 0 };
+  const orang = prospek.hot + prospek.warm + prospek.cold + (a?.beli ?? 0);
+  const belumPilih = t("Pilih rentang tanggal lalu Terapkan.", "Pick a date range, then Apply.");
+  const histori = t(`Histori chat hanya disimpan ${HARI_RIWAYAT_CHAT} hari terakhir.`, `Chat history is kept for the last ${HARI_RIWAYAT_CHAT} days only.`);
 
   return (
-    <section aria-label={t("Statistik nomor ini", "Stats for this number")} className="space-y-3">
+    <section aria-label={t("Statistik nomor ini", "Stats for this number")} className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <nav aria-label={t("Periode statistik", "Stats period")} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-          <ul data-tur="periode-nomor" className="inline-flex gap-1 rounded-xl border border-line bg-surface p-1">
+        <nav aria-label={t("Periode statistik", "Stats period")} className="min-w-0">
+          <ul data-tur="periode-nomor" className={kelasSegmen}>
             {[...PERIODE_TETAP, "custom" as const].map((p) => {
               const ya = p === periode;
               return (
-                <li key={p}>
+                <li key={p} className="flex shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -139,11 +162,9 @@ export function StatPeriodeNomor({
                     }}
                     aria-pressed={ya}
                     data-analitik={`Periode nomor: ${LABEL_PERIODE[p].id}`}
-                    className={`inline-flex items-center gap-1.5 rounded-[10px] px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap transition-colors ${
-                      ya ? "bg-ink text-ink-signal" : "text-muted hover:bg-subtle hover:text-fg"
-                    }`}
+                    className={kelasButir(ya)}
                   >
-                    {p === "custom" && <CalendarRange className="size-3.5" aria-hidden />}
+                    {p === "custom" && <CalendarRange className="size-4" aria-hidden />}
                     {LABEL_PERIODE[p][b]}
                   </button>
                 </li>
@@ -151,116 +172,100 @@ export function StatPeriodeNomor({
             })}
           </ul>
         </nav>
-        {a && <p className="text-[12.5px] text-muted tabular-nums">{teksRentang(a, b)}</p>}
+        {a && <p className="t-ik shrink-0 text-muted tabular-nums">{teksRentang(a, b)}</p>}
       </div>
 
       {periode === "custom" && (
         <form
-          className="card flex flex-wrap items-end gap-3 p-4"
+          className="flex flex-wrap items-end gap-3 border-b border-line pb-4"
           onSubmit={(e) => {
             e.preventDefault();
             terapkan(dari, sampai);
           }}
         >
-          <label className="flex flex-col gap-1 text-[12.5px] font-medium text-muted">
-            {t("Dari", "From")}
-            <input type="date" value={dari} max={sampai || hariIni} onChange={(e) => setDari(e.target.value)} className="field h-10 py-1.5 text-[13.5px]" required />
+          <label className="flex flex-col max-sm:min-w-0 max-sm:flex-1">
+            <span className="label">{t("Dari", "From")}</span>
+            <input type="date" value={dari} max={sampai || hariIni} onChange={(e) => setDari(e.target.value)} className="field" required />
           </label>
-          <label className="flex flex-col gap-1 text-[12.5px] font-medium text-muted">
-            {t("Sampai", "To")}
-            <input type="date" value={sampai} min={dari} max={hariIni} onChange={(e) => setSampai(e.target.value)} className="field h-10 py-1.5 text-[13.5px]" required />
+          <label className="flex flex-col max-sm:min-w-0 max-sm:flex-1">
+            <span className="label">{t("Sampai", "To")}</span>
+            <input type="date" value={sampai} min={dari} max={hariIni} onChange={(e) => setSampai(e.target.value)} className="field" required />
           </label>
-          <button type="submit" disabled={tunggu} className="btn btn-primary h-10 min-h-0 px-4">
-            {tunggu ? <Loader2 className="size-4 animate-spin" aria-hidden /> : t("Terapkan", "Apply")}
+          <button type="submit" disabled={tunggu} className="btn btn-primary">
+            {tunggu ? <Loader2 className="animate-spin" aria-hidden /> : t("Terapkan", "Apply")}
           </button>
-          <p className="w-full text-[12px] text-muted sm:w-auto sm:flex-1">
-            {galat ? (
-              <span className="text-danger">{galat}</span>
-            ) : (
-              t(`Paling panjang ${MAKS_HARI_CUSTOM} hari.`, `Up to ${MAKS_HARI_CUSTOM} days.`)
-            )}
+          <p className="t-ik w-full text-muted sm:w-auto sm:flex-1 sm:self-center">
+            {galat ? <span className="text-danger">{galat}</span> : t(`Paling panjang ${MAKS_HARI_CUSTOM} hari.`, `Up to ${MAKS_HARI_CUSTOM} days.`)}
           </p>
         </form>
       )}
 
-      <div data-tur="stat-periode" className={`grid grid-cols-2 gap-3 transition-opacity sm:gap-4 xl:grid-cols-4 ${tunggu ? "opacity-60" : ""}`}>
-        <KartuStat
-          label={ekor("Pesan masuk", "Messages in")}
-          nilai={a ? angka(a.masuk, b) : "—"}
-          ikon={<MessageCircleMore className="size-4" aria-hidden />}
-          delta={a ? <Delta kini={a.masuk} lalu={a.masukLalu} pembanding={pembanding} b={b} /> : undefined}
-          keterangan={a ? undefined : t("Pilih rentang tanggal lalu Terapkan.", "Pick a date range, then Apply.")}
-        >
-          {a && <Sparkline nilai={a.deret.map((x) => x.masuk)} warna="var(--c-seri-masuk)" className="h-7 w-[calc(100%-6px)]" />}
-        </KartuStat>
-        <KartuStat
-          label={ekor("Chat dijawab", "Chats answered")}
-          nilai={a && chat ? angka(dijawab, b) : "—"}
-          ikon={<Bot className="size-4" aria-hidden />}
-          keterangan={
-            !a
-              ? undefined
-              : !chat
-                ? t(
-                    `Histori chat hanya disimpan ${HARI_RIWAYAT_CHAT} hari terakhir. AI mengirim ${angka(a.dibalas)} balasan di periode ini.`,
-                    `Chat history is kept for the last ${HARI_RIWAYAT_CHAT} days only. The AI sent ${angka(a.dibalas, b)} replies in this period.`,
-                  )
-                : totalChat === 0
-                  ? t("Belum ada chat pelanggan", "No customer chats yet")
-                  : t(
-                      `dari ${angka(totalChat)} chat pelanggan (${rasio}%)${chat.belum ? ` · ${angka(chat.belum)} belum dijawab${chat.disaring ? `, ${angka(chat.disaring)} di antaranya spam/disaring` : ""}` : ""}`,
-                      `of ${angka(totalChat, b)} customer chats (${rasio}%)${chat.belum ? ` · ${angka(chat.belum, b)} unanswered${chat.disaring ? `, ${angka(chat.disaring, b)} of them spam/filtered` : ""}` : ""}`,
-                    )
+      <div data-tur="stat-periode" className={`grid gap-4 transition-opacity md:grid-cols-2 xl:grid-cols-3 ${tunggu ? "opacity-60" : ""}`}>
+        <KartuGrafik
+          judul={ekor("Pesan masuk", "Messages in")}
+          nilai={a ? angka(a.masuk, b) : "–"}
+          ket={a ? undefined : belumPilih}
+          kanan={
+            a &&
+            beda !== 0 && (
+              <span title={t(`dibanding ${pembanding}`, `vs ${pembanding}`)} className={`t-lm inline-flex items-center gap-1 rounded-lg py-1 pr-2 pl-1.5 whitespace-nowrap ${beda > 0 ? "bg-accent-soft text-accent-hover" : "bg-subtle text-muted"}`}>
+                {beda > 0 ? <TrendingUp className="size-4" aria-hidden /> : <TrendingDown className="size-4" aria-hidden />}
+                {beda > 0 ? "+" : "−"}
+                {angka(Math.abs(beda), b)} {periode === "hari" ? t("dari kemarin", "vs yesterday") : t("dari sebelumnya", "vs before")}
+                <span className="sr-only"> {t(`dibanding ${pembanding}`, `vs ${pembanding}`)}</span>
+              </span>
+            )
           }
         >
-          {chat && totalChat > 0 && (
-            <div className="space-y-2">
-              <Meter persen={rasio ?? 0} label={t("Persentase chat pelanggan yang sudah dijawab", "Share of customer chats answered")} />
-              <p className="flex flex-wrap gap-1.5 text-[11.5px] font-semibold tabular-nums">
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent" title={t("Dijawab AI", "Answered by AI")}>
-                  AI {angka(chat.ai, b)}
-                </span>
-                <span className="rounded-full bg-subtle px-2 py-0.5 text-muted" title={t("Hanya dijawab admin dari HP", "Answered only by an admin from the phone")}>
-                  Admin {angka(chat.admin, b)}
-                </span>
-                <span
-                  className={`rounded-full px-2 py-0.5 ${chat.belum - chat.disaring > 0 ? "bg-danger-soft text-danger" : "bg-subtle text-muted"}`}
-                  title={t("Belum dijawab AI maupun admin di periode ini", "Not answered by AI or an admin in this period")}
-                >
-                  {t("Belum", "Unanswered")} {angka(chat.belum, b)}
-                </span>
-              </p>
-            </div>
-          )}
-        </KartuStat>
-        <KartuStat
-          label={ekor("Pelanggan chat", "Customers chatting")}
-          nilai={a && a.pelanggan !== null ? angka(a.pelanggan, b) : "—"}
-          ikon={<Users className="size-4" aria-hidden />}
-          keterangan={
-            a && a.pelanggan === null
-              ? t(`Histori chat hanya disimpan ${HARI_RIWAYAT_CHAT} hari terakhir.`, `Chat history is kept for the last ${HARI_RIWAYAT_CHAT} days only.`)
-              : t(
-                  `${angka(pelangganTotal)} pelanggan · ${angka(masukTotal)} pesan sepanjang waktu`,
-                  `${angka(pelangganTotal, b)} customers · ${angka(masukTotal, b)} messages all time`,
-                )
-          }
-        />
-        <KartuStat
-          label={ekor("Prospek", "Prospects")}
-          nilai={a ? angka(a.prospek.hot + a.prospek.warm, b) : "—"}
-          ikon={<Flame className="size-4" aria-hidden />}
-          keterangan={a ? t("Hot + warm prospek, dinilai AI dari isi chat.", "Hot + warm prospects, rated by AI from the chat.") : undefined}
+          {a && <BatangHari b={b} label={t("Pesan masuk per hari", "Messages in per day")} data={batang(a.deret, b)} />}
+        </KartuGrafik>
+        <KartuGrafik
+          latar="hijau"
+          judul={ekor("Chat dijawab", "Chats answered")}
+          nilai={a && chat ? angka(dijawab, b) : "–"}
+          warnaNilai="text-accent-hover"
+          ket={!a ? undefined : !chat ? histori : totalChat === 0 ? t("Belum ada chat pelanggan", "No customer chats yet") : t(`dari ${angka(totalChat)} chat pelanggan`, `of ${angka(totalChat, b)} customer chats`)}
+          kanan={chat && <Cincin persen={persen(dijawab, totalChat)} label={t("Persentase chat pelanggan yang sudah dijawab", "Share of customer chats answered")} />}
         >
-          {a && (
-            <p className="flex flex-wrap gap-1.5 text-[11.5px] font-semibold tabular-nums">
-              <span className="rounded-full bg-danger-soft px-2 py-0.5 text-danger">Hot {angka(a.prospek.hot, b)}</span>
-              <span className="rounded-full bg-warning-soft px-2 py-0.5 text-warning">Warm {angka(a.prospek.warm, b)}</span>
-              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">Cold {angka(a.prospek.cold, b)}</span>
+          {chat && totalChat > 0 ? (
+            <p className="t-ik flex flex-wrap items-center gap-x-5 gap-y-1 pt-3 text-muted">
+              <span className="flex items-center gap-2" title={t("Dijawab AI", "Answered by AI")}>
+                <RobotIsi className="size-[18px] text-accent" aria-hidden /> <b className="t-ln text-fg">{angka(chat.ai, b)}</b> {t("oleh AI", "by the AI")}
+              </span>
+              <span className="flex items-center gap-2" title={t("Hanya dijawab manusia dari HP", "Answered only by a person from the phone")}>
+                <UserIsi className="size-[18px] text-kunyit-tua" aria-hidden /> <b className="t-ln text-fg">{angka(chat.admin, b)}</b> {t("oleh Anda", "by you")}
+              </span>
+              <span className="flex items-center gap-2" title={t("Belum dijawab AI maupun Anda di periode ini", "Not answered by the AI or you in this period")}>
+                <JamIsi className={`size-[18px] ${chat.belum - chat.disaring > 0 ? "text-danger" : "text-faint"}`} aria-hidden /> <b className="t-ln text-fg">{angka(chat.belum, b)}</b> {t("belum", "unanswered")}
+                {chat.belum > 0 && chat.disaring > 0 && t(` (${angka(chat.disaring)} spam/disaring)`, ` (${angka(chat.disaring, b)} spam/filtered)`)}
+              </span>
             </p>
+          ) : (
+            a && !chat && <p className="t-ik text-muted">{t(`AI mengirim ${angka(a.dibalas)} balasan di periode ini.`, `The AI sent ${angka(a.dibalas, b)} replies in this period.`)}</p>
           )}
-        </KartuStat>
+        </KartuGrafik>
+        <KartuProspek
+          b={b}
+          className="md:max-xl:col-span-2"
+          hot={prospek.hot}
+          warm={prospek.warm}
+          cold={prospek.cold}
+          beli={a?.beli ?? 0}
+          ket={!a ? t("Belum dipilih", "Not picked yet") : label ? t(`${angka(orang)} orang ${label}`, `${angka(orang, b)} ${orang === 1 ? "person" : "people"} · ${label}`) : t(`${angka(orang)} orang`, `${angka(orang, b)} ${orang === 1 ? "person" : "people"}`)}
+        />
       </div>
+
+      <p className="t-ik text-muted">
+        {a && a.pelanggan === null
+          ? `${histori} `
+          : a
+            ? t(`${angka(a.pelanggan ?? 0)} pelanggan chat di periode ini. `, `${angka(a.pelanggan ?? 0, b)} ${a.pelanggan === 1 ? "customer" : "customers"} chatted in this period. `)
+            : ""}
+        {t(
+          `Sepanjang waktu ada ${angka(pelangganTotal)} pelanggan dan ${angka(masukTotal)} pesan. Status prospek dinilai AI dari isi chat.`,
+          `All time: ${angka(pelangganTotal, b)} customers and ${angka(masukTotal, b)} messages. Prospect status is rated by AI from the chat.`,
+        )}
+      </p>
     </section>
   );
 }

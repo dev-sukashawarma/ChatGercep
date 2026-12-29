@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useEffect } from "react";
-import { LogOut } from "lucide-react";
+import { LogOut } from "@/components/ikon";
 import { gantiPasswordAction, keluarSemuaAction, ubahProfilAction } from "@/app/actions";
 import { useBahasa } from "@/components/bahasa";
 import { Pesan, SubmitButton, TombolKonfirmasi } from "@/components/ui";
@@ -10,7 +10,7 @@ export function FormProfil({ nama, email }: { nama: string; email: string }) {
   const { t } = useBahasa();
   const [hasil, aksi] = useActionState(ubahProfilAction, null);
   return (
-    <form action={aksi} className="grid gap-4 sm:grid-cols-2">
+    <form action={aksi} className="max-w-xl space-y-5">
       <div>
         <label htmlFor="nama" className="label">
           {t("Nama", "Name")}
@@ -23,7 +23,7 @@ export function FormProfil({ nama, email }: { nama: string; email: string }) {
         </label>
         <input id="email" value={email} readOnly disabled className="field opacity-70" />
       </div>
-      <div className="flex items-center gap-3 sm:col-span-2">
+      <div className="flex items-center gap-3">
         <SubmitButton>{t("Simpan profil", "Save profile")}</SubmitButton>
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
       </div>
@@ -39,7 +39,7 @@ export function FormPassword({ punyaPassword }: { punyaPassword: boolean }) {
     if (hasil?.ok) ref.current?.reset();
   }, [hasil]);
   return (
-    <form ref={ref} action={aksi} className={`grid gap-4 ${punyaPassword ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+    <form ref={ref} action={aksi} className="max-w-xl space-y-5">
       {punyaPassword && (
         <div>
           <label htmlFor="lama" className="label">
@@ -60,7 +60,7 @@ export function FormPassword({ punyaPassword }: { punyaPassword: boolean }) {
         </label>
         <input id="ulang" name="ulang" type="password" autoComplete="new-password" required maxLength={200} className="field" />
       </div>
-      <div className={`flex items-center gap-3 ${punyaPassword ? "sm:col-span-3" : "sm:col-span-2"}`}>
+      <div className="flex items-center gap-3">
         <SubmitButton>{punyaPassword ? t("Ganti password", "Change password") : t("Pasang password", "Set password")}</SubmitButton>
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
       </div>
@@ -75,8 +75,8 @@ export function FormKeluarSemua() {
       label={t("Keluarkan perangkat lain", "Sign out other devices")}
       tanya={t("Yakin?", "Are you sure?")}
       ya={t("Keluarkan", "Sign out")}
-      className="btn btn-ghost border border-line"
-      ikon={<LogOut className="size-4" aria-hidden />}
+      className="btn btn-ghost btn-kecil"
+      ikon={<LogOut aria-hidden />}
       aksi={keluarSemuaAction}
     />
   );

@@ -1,22 +1,11 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BadgeCheck,
-  Bot,
-  CalendarClock,
-  ChevronRight,
-  CircleCheck,
-  Clock,
-  Gauge,
-  Phone,
-  TrendingUp,
-  Users,
-  WifiOff,
-} from "lucide-react";
-import { Delta, KartuStat, KartuUtama, Meter, Sparkline } from "@/components/stat";
+import { CalendarClock, ChevronRight, Gauge, WifiOff, Clock } from "@/components/ikon";
+import { LencanaUbah, Meter, emberHari } from "@/components/stat";
 import { GrafikAktivitas } from "@/components/grafik-aktivitas";
-import { angka, angkaRingkas, rupiahRingkas, tanggal, waktuSingkatWib } from "@/lib/format";
+import { BatangHari, GarisIsi, KartuGrafik } from "@/components/kartu-grafik";
+import { JudulBagian, TautanPanah, kelasBaris } from "@/components/pola";
+import { angka, rupiahRingkas, tanggal, waktuSingkatWib } from "@/lib/format";
 import { HARI_GRAFIK, MIN_TUNAI, PILIHAN_PERIODE, kpiAdminSemuaPeriode, labelPeriode, type KpiAdmin, type Periode } from "@/lib/kpi";
 import { infoKurs } from "@/lib/kurs";
 import { daftarLog } from "@/lib/pengguna";
@@ -26,15 +15,15 @@ import { infoSesi } from "@/lib/wa";
 import { sekarang } from "@/lib/db";
 import type { DataMaskot } from "@/components/maskot/pesan";
 import { MaskotPeriode, PanelPeriode } from "./periode-klien";
-import { TUR_ADMIN } from "@/components/isi-tur";
+import { TUR_ADMIN_RINCIAN } from "@/components/isi-tur";
 import { TurOtomatis } from "@/components/tur";
 import { WaStatusProvider } from "@/components/wa-status";
 import { turSelesai } from "@/lib/pengguna";
 
 /**
- * Ringkasan panel admin sebagai dashboard KPI: empat angka kunci untuk periode pilihan (dibanding periode sama
- * panjang sebelumnya, kecuali semua waktu), jalur angka pendukung, grafik aktivitas 14 hari, daftar yang perlu
- * ditindaklanjuti, sebaran paket, dan tindakan admin terakhir.
+ * Angka lengkap panel admin: empat kartu grafik untuk periode pilihan (dibanding periode sama panjang sebelumnya,
+ * kecuali semua waktu), angka pendukung sebagai baris, grafik aktivitas 14 hari, daftar yang perlu ditindaklanjuti,
+ * sebaran paket, dan tindakan admin terakhir.
  */
 
 export async function KpiRingkasan() {
@@ -85,13 +74,13 @@ export async function KpiRingkasan() {
   ) as unknown as Record<Periode, DataMaskot>;
 
   return (
-    <div className="space-y-4 lg:space-y-6">
-      <TurOtomatis nama="admin" langkah={TUR_ADMIN} sudah={tur.includes("admin")} />
+    <div className="space-y-10">
+      <TurOtomatis nama="admin-rincian" langkah={TUR_ADMIN_RINCIAN} sudah={tur.includes("admin-rincian")} />
       {/* Poller status hanya untuk maskot (koneksi, kesehatan AI, detak balasan semua nomor): satu permintaan ringan per 20 dtk. */}
       <WaStatusProvider>
-        <MaskotPeriode tur={{ nama: "admin", langkah: TUR_ADMIN }} data={dataMaskot} />
+        <MaskotPeriode tur={{ nama: "admin-rincian", langkah: TUR_ADMIN_RINCIAN }} data={dataMaskot} />
       </WaStatusProvider>
-      <section data-tur="admin-kpi" aria-label="Angka kunci" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <section data-tur="admin-kpi" aria-label="Angka kunci" className="grid gap-4 md:grid-cols-2">
         {PILIHAN_PERIODE.map(({ id }) => (
           <PanelPeriode key={id} id={id}>
             <KartuKunci a={per[id]} />
@@ -99,98 +88,96 @@ export async function KpiRingkasan() {
         ))}
       </section>
 
-      {/* Garis pemisah 1px = celah grid di atas latar garis, rapi di 2 maupun 4 kolom. */}
-      <section data-tur="admin-pendukung" aria-label="Angka pendukung" className="card grid grid-cols-2 gap-px overflow-hidden bg-line md:grid-cols-4">
+      <section data-tur="admin-pendukung" aria-labelledby="judul-pendukung">
+        <JudulBagian id="judul-pendukung" judul="Angka pendukung" />
         {PILIHAN_PERIODE.map(({ id }) => {
           const { k: kp, banding, lbl } = per[id];
           return (
             <PanelPeriode key={id} id={id}>
-              <Pendukung href="/admin/pengguna" ikon={<Users className="size-4" aria-hidden />} label={banding ? `Pendaftar baru · ${lbl}` : "Total pendaftar"} nilai={angka(kp.akun.baruKini)}>
-                {banding && <Delta kini={kp.akun.baruKini} lalu={kp.akun.baruLalu} pembanding={PEMBANDING} />}
-                <p className="mt-1">
-                  Total {angka(k.akun.total)} akun · {angka(k.akun.diblokir)} diblokir
-                </p>
+              <Pendukung
+                href="/admin/pengguna"
+                label={banding ? `Pendaftar baru · ${lbl}` : "Total pendaftar"}
+                nilai={angka(kp.akun.baruKini)}
+                ubah={banding && <LencanaUbah kini={kp.akun.baruKini} lalu={kp.akun.baruLalu} latar="bg-subtle" />}
+              >
+                Total {angka(k.akun.total)} akun · {angka(k.akun.diblokir)} diblokir
+              </Pendukung>
+              <Pendukung href="/admin/transaksi" label="Pembayaran lunas" nilai={angka(kp.pendapatan.transaksi)}>
+                {[
+                  `Rp${angka(kp.pendapatan.kini)}`,
+                  kp.pendapatan.transaksiVoucher ? `termasuk ${angka(kp.pendapatan.transaksiVoucher)} voucher ${rupiahRingkas(kp.pendapatan.voucher)}` : "",
+                  kp.pendapatan.simbolis ? `${angka(kp.pendapatan.simbolis)} transaksi Rp1 (gratis/tes) tidak dihitung` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </Pendukung>
             </PanelPeriode>
           );
         })}
-        <Pendukung
-          href="/admin/pengguna"
-          ikon={<Phone className="size-4" aria-hidden />}
-          label="Nomor terhubung"
-          nilai={
-            <>
-              {angka(terhubung)}
-              <span className="text-[15px] font-semibold text-muted"> / {angka(k.nomor.tertaut.length)} tertaut</span>
-            </>
-          }
-        >
+        <Pendukung href="/admin/pengguna" label="Nomor terhubung" nilai={`${angka(terhubung)} / ${angka(k.nomor.tertaut.length)}`}>
           {terputus.length > 0 ? (
-            <p className="flex items-center gap-1 font-medium text-danger">
-              <WifiOff className="size-3.5" aria-hidden /> {angka(terputus.length)} tertaut tapi terputus
-            </p>
+            <span className="text-danger">{angka(terputus.length)} tertaut tapi terputus</span>
           ) : k.nomor.tertaut.length === 0 ? (
-            <p>Belum ada nomor tertaut</p>
+            "Belum ada nomor tertaut"
           ) : (
-            <p className="flex items-center gap-1 font-medium text-success">
-              <CircleCheck className="size-3.5" aria-hidden /> Semua tersambung
-            </p>
-          )}
-          <p className="mt-1">Total {angka(k.nomor.total)} nomor dibuat pengguna</p>
+            <span className="text-accent-hover">Semua tersambung</span>
+          )}{" "}
+          · total {angka(k.nomor.total)} nomor dibuat pengguna
         </Pendukung>
-        <Pendukung href="/admin/pengguna" ikon={<CalendarClock className="size-4" aria-hidden />} label="Langganan berakhir" nilai={angka(k.berakhir.length)}>
-          <p>{k.berakhir.length ? "Belum diperpanjang" : "Tidak ada yang berakhir"}</p>
-          <p className="mt-1">Dalam 7 hari ke depan · {angka(k.kuotaMenipis.length)} kuota menipis</p>
+        <Pendukung href="/admin/pengguna" label="Langganan berakhir" nilai={angka(k.berakhir.length)}>
+          {k.berakhir.length ? "Belum diperpanjang" : "Tidak ada yang berakhir"} dalam 7 hari ke depan · {angka(k.kuotaMenipis.length)} kuota menipis
         </Pendukung>
-        <Pendukung href="/admin/transaksi" ikon={<Clock className="size-4" aria-hidden />} label="Pembayaran menunggu" nilai={angka(k.menunggu.jumlah)}>
-          <p>{k.menunggu.jumlah ? `Rp${angka(k.menunggu.nilai)} belum dibayar` : "Tidak ada tagihan tertunda"}</p>
-          <p className="mt-1">Dibuat 7 hari terakhir</p>
+        <Pendukung href="/admin/transaksi" label="Pembayaran menunggu" nilai={angka(k.menunggu.jumlah)}>
+          {k.menunggu.jumlah ? `Rp${angka(k.menunggu.nilai)} belum dibayar` : "Tidak ada tagihan tertunda"} · dibuat 7 hari terakhir
         </Pendukung>
+        {k.berbayar.gratis > 0 && (
+          <Pendukung href="/admin/pengguna" label="Paket gratis" nilai={angka(k.berbayar.gratis)}>
+            Tidak dihitung sebagai pelanggan berbayar
+          </Pendukung>
+        )}
       </section>
 
-      <div className="grid grid-cols-1 gap-4 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <GrafikAktivitas titik={grafik} judul={`Aktivitas semua nomor · ${HARI_GRAFIK} hari`} penuh />
-        <PerluPerhatian k={k} terputus={terputus} kini={kini} />
-      </div>
+      <GrafikAktivitas titik={grafik} judul={`Aktivitas semua nomor · ${HARI_GRAFIK} hari`} />
+      <PerluPerhatian k={k} terputus={terputus} kini={kini} />
+      <PerPaket k={k} per={per} />
 
-      <div className="grid grid-cols-1 gap-4 lg:gap-6 xl:grid-cols-2">
-        <PerPaket k={k} per={per} />
-        <section className="card p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[15px] font-bold tracking-tight">Tindakan admin terakhir</h2>
-            <Link href="/admin/log" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-accent hover:underline">
-              Lihat semua <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
-          </div>
-          {log.length === 0 ? (
-            <p className="mt-4 text-[13px] text-muted">Belum ada tindakan.</p>
-          ) : (
-            <ol data-analitik-privat className="mt-3 divide-y divide-line">
-              {log.map((l) => (
-                <li key={l.id} className="flex items-baseline justify-between gap-3 py-2.5 text-[12.5px]">
-                  <p className="min-w-0">
-                    <span className="font-semibold">{l.admin}</span> <span className="text-muted">{l.aksi}</span>
-                    {l.sasaran && <span className="font-semibold"> {l.sasaran}</span>}
-                    {l.detail && <span className="block truncate text-faint">{l.detail}</span>}
+      <section aria-labelledby="judul-log">
+        <JudulBagian id="judul-log" judul="Tindakan admin terakhir" aksi={<TautanPanah href="/admin/log">Lihat semua</TautanPanah>} />
+        {log.length === 0 ? (
+          <p className="t-in border-y border-line py-7 text-muted">Belum ada tindakan.</p>
+        ) : (
+          <ol data-analitik-privat>
+            {log.map((l) => (
+              <li key={l.id} className={`${kelasBaris} justify-between`}>
+                <div className="min-w-0">
+                  <p className="t-lb">
+                    {l.admin} <span className="t-in text-muted">{l.aksi}</span>
+                    {l.sasaran && ` ${l.sasaran}`}
                   </p>
-                  <time className="shrink-0 text-[11.5px] text-faint tabular-nums">{waktuSingkatWib(l.waktu, kini)}</time>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-      </div>
+                  {l.detail && <p className="t-in truncate text-muted">{l.detail}</p>}
+                </div>
+                <time className="t-ik shrink-0 text-muted tabular-nums">{waktuSingkatWib(l.waktu, kini)}</time>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
 
-      <p className="text-[11.5px] text-faint">
-        {PILIHAN_PERIODE.map(({ id }) => (
-          <PanelPeriode key={id} id={id} sebaris>
-            {per[id].banding ? `Angka ${per[id].lbl} dibanding rentang sama panjang tepat sebelumnya` : "Angka sepanjang waktu sejak layanan berjalan"}
-          </PanelPeriode>
-        ))}
-        , tanggal menurut WIB. Pendapatan = pembayaran lunas bernilai
-        minimal Rp{angka(MIN_TUNAI)} (Midtrans, iPaymu, voucher berbayar, dan pembayaran yang dicatat admin); paket gratis dari admin, voucher gratis,
-        dan transaksi tes Rp1 tidak dihitung. Pelanggan berbayar = akun dengan langganan aktif hasil pembayaran. Biaya AI dalam Rp memakai kurs Rp{angka(kurs)}/USD, sumber: {kursI.cadangan ? "perkiraan cadangan" : kursI.sumber}.
-      </p>
+      <details>
+        <summary data-analitik="Cara angka dihitung" className="t-lk cursor-pointer text-accent select-none">
+          Cara angka dihitung
+        </summary>
+        <p className="t-ik mt-2 max-w-2xl text-muted">
+          {PILIHAN_PERIODE.map(({ id }) => (
+            <PanelPeriode key={id} id={id} sebaris>
+              {per[id].banding ? `Angka ${per[id].lbl} dibanding rentang sama panjang tepat sebelumnya` : "Angka sepanjang waktu sejak layanan berjalan"}
+            </PanelPeriode>
+          ))}
+          , tanggal menurut WIB. Pendapatan = pembayaran lunas bernilai minimal Rp{angka(MIN_TUNAI)} (Midtrans, iPaymu, voucher berbayar, dan pembayaran
+          yang dicatat admin); paket gratis dari admin, voucher gratis, dan transaksi tes Rp1 tidak dihitung. Pelanggan berbayar = akun dengan langganan
+          aktif hasil pembayaran. Biaya AI dalam Rp memakai kurs Rp{angka(kurs)}/USD, sumber: {kursI.cadangan ? "perkiraan cadangan" : kursI.sumber}.
+        </p>
+      </details>
     </div>
   );
 }
@@ -232,112 +219,123 @@ function angkaPeriode(k: KpiAdmin, kurs: number): AngkaPeriode {
   };
 }
 
-const PEMBANDING = "periode sebelumnya";
+const WARNA_PAKET = ["bg-accent", "bg-kunyit", "bg-nila", "bg-sambal"];
+const urutPaket = (nama: string): number => {
+  const i = ["starter", "bisnis", "pro"].indexOf(nama.toLowerCase());
+  return i < 0 ? 9 : i;
+};
 
-/** Empat angka kunci satu periode (anak langsung grid section "Angka kunci"). */
+/** Empat kartu grafik satu periode (anak langsung grid section "Angka kunci"). */
 function KartuKunci({ a }: { a: AngkaPeriode }) {
-  const { k, lbl, banding, biaya, laba, labaLalu, margin, rasioBalas, konversi, pendapatanKumulatif } = a;
+  const { k, banding, biaya, laba, labaLalu, margin, rasioBalas, konversi, pendapatanKumulatif } = a;
+  // Urut harga paket supaya warnanya tetap walau jumlahnya bergeser.
+  const paket = [...k.berbayar.perPaket].sort((x, y) => urutPaket(x.nama) - urutPaket(y.nama)).slice(0, 4);
+  const total = Math.max(1, paket.reduce((n, p) => n + p.jumlah, 0));
   return (
     <>
-      <KartuUtama
-        label={`Pendapatan · ${lbl}`}
+      <KartuGrafik
+        latar="kuning"
+        judul="Pendapatan"
         nilai={rupiahRingkas(k.pendapatan.kini)}
-        delta={banding && <Delta kini={k.pendapatan.kini} lalu={k.pendapatan.lalu} format={rupiahRingkas} pembanding={PEMBANDING} gelap />}
-        keterangan={[
-          `Rp${angka(k.pendapatan.kini)} dari ${angka(k.pendapatan.transaksi)} pembayaran`,
-          k.pendapatan.transaksiVoucher ? `termasuk ${angka(k.pendapatan.transaksiVoucher)} voucher ${rupiahRingkas(k.pendapatan.voucher)}` : "",
-          k.pendapatan.simbolis ? `${angka(k.pendapatan.simbolis)} transaksi Rp1 (gratis/tes) tidak dihitung` : "",
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-        tren={pendapatanKumulatif}
-      />
-      <KartuStat
-        label="Pelanggan berbayar"
+        kanan={banding && <LencanaUbah kini={k.pendapatan.kini} lalu={k.pendapatan.lalu} mode="selisih" format={rupiahRingkas} />}
+      >
+        <GarisIsi label="Pendapatan kumulatif sepanjang periode ini" data={pendapatanKumulatif} />
+      </KartuGrafik>
+      <KartuGrafik
+        latar="hijau"
+        judul="Pelanggan berbayar"
         nilai={angka(k.berbayar.kini)}
-        ikon={<BadgeCheck className="size-4" aria-hidden />}
-        delta={banding && <Delta kini={k.berbayar.kini} lalu={k.berbayar.lalu} mode="selisih" pembanding="awal periode" />}
-        keterangan={[
-          konversi === null ? "Belum ada akun pengguna" : `${konversi}% dari ${angka(k.akun.pengguna)} akun pengguna`,
-          k.berbayar.gratis ? `+${angka(k.berbayar.gratis)} paket gratis tidak dihitung` : "",
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+        warnaNilai="text-accent-hover"
+        ket={konversi === null ? "Belum ada akun pengguna" : `${konversi}% dari ${angka(k.akun.pengguna)} akun pengguna`}
+        kanan={banding && <LencanaUbah kini={k.berbayar.kini} lalu={k.berbayar.lalu} mode="selisih" pembanding="awal periode" />}
       >
-        <Sparkline nilai={k.berbayar.harian.map((d) => d.nilai)} className="h-9 w-[calc(100%-6px)]" />
-      </KartuStat>
-      <KartuStat
-        label={`Balasan AI · ${lbl}`}
-        nilai={angkaRingkas(k.balasan.kini)}
-        ikon={<Bot className="size-4" aria-hidden />}
-        delta={banding && <Delta kini={k.balasan.kini} lalu={k.balasan.lalu} pembanding={PEMBANDING} />}
-        keterangan={rasioBalas === null ? "Belum ada pesan masuk" : `${rasioBalas}% dari ${angka(k.balasan.masuk)} pesan masuk`}
+        <div aria-hidden className="flex h-5 gap-[3px]">
+          {paket.map((p, i) => (
+            <span key={p.nama} className={`min-w-1.5 rounded-[2px] first:rounded-l-lg last:rounded-r-lg ${WARNA_PAKET[i]}`} style={{ flexGrow: p.jumlah / total, flexBasis: 0 }} />
+          ))}
+        </div>
+        <p className="t-ik mt-3 flex flex-wrap gap-x-3.5 gap-y-1 text-muted">
+          {paket.length === 0 && "Belum ada pelanggan berbayar"}
+          {paket.map((p, i) => (
+            <span key={p.nama} className="inline-flex items-center gap-1.5">
+              <span aria-hidden className={`size-2.5 rounded-[3px] ${WARNA_PAKET[i]}`} /> {p.nama} {angka(p.jumlah)}
+            </span>
+          ))}
+        </p>
+      </KartuGrafik>
+      <KartuGrafik
+        judul="Balasan AI"
+        nilai={angka(k.balasan.kini)}
+        ket={rasioBalas === null ? "Belum ada pesan masuk" : `${rasioBalas}% dari ${angka(k.balasan.masuk)} pesan masuk`}
+        kanan={banding && <LencanaUbah kini={k.balasan.kini} lalu={k.balasan.lalu} />}
       >
-        <Sparkline nilai={k.balasan.harian.map((d) => d.dibalas)} className="h-9 w-[calc(100%-6px)]" />
-      </KartuStat>
-      <KartuStat
-        className="col-span-2 xl:col-span-1"
-        label={`Laba kotor · ${lbl}`}
-        nilai={<span className={laba < 0 ? "text-danger" : ""}>{rupiahRingkas(laba)}</span>}
-        ikon={<TrendingUp className="size-4" aria-hidden />}
-        delta={banding && <Delta kini={laba} lalu={labaLalu} format={rupiahRingkas} pembanding={PEMBANDING} />}
-        keterangan={
-          margin === null
-            ? `Biaya AI ${rupiahRingkas(biaya)} · belum ada pendapatan`
-            : `Margin ${margin}% · pendapatan dikurangi biaya AI ${rupiahRingkas(biaya)}`
-        }
+        <BatangHari label="Balasan AI sepanjang periode ini" tinggi={60} data={emberHari(k.balasan.harian.map((d) => ({ tanggal: d.tanggal, nilai: d.dibalas })))} />
+      </KartuGrafik>
+      <KartuGrafik
+        latar="putih"
+        judul="Laba kotor"
+        nilai={rupiahRingkas(laba)}
+        warnaNilai={laba < 0 ? "text-danger" : ""}
+        ket={margin === null ? "Belum ada pendapatan" : `Margin ${margin}%, pendapatan dikurangi biaya AI`}
+        kanan={banding && <LencanaUbah kini={laba} lalu={labaLalu} mode="selisih" format={rupiahRingkas} latar="bg-subtle" />}
       >
-        {margin !== null && (
-          <Meter persen={margin} label={`Margin laba kotor ${lbl}`} nada={margin >= 50 ? "normal" : margin >= 20 ? "waspada" : "bahaya"} />
-        )}
-      </KartuStat>
+        {/* Bukan BarisBatang: angka rupiah panjang menimpa batangnya di HP. */}
+        <dl className="flex flex-col gap-1.5">
+          {[
+            { nama: "Pendapatan", nilai: k.pendapatan.kini, warna: "bg-accent" },
+            { nama: "Biaya AI", nilai: biaya, warna: "bg-kunyit" },
+          ].map((d) => (
+            <div key={d.nama} className="flex h-7 items-center gap-3">
+              <dt className="t-lk w-24 shrink-0">{d.nama}</dt>
+              <dd className="flex min-w-0 flex-1 items-center gap-3">
+                <span aria-hidden className="h-3 min-w-0 flex-1 overflow-hidden rounded-md bg-subtle">
+                  {d.nilai > 0 && <span className={`block h-full min-w-3 rounded-md ${d.warna}`} style={{ width: `${(d.nilai / Math.max(1, k.pendapatan.kini, biaya)) * 100}%` }} />}
+                </span>
+                <span className="t-ln w-24 shrink-0 text-right tabular-nums">{rupiahRingkas(d.nilai)}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </KartuGrafik>
     </>
   );
 }
 
 const LBLX = (l: string) => l.charAt(0).toUpperCase() + l.slice(1);
 
-/** Satu sel di jalur angka pendukung; bisa berupa tautan ke halaman terkait. */
-function Pendukung({ href, ikon, label, nilai, children }: { href?: string; ikon: ReactNode; label: string; nilai: ReactNode; children: ReactNode }) {
-  const isi = (
-    <>
-      <p className="flex items-start gap-1.5 text-[12px] leading-snug font-medium text-muted">
-        <span className="mt-px shrink-0 text-faint">{ikon}</span>
-        <span className="min-w-0">{label}</span>
-        {href && <ChevronRight className="ml-auto size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />}
-      </p>
-      <p className="mt-1.5 text-[22px] leading-none font-bold tracking-tight">{nilai}</p>
-      <div className="mt-2 text-[11.5px] leading-snug text-muted">{children}</div>
-    </>
-  );
-  const kelas = "min-w-0 bg-surface p-4 sm:p-5";
-  return href ? (
-    <Link href={href} data-analitik={label} className={`group ${kelas} transition-colors hover:bg-subtle`}>
-      {isi}
+/** Satu baris angka pendukung; seluruh barisnya tautan ke halaman terkait. */
+function Pendukung({ href, label, nilai, ubah, children }: { href: string; label: string; nilai: ReactNode; ubah?: ReactNode; children: ReactNode }) {
+  return (
+    <Link href={href} data-analitik={label} className={`${kelasBaris} group`}>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="t-lb">{label}</span>
+        <span className="t-in text-muted">{children}</span>
+      </span>
+      <span className="hidden sm:block">{ubah}</span>
+      <span className="t-k shrink-0 tabular-nums">{nilai}</span>
+      <ChevronRight className="size-5 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
     </Link>
-  ) : (
-    <div className={kelas}>{isi}</div>
   );
 }
 
 type Nada = "bahaya" | "waspada";
-const WARNA_NADA: Record<Nada, string> = { bahaya: "bg-danger-soft text-danger", waspada: "bg-warning-soft text-warning" };
+const WARNA_NADA: Record<Nada, string> = { bahaya: "text-danger", waspada: "text-kunyit-tua" };
 const LABEL_NADA: Record<Nada, string> = { bahaya: "Penting", waspada: "Perhatian" };
 
 function Butir({ nada, ikon, judul, isi, href, children }: { nada: Nada; ikon: ReactNode; judul: ReactNode; isi: ReactNode; href: string; children?: ReactNode }) {
   return (
-    <li>
-      <Link href={href} data-analitik="Buka butir perhatian" className="group -mx-2 flex items-start gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-subtle">
-        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${WARNA_NADA[nada]}`}>
-          {ikon}
-          <span className="sr-only">{LABEL_NADA[nada]}:</span>
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-semibold">{judul}</span>
-          <span className="block text-[12px] leading-snug text-muted">{isi}</span>
-          {children}
-        </span>
-        <ChevronRight className="mt-1.5 size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
+    <li className={kelasBaris}>
+      <span className={`shrink-0 [&>svg]:size-6 ${WARNA_NADA[nada]}`}>
+        {ikon}
+        <span className="sr-only">{LABEL_NADA[nada]}:</span>
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="t-lb truncate">{judul}</p>
+        <p className="t-in text-muted">{isi}</p>
+        {children}
+      </div>
+      <Link href={href} data-analitik="Buka butir perhatian" className="btn btn-ghost btn-kecil shrink-0">
+        Lihat<span className="sr-only"> {judul}</span>
       </Link>
     </li>
   );
@@ -352,27 +350,16 @@ function sisaWaktu(sampai: number, kini: number): string {
 function PerluPerhatian({ k, terputus, kini }: { k: KpiAdmin; terputus: KpiAdmin["nomor"]["tertaut"]; kini: number }) {
   const jumlah = (terputus.length ? 1 : 0) + (k.menunggu.jumlah ? 1 : 0) + k.berakhir.length + k.kuotaMenipis.length;
   return (
-    <section data-tur="admin-perhatian" aria-labelledby="judul-perhatian" className="card flex min-w-0 flex-col p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="judul-perhatian" className="text-[15px] font-bold tracking-tight">
-          Perlu perhatian
-        </h2>
-        {jumlah > 0 && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11.5px] font-semibold text-warning tabular-nums">{angka(jumlah)}</span>}
-      </div>
+    <section data-tur="admin-perhatian" aria-labelledby="judul-perhatian">
+      <JudulBagian id="judul-perhatian" judul="Perlu perhatian" aksi={jumlah > 0 && <span className="t-lm inline-flex h-7 items-center rounded-lg bg-kunyit-soft px-2.5 text-kunyit-tua">{angka(jumlah)} butir</span>} />
       {jumlah === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
-          <span className="grid size-11 place-items-center rounded-full bg-success-soft text-success">
-            <CircleCheck className="size-5" aria-hidden />
-          </span>
-          <p className="mt-3 text-[13.5px] font-semibold">Semua aman</p>
-          <p className="mt-0.5 max-w-64 text-[12.5px] text-muted">Tidak ada nomor terputus, tagihan tertunda, langganan hampir habis, atau kuota menipis.</p>
-        </div>
+        <p className="t-in border-y border-line py-7 text-muted">Semua aman. Tidak ada nomor terputus, tagihan tertunda, langganan hampir habis, atau kuota menipis.</p>
       ) : (
-        <ul data-analitik-privat className="mt-2 space-y-0.5">
+        <ul data-analitik-privat>
           {terputus.length > 0 && (
             <Butir
               nada="bahaya"
-              ikon={<WifiOff className="size-4" aria-hidden />}
+              ikon={<WifiOff aria-hidden />}
               judul={`${angka(terputus.length)} nomor WhatsApp terputus`}
               isi={`AI tidak membalas di sana: ${terputus
                 .slice(0, 2)
@@ -384,7 +371,7 @@ function PerluPerhatian({ k, terputus, kini }: { k: KpiAdmin; terputus: KpiAdmin
           {k.menunggu.jumlah > 0 && (
             <Butir
               nada="waspada"
-              ikon={<Clock className="size-4" aria-hidden />}
+              ikon={<Clock aria-hidden />}
               judul={`${angka(k.menunggu.jumlah)} pembayaran menunggu`}
               isi={`Rp${angka(k.menunggu.nilai)} belum dibayar (7 hari terakhir)`}
               href="/admin/transaksi"
@@ -397,12 +384,12 @@ function PerluPerhatian({ k, terputus, kini }: { k: KpiAdmin; terputus: KpiAdmin
               <Butir
                 key={`kuota-${q.userId}`}
                 nada={habis ? "bahaya" : "waspada"}
-                ikon={<Gauge className="size-4" aria-hidden />}
+                ikon={<Gauge aria-hidden />}
                 judul={q.email}
                 isi={`${habis ? "Kuota habis" : `Kuota ${p}% terpakai`} · ${angka(q.terpakai)}/${angka(q.kuota)} balasan ${q.paket}`}
                 href={`/admin/pengguna/${q.userId}`}
               >
-                <span className="mt-1.5 block">
+                <span className="mt-1.5 block max-w-xs">
                   <Meter persen={p} label={`Kuota balasan ${q.email} terpakai`} nada={habis ? "bahaya" : "waspada"} />
                 </span>
               </Butir>
@@ -412,7 +399,7 @@ function PerluPerhatian({ k, terputus, kini }: { k: KpiAdmin; terputus: KpiAdmin
             <Butir
               key={`akhir-${b.userId}`}
               nada="waspada"
-              ikon={<CalendarClock className="size-4" aria-hidden />}
+              ikon={<CalendarClock aria-hidden />}
               judul={b.email}
               isi={`${b.paket} berakhir ${tanggal(b.sampai)} · ${sisaWaktu(b.sampai, kini)}`}
               href={`/admin/pengguna/${b.userId}`}
@@ -430,57 +417,52 @@ function PerPaket({ k, per }: { k: KpiAdmin; per: Record<Periode, AngkaPeriode> 
   const gratis = Math.max(0, k.akun.pengguna - k.berbayar.kini);
   const konversi = persen(k.berbayar.kini, k.akun.pengguna);
   return (
-    <section data-tur="admin-paket" aria-labelledby="judul-paket" className="card flex flex-col p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="judul-paket" className="text-[15px] font-bold tracking-tight">
-          Pelanggan aktif per paket
-        </h2>
-        <Link href="/admin/paket" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-accent hover:underline">
-          Paket & harga <ArrowRight className="size-3.5" aria-hidden />
-        </Link>
-      </div>
-      <p className="hint mt-0.5">
-        {angka(k.berbayar.kini)} berbayar · {angka(gratis)} masih Gratis
-      </p>
+    <section data-tur="admin-paket" aria-labelledby="judul-paket">
+      <JudulBagian
+        id="judul-paket"
+        judul="Pelanggan aktif per paket"
+        teks={`${angka(k.berbayar.kini)} berbayar · ${angka(gratis)} masih Gratis`}
+        aksi={<TautanPanah href="/admin/paket">Paket & harga</TautanPanah>}
+      />
       {k.berbayar.perPaket.length === 0 ? (
-        <p className="mt-5 text-[13px] text-muted">Belum ada pelanggan berbayar. Paket bisa diberikan manual dari halaman Pengguna.</p>
+        <p className="t-in border-y border-line py-7 text-muted">Belum ada pelanggan berbayar. Paket bisa diberikan manual dari halaman Pengguna.</p>
       ) : (
-        <ul className="mt-4 space-y-3">
+        <ul>
           {k.berbayar.perPaket.map((p) => {
             const bagian = persen(p.jumlah, k.berbayar.kini) ?? 0;
             return (
-              <li key={p.nama} title={`${p.nama}: ${angka(p.jumlah)} pelanggan (${bagian}% dari berbayar)`}>
-                <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
-                  <span className="truncate font-medium">{p.nama}</span>
-                  <span className="shrink-0 tabular-nums">
-                    <span className="font-bold">{angka(p.jumlah)}</span> <span className="text-muted">· {bagian}%</span>
-                  </span>
-                </div>
-                <div className="mt-1.5 h-2 rounded-full bg-subtle">
-                  <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(2, (p.jumlah / maks) * 100)}%` }} />
-                </div>
+              <li key={p.nama} title={`${p.nama}: ${angka(p.jumlah)} pelanggan (${bagian}% dari berbayar)`} className="flex h-12 items-center gap-4">
+                <span className="t-lk w-28 shrink-0 truncate">{p.nama}</span>
+                <span aria-hidden className="h-3 min-w-0 flex-1 overflow-hidden rounded-md bg-subtle">
+                  <span className="block h-full min-w-3 rounded-md bg-accent" style={{ width: `${(p.jumlah / maks) * 100}%` }} />
+                </span>
+                <span className="w-24 shrink-0 text-right tabular-nums">
+                  <span className="t-ln">{angka(p.jumlah)}</span> <span className="t-ik text-muted">· {bagian}%</span>
+                </span>
               </li>
             );
           })}
         </ul>
       )}
-      <dl className="mt-auto grid grid-cols-2 gap-3 pt-5">
-        <div className="rounded-xl bg-subtle px-3.5 py-3">
-          <dt className="text-[11.5px] font-medium text-muted">Konversi ke berbayar</dt>
-          <dd className="mt-1 text-[18px] leading-none font-bold">{konversi === null ? "–" : `${konversi}%`}</dd>
-          <dd className="mt-1 text-[11.5px] text-muted">dari semua akun pengguna</dd>
+      <dl className="mt-3">
+        <div className={`${kelasBaris} justify-between border-t`}>
+          <dt>
+            <span className="t-lb block">Konversi ke berbayar</span>
+            <span className="t-in block text-muted">dari semua akun pengguna</span>
+          </dt>
+          <dd className="t-k">{konversi === null ? "–" : `${konversi}%`}</dd>
         </div>
-        <div className="rounded-xl bg-subtle px-3.5 py-3">
-          <dt className="text-[11.5px] font-medium text-muted">Pendapatan per pelanggan</dt>
-          {PILIHAN_PERIODE.map(({ id }) => (
-            <PanelPeriode key={id} id={id}>
-              <dd className="mt-1 text-[18px] leading-none font-bold">
-                {k.berbayar.kini ? rupiahRingkas(Math.round(per[id].k.pendapatan.kini / k.berbayar.kini)) : "–"}
-              </dd>
-              <dd className="mt-1 text-[11.5px] text-muted">{LBLX(per[id].lbl)}</dd>
-            </PanelPeriode>
-          ))}
-        </div>
+        {PILIHAN_PERIODE.map(({ id }) => (
+          <PanelPeriode key={id} id={id}>
+            <div className={`${kelasBaris} justify-between`}>
+              <dt>
+                <span className="t-lb block">Pendapatan per pelanggan</span>
+                <span className="t-in block text-muted">{LBLX(per[id].lbl)}</span>
+              </dt>
+              <dd className="t-k">{k.berbayar.kini ? rupiahRingkas(Math.round(per[id].k.pendapatan.kini / k.berbayar.kini)) : "–"}</dd>
+            </div>
+          </PanelPeriode>
+        ))}
       </dl>
     </section>
   );
@@ -488,17 +470,17 @@ function PerPaket({ k, per }: { k: KpiAdmin; per: Record<Periode, AngkaPeriode> 
 
 export function KerangkaKpi() {
   return (
-    <div aria-hidden className="space-y-4 lg:space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="col-span-2 h-44 animate-denyut rounded-2xl bg-ink/90 xl:col-span-1" />
-        <div className="card h-44 animate-denyut" />
-        <div className="card h-44 animate-denyut" />
-        <div className="card col-span-2 h-44 animate-denyut xl:col-span-1" />
+    <div aria-hidden className="space-y-10">
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="h-[212px] animate-denyut rounded-[20px] bg-kunyit-soft" />
+        <div className="h-[212px] animate-denyut rounded-[20px] bg-accent-soft/60" />
+        <div className="h-[212px] animate-denyut rounded-[20px] bg-santan" />
+        <div className="h-[212px] animate-denyut rounded-[20px] bg-subtle/60" />
       </div>
-      <div className="card h-32 animate-denyut" />
-      <div className="grid grid-cols-1 gap-4 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="card h-80 animate-denyut" />
-        <div className="card h-80 animate-denyut" />
+      <div>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="mt-4 h-20 animate-denyut border-b border-line" />
+        ))}
       </div>
     </div>
   );

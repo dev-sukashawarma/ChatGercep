@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CircleAlert, Loader2, RefreshCw, Send } from "lucide-react";
+import { CircleAlert, Loader2, RefreshCw, Send } from "@/components/ikon";
 import { type HasilLeads, leadsSetelanAction, leadsTemplatAction } from "@/app/actions-leads";
 import { BATAS_LEADS, JEDA_PENGINGAT_HARI, type SetelanLeads } from "@/lib/leads/def";
 
@@ -10,7 +10,7 @@ const JAM = Array.from({ length: BATAS_LEADS.jam[1] - BATAS_LEADS.jam[0] + 1 }, 
 
 const Pesan = ({ h }: { h: HasilLeads | null }) =>
   h?.pesan ? (
-    <div role="status" className={`text-[12.5px] ${h.ok && !h.gagal ? "text-success" : "text-danger"}`}>
+    <div role="status" className={`t-ik ${h.ok && !h.gagal ? "text-accent-hover" : "text-danger"}`}>
       <p>{h.pesan}</p>
       {h.gagal?.map((g) => (
         <p key={g} className="mt-1 break-words">
@@ -30,13 +30,13 @@ export function TombolTemplat({ belum }: { belum: number }) {
   };
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2.5">
         <button type="button" disabled={sedang} onClick={() => jalan("segarkan")} className="btn btn-ghost">
-          <RefreshCw className={`size-4 ${sedang && aksi === "segarkan" ? "animate-spin" : ""}`} aria-hidden /> Perbarui status
+          <RefreshCw className={sedang && aksi === "segarkan" ? "animate-spin" : ""} aria-hidden /> Perbarui status
         </button>
         {belum > 0 && (
           <button type="button" disabled={sedang} onClick={() => jalan("ajukan")} className="btn btn-primary">
-            {sedang && aksi === "ajukan" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />} Ajukan {belum} pesan ke Meta
+            {sedang && aksi === "ajukan" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send aria-hidden />} Ajukan {belum} pesan ke Meta
           </button>
         )}
       </div>
@@ -73,11 +73,11 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, perkiraan, halangan 
   const perHari = Math.min(antre, s.batasHari);
   const berubah = JSON.stringify(s) !== JSON.stringify(tersimpan);
   return (
-    <section className="card overflow-hidden">
-      <div className="flex items-start justify-between gap-4 p-5 sm:px-6">
+    <section>
+      <div className="flex min-h-20 items-center justify-between gap-4 border-y border-line py-3">
         <div className="min-w-0">
-          <h2 className="text-[17px] font-semibold tracking-tight">Kirim otomatis</h2>
-          <p className="mt-0.5 max-w-xl text-[13px] text-muted">{halangan ?? "Leads di antrean disapa satu per satu dengan jeda acak 1 sampai 3 menit."}</p>
+          <h2 className="t-lb">Kirim otomatis</h2>
+          <p className="t-in text-muted">{halangan ?? "Leads di antrean disapa satu per satu dengan jeda acak 1 sampai 3 menit."}</p>
         </div>
         <button
           type="button"
@@ -86,26 +86,26 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, perkiraan, halangan 
           aria-label="Kirim otomatis"
           disabled={sibuk || (!nyala && !!halangan)}
           onClick={() => (nyala ? simpan({ ...tersimpan, aktif: false }) : setYakin(true))}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${nyala ? "bg-accent" : "bg-line-strong"}`}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors before:absolute before:-inset-2 disabled:opacity-60 ${nyala ? "bg-accent" : "bg-line-strong"}`}
         >
-          <span className={`absolute top-1 left-1 size-5 rounded-full bg-white shadow transition-transform ${nyala ? "translate-x-5" : ""}`} />
+          <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white transition-transform ${nyala ? "translate-x-5" : ""}`} />
         </button>
       </div>
       {rem && !nyala && (
-        <p role="alert" className="mx-5 mb-4 flex items-start gap-2 rounded-xl bg-danger-soft px-3.5 py-3 text-[13px] text-danger sm:mx-6">
+        <p role="alert" className="t-ik mt-4 flex items-start gap-2 rounded-[14px] bg-danger-soft px-5 py-4 text-danger">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> Berhenti sendiri: {rem}. Cek isi pesan dan jenis usahanya sebelum menyalakan lagi.
         </p>
       )}
       {yakin && (
-        <div className="mx-5 mb-4 rounded-xl bg-warning-soft px-4 py-3.5 sm:mx-6">
-          <p className="text-[13.5px] font-semibold">Nyalakan pengiriman?</p>
-          <p className="mt-1 text-[13px] text-muted">
+        <div className="mt-4 rounded-[14px] bg-kunyit-soft px-5 py-4">
+          <p className="t-ln">Nyalakan pengiriman?</p>
+          <p className="t-ik mt-1 text-muted">
             {antre > 0
               ? `${angka(antre)} lead di antrean. Sekitar ${angka(perHari)} pesan per hari, perkiraan Rp${angka(perHari * perkiraan)} per hari dari saldo SendWia.`
               : "Antrean masih kosong. Pesan mulai terkirim begitu ada lead yang diantrekan."}{" "}
             Mereka belum pernah menghubungi kita, jadi mulai dari jumlah kecil. Terlalu banyak yang memblokir bisa membuat Meta membatasi nomor ini.
           </p>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex gap-2.5">
             <button type="button" disabled={sibuk} onClick={() => simpan({ ...s, aktif: true })} className="btn btn-primary">
               {sibuk && <Loader2 className="size-4 animate-spin" aria-hidden />} Ya, nyalakan
             </button>
@@ -115,27 +115,27 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, perkiraan, halangan 
           </div>
         </div>
       )}
-      <dl className="grid grid-cols-3 gap-3 border-t border-line px-5 py-4 text-[13px] sm:px-6">
+      <dl>
         {[
           ["Terkirim hari ini", `${angka(hari.terkirim)} / ${angka(tersimpan.batasHari)}`],
           ["Dibalas hari ini", angka(hari.dibalas)],
           ["Di antrean", angka(antre)],
         ].map(([k, v]) => (
-          <div key={k} className="min-w-0">
-            <dt className="text-[12px] text-muted">{k}</dt>
-            <dd className="mt-0.5 text-[16px] font-bold tabular-nums sm:text-[18px]">{v}</dd>
+          <div key={k} className="flex min-h-[76px] items-center justify-between gap-4 border-b border-line">
+            <dt className="t-lb">{k}</dt>
+            <dd className="t-k tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
-      {nyala && tahan && <p className="px-5 pb-4 text-[12.5px] text-warning sm:px-6">Sedang menunggu: {tahan}.</p>}
+      {nyala && tahan && <p className="t-ik mt-3 text-kunyit-tua">Sedang menunggu: {tahan}.</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           simpan(s);
         }}
-        className="border-t border-line px-5 py-5 sm:px-6"
+        className="max-w-xl pt-5"
       >
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="space-y-5">
           <div>
             <label htmlFor="leads-batas" className="label">
               Maksimal pesan per hari
@@ -162,17 +162,17 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, perkiraan, halangan 
             </div>
           ))}
         </div>
-        <label className="mt-4 flex min-h-10 cursor-pointer items-center gap-2.5 text-[13.5px]">
-          <input type="checkbox" checked={s.pengingat} onChange={(e) => setS({ ...s, pengingat: e.target.checked })} className="size-4 shrink-0 accent-[var(--c-accent)]" />
+        <label className="t-in mt-5 flex min-h-10 cursor-pointer items-center gap-3">
+          <input type="checkbox" checked={s.pengingat} onChange={(e) => setS({ ...s, pengingat: e.target.checked })} className="size-5 shrink-0 accent-[var(--c-accent)]" />
           Kirim satu pengingat setelah {JEDA_PENGINGAT_HARI} hari ke yang sudah menerima tapi belum membalas
         </label>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={!berubah || sibuk || yakin} className="btn btn-ghost border border-line">
+          <button type="submit" disabled={!berubah || sibuk || yakin} className="btn btn-ghost">
             {sibuk && !yakin && <Loader2 className="size-4 animate-spin" aria-hidden />} Simpan setelan
           </button>
           <Pesan h={hasil} />
         </div>
-        <p className="mt-3 text-[12.5px] text-muted">Pengguna ChatGerCep dan orang yang pernah chat dilewati. Yang membalas STOP tidak pernah dihubungi lagi.</p>
+        <p className="t-ik mt-3 text-muted">Pengguna ChatGerCep dan orang yang pernah chat dilewati. Yang membalas STOP tidak pernah dihubungi lagi.</p>
       </form>
     </section>
   );

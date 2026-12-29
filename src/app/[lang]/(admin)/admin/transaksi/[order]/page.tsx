@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { sekarang } from "@/lib/db";
 import { notFound } from "next/navigation";
-import { ChevronRight, ExternalLink, Receipt, UserRound } from "lucide-react";
+import { ExternalLink } from "@/components/ikon";
+import { Avatar, JudulBagian, KepalaHalaman } from "@/components/pola";
 import { LencanaPaket } from "@/components/lencana-paket";
 import { TombolSalin } from "@/components/tombol-salin";
 import { angka, jamWib, tanggal, waktuSingkatWib } from "@/lib/format";
@@ -17,22 +18,7 @@ import { pengembalianTransaksi } from "@/lib/jaminan";
 export default function HalamanDetailTransaksi(props: PageProps<"/[lang]/admin/transaksi/[order]">) {
   return (
     <div>
-      <nav aria-label="Jejak halaman" className="mb-5">
-        <ol className="flex items-center gap-1.5 text-[13px]">
-          <li>
-            <Link href="/admin/transaksi" className="font-medium text-muted transition-colors hover:text-fg">
-              Transaksi
-            </Link>
-          </li>
-          <li aria-hidden>
-            <ChevronRight className="size-3.5 text-faint" />
-          </li>
-          <li aria-current="page" className="font-medium text-fg">
-            Detail pembelian
-          </li>
-        </ol>
-      </nav>
-      <Suspense fallback={<div aria-hidden className="card h-[520px] animate-denyut" />}>
+      <Suspense fallback={<div aria-hidden className="h-[520px] animate-denyut rounded-[20px] bg-santan" />}>
         <Isi params={props.params} />
       </Suspense>
     </div>
@@ -43,9 +29,9 @@ const waktuLengkap = (d: number) => `${tanggal(d)}, ${jamWib(d)} WIB`;
 
 function Baris({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-4">
-      <dt className="text-[12.5px] text-muted">{label}</dt>
-      <dd className="min-w-0 text-[13.5px] font-medium break-words">{children}</dd>
+    <div className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-4">
+      <dt className="t-ik text-muted">{label}</dt>
+      <dd className="t-in min-w-0 break-words">{children}</dd>
     </div>
   );
 }
@@ -69,36 +55,30 @@ async function Isi({ params }: { params: Promise<{ order: string }> }) {
   if (t.langganan_sampai) jejak.push({ label: t.langganan_sampai > kini ? "Paket aktif sampai" : "Paket berakhir", waktu: t.langganan_sampai, nada: t.langganan_sampai > kini ? "baik" : "netral" });
   jejak.sort((a, b) => a.waktu - b.waktu);
 
+  const bagian = "pb-1";
   return (
-    <div className="space-y-6">
-      <header className="card overflow-hidden">
-        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">
-              <Receipt className="size-4 text-accent" aria-hidden /> ID pembelian
-            </p>
-            <p className="mt-1 flex items-start gap-1.5">
-              <span className="min-w-0 font-mono text-lg font-bold break-all sm:text-2xl">{t.order_id}</span>
-              <TombolSalin teks={t.order_id} className="mt-0.5 max-sm:size-9!" />
-            </p>
-            <p className="mt-1 text-[12.5px] text-faint">Nomor internal #{t.id}</p>
-          </div>
-          <div className="flex flex-col items-start gap-2 sm:items-end">
-            <span className={`rounded-full px-3 py-1.5 text-[12.5px] font-bold ${st?.kelas ?? ""}`}>{st?.label ?? t.status}</span>
-            <p className="text-3xl font-extrabold tracking-tight tabular-nums">{rp(t.jumlah)}</p>
-          </div>
-        </div>
-      </header>
-
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0 space-y-6">
-          <section className="card p-5 sm:p-6">
-            <h2 className="text-[15px] font-bold">Rincian pembelian</h2>
-            <dl data-analitik-privat className="mt-2 divide-y divide-line">
+    <div>
+      <KepalaHalaman
+        judul={<span className="tabular-nums">{rp(t.jumlah)}</span>}
+        teks={
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className={`t-lm inline-flex h-7 items-center rounded-lg px-2.5 ${st?.kelas ?? ""}`}>{st?.label ?? t.status}</span>
+            <span>ID pembelian</span>
+            <span className="t-ln min-w-0 font-mono break-all text-fg">{t.order_id}</span>
+            <TombolSalin teks={t.order_id} className="max-sm:size-9!" />
+            <span>Nomor internal #{t.id}</span>
+          </span>
+        }
+      />
+      <div className="grid grid-cols-1 items-start gap-10 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-10">
+          <section>
+            <JudulBagian judul="Rincian pembelian" className={bagian} />
+            <dl data-analitik-privat className="divide-y divide-line border-b border-line">
               <Baris label="Paket">
                 <span className="flex flex-wrap items-center gap-2">
                   <LencanaPaket tingkat={tingkat} nama={t.nama_paket} />
-                  {!t.paket_id && <span className="text-[12px] text-faint">(isi khusus / paket sudah dihapus)</span>}
+                  {!t.paket_id && <span className="t-ik text-muted">(isi khusus / paket sudah dihapus)</span>}
                 </span>
               </Baris>
               <Baris label="Jumlah dibayar">{rp(t.jumlah)}</Baris>
@@ -114,7 +94,7 @@ async function Isi({ params }: { params: Promise<{ order: string }> }) {
                   <>
                     {tanggal(t.langganan_mulai)} – {tanggal(t.langganan_sampai)}
                     {t.kuota_balasan !== null && (
-                      <span className="block text-[12.5px] text-muted">
+                      <span className="t-ik block text-muted">
                         {angka(t.kuota_nomor ?? 0)} nomor · {angka(t.kuota_balasan)} balasan AI
                       </span>
                     )}
@@ -130,7 +110,7 @@ async function Isi({ params }: { params: Promise<{ order: string }> }) {
                     {rp(t.komisi.nominal)}{" "}
                     <span className="text-muted">
                       ({t.komisi.komisi_jenis === "persen" ? `${t.komisi.komisi_acuan}%` : rp(t.komisi.komisi_acuan)}) untuk{" "}
-                      <Link href={`/admin/pengguna/${t.komisi.afiliator_id}`} data-analitik="Buka pengguna" className="font-semibold text-fg hover:underline">
+                      <Link href={`/admin/pengguna/${t.komisi.afiliator_id}`} data-analitik="Buka pengguna" className="t-lk text-fg hover:underline">
                         {t.komisi.email}
                       </Link>
                     </span>
@@ -143,62 +123,60 @@ async function Isi({ params }: { params: Promise<{ order: string }> }) {
           </section>
 
           {refund && (
-            <section className="card p-5 sm:p-6" aria-labelledby="judul-refund">
-              <h2 id="judul-refund" className="mb-3 text-[15px] font-bold">
-                Pengembalian dana
-              </h2>
+            <section aria-labelledby="judul-refund">
+              <JudulBagian id="judul-refund" judul="Pengembalian dana" />
               <BarisRefund r={refund} tautan={false} />
             </section>
           )}
 
-          <section className="card p-5 sm:p-6">
-            <h2 className="text-[15px] font-bold">Jejak waktu</h2>
-            <ol className="mt-4 space-y-4 border-l border-line pl-5">
+          <section>
+            <JudulBagian judul="Jejak waktu" />
+            <ol className="ml-1.5 space-y-4 border-l border-line pl-5">
               {jejak.map((j) => (
                 <li key={`${j.label}-${j.waktu}`} className="relative">
-                  <span
-                    aria-hidden
-                    className={`absolute top-1 -left-[26px] size-2.5 rounded-full ring-4 ring-surface ${j.nada === "baik" ? "bg-success" : j.nada === "buruk" ? "bg-danger" : "bg-line-strong"}`}
-                  />
-                  <p className="text-[13.5px] font-semibold">{j.label}</p>
-                  <p className="text-[12.5px] text-muted">{waktuLengkap(j.waktu)}</p>
+                  <span aria-hidden className={`absolute top-1 -left-[26px] size-2.5 rounded-full ring-4 ring-surface ${j.nada === "baik" ? "bg-accent" : j.nada === "buruk" ? "bg-danger" : "bg-line-strong"}`} />
+                  <p className="t-ln">{j.label}</p>
+                  <p className="t-ik text-muted">{waktuLengkap(j.waktu)}</p>
                 </li>
               ))}
             </ol>
           </section>
         </div>
 
-        <div className="space-y-6">
-          <section data-analitik-privat className="card p-5">
-            <h2 className="flex items-center gap-2 text-[15px] font-bold">
-              <UserRound className="size-4 text-accent" aria-hidden /> Pembeli
-            </h2>
-            <p className="mt-3 truncate font-semibold">{t.nama_user || "(tanpa nama)"}</p>
-            <p className="truncate text-[13px] text-muted">{t.email}</p>
-            <p className="mt-0.5 text-[12px] text-faint">ID pengguna {t.user_id}</p>
-            <Link href={`/admin/pengguna/${t.user_id}`} data-analitik="Kelola pengguna" className="btn btn-ghost mt-4 w-full justify-center border border-line">
-              Kelola pengguna <ExternalLink className="size-3.5" aria-hidden />
+        <div className="space-y-10">
+          <section data-analitik-privat>
+            <JudulBagian judul="Pembeli" />
+            <div className="flex items-center gap-3 border-y border-line py-3.5">
+              <Avatar nama={t.nama_user || t.email} />
+              <div className="min-w-0">
+                <p className="t-lb truncate">{t.nama_user || "(tanpa nama)"}</p>
+                <p className="t-ik truncate text-muted">{t.email}</p>
+                <p className="t-im text-muted">ID pengguna {t.user_id}</p>
+              </div>
+            </div>
+            <Link href={`/admin/pengguna/${t.user_id}`} data-analitik="Kelola pengguna" className="btn btn-ghost mt-4">
+              Kelola pengguna <ExternalLink aria-hidden />
             </Link>
           </section>
           {t.lain.length > 0 && (
-            <section className="card overflow-hidden">
-              <h2 className="border-b border-line px-5 py-3.5 text-[13px] font-bold">Transaksi lain pengguna ini</h2>
-              <ul data-analitik-privat className="divide-y divide-line">
+            <section>
+              <JudulBagian judul="Transaksi lain pengguna ini" />
+              <ul data-analitik-privat className="border-t border-line">
                 {t.lain.map((x) => (
-                  <li key={x.order_id}>
-                    <Link href={`/admin/transaksi/${encodeURIComponent(x.order_id)}`} data-analitik="Buka transaksi" className="flex items-center justify-between gap-3 px-5 py-3 text-[12.5px] transition-colors hover:bg-subtle/60">
+                  <li key={x.order_id} className="border-b border-line">
+                    <Link href={`/admin/transaksi/${encodeURIComponent(x.order_id)}`} data-analitik="Buka transaksi" className="flex min-h-20 items-center justify-between gap-3 py-3 hover:underline">
                       <span className="min-w-0">
-                        <span className="block truncate font-mono font-semibold">{x.order_id}</span>
-                        <span className="text-muted">
+                        <span className="t-lm block truncate font-mono">{x.order_id}</span>
+                        <span className="t-ik block text-muted">
                           {x.nama_paket} · {rp(x.jumlah)} · {waktuSingkatWib(x.dibuat, kini)}
                         </span>
                       </span>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_TRX[x.status]?.kelas ?? ""}`}>{STATUS_TRX[x.status]?.label ?? x.status}</span>
+                      <span className={`t-lm inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 ${STATUS_TRX[x.status]?.kelas ?? ""}`}>{STATUS_TRX[x.status]?.label ?? x.status}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-              <Link href={`/admin/transaksi?q=${t.user_id}`} className="block border-t border-line px-5 py-3 text-center text-[12.5px] font-semibold text-accent hover:underline">
+              <Link href={`/admin/transaksi?q=${t.user_id}`} className="t-lk mt-3 inline-block text-accent hover:underline">
                 Lihat semua transaksi pengguna ini
               </Link>
             </section>

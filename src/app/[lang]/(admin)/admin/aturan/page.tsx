@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Activity, ArrowRight, Lock, Settings2 } from "lucide-react";
+import { ArrowRight, ChevronDown } from "@/components/ikon";
+import { JudulBagian, KepalaHalaman } from "@/components/pola";
 import { semuaAturan } from "@/lib/aturan";
 import { pengaturanMetaPixel } from "@/lib/meta-pixel";
 import { requireStaf } from "@/lib/session";
@@ -21,14 +22,9 @@ async function IsiAturan() {
   await requireStaf();
   const nilai = await semuaAturan();
   return (
-    <section className="card p-4 sm:p-6">
-      <h2 className="flex items-center gap-2 text-[15px] font-bold">
-        <Settings2 className="size-4 text-accent" aria-hidden /> Aturan mesin AI
-      </h2>
-      <p className="mt-0.5 text-[13px] text-muted">Berlaku langsung untuk semua bot tanpa restart; dibaca setiap balasan.</p>
-      <div className="mt-4">
-        <FormAturan nilai={nilai} />
-      </div>
+    <section>
+      <JudulBagian judul="Aturan mesin AI" teks="Berlaku langsung untuk semua bot tanpa restart; dibaca setiap balasan." />
+      <FormAturan nilai={nilai} />
     </section>
   );
 }
@@ -38,75 +34,59 @@ async function KartuRingkasPixel() {
   const px = await pengaturanMetaPixel();
   const aktif = px.aktif && Boolean(px.pixelId);
   return (
-    <section className="card p-4 sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-[15px] font-bold">
-            <Activity className="size-4 text-accent" aria-hidden /> Meta Ads Pixel
-          </h2>
-          <p className="mt-0.5 text-[13px] text-muted">
-            {aktif ? (
-              <>
-                Aktif dengan ID <code className="font-mono font-semibold text-fg">{px.pixelId}</code>
-                {px.capiToken ? " + Conversions API" : ""}.
-              </>
-            ) : (
-              "Belum diaktifkan. Pasang ID Pixel untuk melacak konversi iklan Meta Ads."
-            )}
-          </p>
-        </div>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-            aktif ? "bg-success-soft text-success" : "bg-subtle text-muted"
-          }`}
-        >
-          {aktif ? "Aktif" : "Nonaktif"}
-        </span>
+    <div className="flex min-h-20 flex-wrap items-center gap-4 border-y border-line py-3">
+      <div className="min-w-0 flex-1">
+        <p className="t-lb flex items-center gap-2">
+          Meta Ads Pixel
+          <span className={`t-lm inline-flex h-7 items-center rounded-lg px-2.5 ${aktif ? "bg-accent-soft text-accent-hover" : "bg-subtle text-muted"}`}>{aktif ? "Aktif" : "Nonaktif"}</span>
+        </p>
+        <p className="t-in text-muted">
+          {aktif ? (
+            <>
+              Aktif dengan ID <code className="font-mono text-fg">{px.pixelId}</code>
+              {px.capiToken ? " + Conversions API" : ""}.
+            </>
+          ) : (
+            "Belum diaktifkan. Pasang ID Pixel untuk melacak konversi iklan Meta Ads."
+          )}
+        </p>
       </div>
-      <div className="mt-4">
-        <Link href="/admin/pixel" className="btn btn-ghost border border-line text-[12.5px]">
-          Kelola Meta Pixel <ArrowRight className="size-3.5" aria-hidden />
-        </Link>
-      </div>
-    </section>
+      <Link href="/admin/pixel" className="btn btn-ghost">
+        Kelola Meta Pixel <ArrowRight aria-hidden />
+      </Link>
+    </div>
   );
 }
 
 export default function HalamanAturan() {
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <div>
-        <p className="text-[11.5px] font-semibold tracking-[0.08em] text-accent uppercase">Panel admin</p>
-        <h1 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-[28px]">Aturan</h1>
-        <p className="mt-1 max-w-2xl text-muted">Aturan yang berlaku untuk semua akun dan semua bot: pendaftaran, kuota gratis, pengingat, dan aturan perilaku AI.</p>
-      </div>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Suspense fallback={<div aria-hidden className="card h-[900px] animate-denyut" />}>
+    <>
+      <KepalaHalaman judul="Aturan" teks="Berlaku untuk semua akun dan bot: pendaftaran, kuota gratis, pengingat, dan perilaku AI." />
+      <div className="space-y-10">
+        <Suspense fallback={<div aria-hidden className="h-[700px] animate-denyut rounded-[20px] bg-subtle/60" />}>
           <IsiAturan />
         </Suspense>
-        <div className="space-y-6">
-          <Suspense fallback={<div aria-hidden className="card h-[420px] animate-denyut" />}>
-            <Pengaturan />
-          </Suspense>
-          <Suspense fallback={<div aria-hidden className="card h-[140px] animate-denyut" />}>
+        <Suspense fallback={<div aria-hidden className="h-[420px] animate-denyut rounded-[20px] bg-subtle/60" />}>
+          <Pengaturan />
+        </Suspense>
+        <div>
+          <Suspense fallback={<div aria-hidden className="h-20 animate-denyut border-y border-line" />}>
             <KartuRingkasPixel />
           </Suspense>
-          <section className="card p-4 sm:p-6">
-            <h2 className="flex items-center gap-2 text-[15px] font-bold">
-              <Lock className="size-4 text-accent" aria-hidden /> Selalu aktif
-            </h2>
-            <p className="mt-0.5 text-[13px] text-muted">Penjaga anti-halu yang ditanam di sistem, tidak bisa dimatikan siapa pun.</p>
-            <ul className="mt-3 space-y-2 text-[12.5px] text-muted">
+          <details className="group border-b border-line">
+            <summary data-analitik="Aturan yang selalu aktif" className="t-lb flex min-h-20 cursor-pointer list-none items-center justify-between gap-4 select-none [&::-webkit-details-marker]:hidden">
+              Selalu aktif
+              <ChevronDown className="size-5 shrink-0 text-faint transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <p className="t-in text-muted">Penjaga anti-halu yang ditanam di sistem, tidak bisa dimatikan siapa pun.</p>
+            <ul className="t-ik mt-3 max-w-2xl list-disc space-y-2 pb-5 pl-4 text-muted">
               {ATURAN_TETAP.map((t) => (
-                <li key={t} className="flex gap-2">
-                  <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-accent" />
-                  {t}
-                </li>
+                <li key={t}>{t}</li>
               ))}
             </ul>
-          </section>
+          </details>
         </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -1,21 +1,24 @@
 import { type ReactNode, Suspense } from "react";
-import { Lock } from "lucide-react";
+import { Lock } from "@/components/ikon";
 import type { FiturApi } from "@/lib/api-def";
 import { fiturBoleh } from "@/lib/mesin/lisensi";
 import Link from "@/components/link";
 import { notFound } from "next/navigation";
-import { BookOpenText, ChevronRight, FlaskConical, Funnel, Lightbulb, MessagesSquare, Package, Repeat, Settings2, Smartphone } from "lucide-react";
+import { ChevronLeft } from "@/components/ikon";
 import { ConnectionCard } from "@/components/connection-card";
-import { HistoriPercakapan } from "@/components/conversation-history";
-import { KnowledgePanel } from "@/components/knowledge-panel";
-import { IkonKoneksi, LangkahMulai } from "@/components/langkah-mulai";
+import { HapusSemuaChat, HistoriPercakapan } from "@/components/conversation-history";
+import { DaftarProspek } from "@/components/daftar-prospek";
+import { InformasiUsaha } from "@/components/informasi-usaha";
+import { PanelSistem } from "@/components/ringkasan-langsung";
+import { LangkahMulai } from "@/components/langkah-mulai";
+import { PanelSyaratNomor } from "@/components/syarat-nomor";
 import { TabNomor } from "@/components/tab-nomor";
 import { PanelPelajaran } from "@/components/panel-pelajaran";
 import { PanelKontak } from "@/components/panel-kontak";
-import { HapusNomor, LencanaTerhubung, NumberSettings, SaklarBot, SaklarSinkron } from "@/components/number-settings";
+import { HapusNomor, NumberSettings, SaklarSinkron } from "@/components/number-settings";
 import { TestChat } from "@/components/test-chat";
 import { PanelKatalog } from "@/components/panel-katalog";
-import { KartuSapaan, KartuTelegram, KatalogPintarTerkunci } from "@/components/katalog-pintar";
+import { KartuSapaan, KartuTelegram, KatalogPintarTerkunci, SapaanPerluPaket } from "@/components/katalog-pintar";
 import { PanelFollowup } from "@/components/panel-followup";
 import { PanelFunnel } from "@/components/panel-funnel";
 import { PanelJalurResmi, PanelTemplatWa } from "@/components/panel-jalur";
@@ -29,7 +32,7 @@ import { awalPeriode, daftarFunnel, rekapFunnel, statusFunnel } from "@/lib/funn
 import { namaTahap } from "@/lib/funnel-def";
 import { sisaKuotaAi, syaratBotTerpenuhi } from "@/lib/langganan";
 import { sekarang } from "@/lib/db";
-import { formatNomor, tanggal } from "@/lib/format";
+import { tanggal } from "@/lib/format";
 import { teksHalaman } from "@/lib/bahasa-halaman";
 import { BATAS_UTUH, daftarDokumen } from "@/lib/knowledge";
 import { type Nomor, nomorMilik, tanggalWib } from "@/lib/numbers";
@@ -37,11 +40,13 @@ import { angkaPeriodeTetap } from "@/lib/stat-periode";
 import { StatPeriodeNomor } from "@/components/stat-periode-nomor";
 import { bolehLihatChat, nomorUntuk } from "@/lib/akses";
 import { daftarPelajaran, jumlahPelajaran } from "@/lib/pelajaran";
+import { topikNomor } from "@/lib/topik-nomor";
 import { daftarKontak, ringkasanKontak } from "@/lib/kontak";
 import { ambilPesanPercakapan, daftarPercakapan, ringkasanPercakapan } from "@/lib/percakapan";
 import { statusMl } from "@/lib/prospek";
 import { requireUser, type User } from "@/lib/session";
 import { MEREK, NOMOR_WA_DEVELOPER } from "@/lib/merek";
+import { SaklarAi } from "@/components/saklar-ai";
 import { TUR_NOMOR } from "@/components/isi-tur";
 import { TurOtomatis } from "@/components/tur";
 import { turSelesai } from "@/lib/pengguna";
@@ -57,29 +62,11 @@ function teksStatusSinkron(s: Status | StatusCg | StatusAa): string {
   return `Terakhir diperbarui ${tanggal(s.waktu)} (${produk}${s.karakter.toLocaleString("id-ID")} karakter).`;
 }
 
-export default async function HalamanNomor(props: PageProps<"/[lang]/nomor/[id]">) {
-  const { t } = await teksHalaman();
+export default function HalamanNomor(props: PageProps<"/[lang]/nomor/[id]">) {
   return (
-    <div>
-      <nav aria-label={t("Jejak halaman", "Breadcrumb")} className="mb-5">
-        <ol className="flex items-center gap-1.5 text-[13px]">
-          <li>
-            <Link href="/dashboard" className="font-medium text-muted transition-colors hover:text-fg">
-              {t("Ringkasan", "Overview")}
-            </Link>
-          </li>
-          <li aria-hidden>
-            <ChevronRight className="size-3.5 text-faint" />
-          </li>
-          <li aria-current="page" className="font-medium text-fg">
-            {t("Detail nomor", "Number details")}
-          </li>
-        </ol>
-      </nav>
-      <Suspense fallback={<Kerangka />}>
-        <Isi params={props.params} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<Kerangka />}>
+      <Isi params={props.params} />
+    </Suspense>
   );
 }
 
@@ -94,7 +81,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
   const lihatChat = bolehLihatChat(user, nomor);
 
   const hariIni = tanggalWib();
-  const [dokumen, sinkronIds, statusSs, sinkronCgIds, statusCg, sinkronAaIds, statusAa, ringkasanChat, daftarChat, angkaPeriode, totalPelajaran, pelajaran, tur, produkDasar, katalogAktif, ml, sisaAi, pintar, funnel] = await Promise.all([
+  const [dokumen, sinkronIds, statusSs, sinkronCgIds, statusCg, sinkronAaIds, statusAa, ringkasanChat, daftarChat, angkaPeriode, totalPelajaran, pelajaran, tur, produkDasar, katalogAktif, ml, sisaAi, pintar, funnel, { topik }] = await Promise.all([
     daftarDokumen(id, admin),
     admin ? nomorSinkron() : Promise.resolve([] as number[]),
     admin ? statusSinkron() : Promise.resolve(null),
@@ -114,6 +101,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
     nomor.user_id === null ? Promise.resolve(null) : sisaKuotaAi(nomor.user_id),
     nomor.user_id === null ? Promise.resolve({ diizinkan: false, aktif: false }) : statusPintar(nomor.id),
     statusFunnel(nomor),
+    topikNomor(id),
   ]);
   // Katalog Pintar (izin per akun dari staf): materi per produk, sapaan pertama lead, dan Telegram pemilik akun.
   const milikSendiri = nomor.user_id === user.id;
@@ -131,7 +119,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
 
   const kartuSinkron = admin && (
     <aside className="min-w-0 space-y-4">
-      <p className="text-[11.5px] font-semibold tracking-[0.08em] text-muted uppercase">{t("Data otomatis · khusus admin", "Automatic data · admin only")}</p>
+      <p className="text-[13px] font-semibold text-muted">{t("Data otomatis · khusus admin", "Automatic data · admin only")}</p>
       <SaklarSinkron jenis="cg" id={nomor.id} aktif={sinkronCgIds.includes(nomor.id)} siap keterangan={statusCg ? teksStatusSinkron(statusCg) : ""} />
       <SaklarSinkron jenis="ss" id={nomor.id} aktif={sinkronIds.includes(nomor.id)} siap={!!konfigurasiSinkron()} keterangan={statusSs ? teksStatusSinkron(statusSs) : ""} />
       <SaklarSinkron jenis="aa" id={nomor.id} aktif={sinkronAaIds.includes(nomor.id)} siap keterangan={statusAa ? teksStatusSinkron(statusAa) : ""} />
@@ -142,239 +130,106 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
     fiturBoleh(kode) ? (
       isi
     ) : (
-      <div className="card flex items-center gap-3 p-6 text-[13.5px] text-muted">
+      <div className="card flex items-center gap-3 p-6 text-[15px] text-muted">
         <Lock className="size-5 shrink-0 text-faint" aria-hidden />
         {t("Fitur ini dinonaktifkan oleh ChatGerCep.", "This feature has been disabled by ChatGerCep.")}
       </div>
     );
-  const knowledge = (
-    <KnowledgePanel
-      numberId={nomor.id}
-      total={total}
-      batasUtuh={BATAS_UTUH}
-      dokumen={dokumen.map((d) => ({
-        id: d.id,
-        judul: d.judul,
-        sumber: d.sumber,
-        ukuran_byte: d.ukuran_byte,
-        jumlah_karakter: d.jumlah_karakter,
-        tanggal: tanggal(d.created_at, b),
-      }))}
-    />
-  );
 
   return (
-    <div className="space-y-6">
-      {/* Identitas nomor + saklar utama dalam satu kartu. */}
-      <header className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-4">
-          <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-ink text-xl font-bold text-ink-signal uppercase">
-            <span aria-hidden className="kisi-tinta absolute inset-0" />
-            <span className="relative">{nomor.label.trim().charAt(0) || "#"}</span>
-          </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{nomor.label}</h1>
-              <LencanaTerhubung id={nomor.id} />
-            </div>
-            <p className="mt-0.5 text-[13.5px] text-muted tabular-nums">{nomor.wa_id ? formatNomor(nomor.wa_id) : t("Belum ada nomor tertaut", "No number linked yet")}</p>
-          </div>
-        </div>
-        <div className="rounded-xl border border-line bg-subtle/50 px-4 py-3 sm:min-w-64" data-tur="saklar-bot">
-          <SaklarBot id={nomor.id} aktif={!!nomor.bot_aktif} label={nomor.label} adaKnowledge={adaKnowledge} adaKuota={adaKuota} />
-        </div>
-      </header>
-
-      <StatPeriodeNomor
-        numberId={id}
-        b={b}
-        hariIni={hariIni}
-        tetap={angkaPeriode}
-        pelangganTotal={ringkasanChat.total_percakapan}
-        masukTotal={ringkasanChat.total_masuk}
-      />
-
+    <>
       <TurOtomatis nama="nomor" langkah={TUR_NOMOR} sudah={tur.includes("nomor")} />
-
-      {/* Satu bagian per tab, berurutan sesuai alur: sambungkan -> isi pengetahuan -> uji -> pantau -> atur. */}
+      {/* Satu bagian per menu sidebar (components/bagian-nomor.ts). Nomor yang belum tersambung dibuka di Pengaturan. */}
       <TabNomor
+        key={nomor.id}
+        numberId={nomor.id}
+        nama={nomor.label}
+        awal={lihatChat && nomor.wa_id ? "percakapan" : "koneksi"}
         tab={[
-          {
-            id: "koneksi",
-            label: { id: "Koneksi", en: "Connection" },
-            ikon: (
-              <IkonKoneksi id={nomor.id}>
-                <Smartphone aria-hidden />
-              </IkonKoneksi>
-            ),
-            tur: ["koneksi"],
-            isi: (
-              kunci("nomor", 
-              <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-                <div className="min-w-0 space-y-6" data-tur="koneksi">
-                  {nomor.jalur !== "resmi" && <ConnectionCard id={nomor.id} />}
-                  <Suspense fallback={nomor.jalur === "resmi" ? <div aria-hidden className="card h-[360px] animate-denyut" /> : null}>
-                    <KartuJalur nomor={nomor} admin={admin} />
-                  </Suspense>
-                  {nomor.pengirim_izin && (
-                    <Suspense fallback={<div aria-hidden className="card h-[200px] animate-denyut" />}>
-                      <SambunganPengirim nomor={nomor} />
-                    </Suspense>
-                  )}
-                </div>
-                <LangkahMulai id={nomor.id} adaKnowledge={adaKnowledge} adaKuota={adaKuota} botAktif={!!nomor.bot_aktif && siap} />
-              </div>
-              )
-            ),
-          },
-          {
-            id: "knowledge",
-            label: { id: "Informasi Usaha", en: "Business Info" },
-            ikon: <BookOpenText aria-hidden />,
-            hitung: dokumen.length,
-            tur: ["knowledge"],
-            isi: (
-              kunci("knowledge", 
-              <div className="space-y-6">
-                {admin ? (
-                  <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-                    <div className="min-w-0" data-tur="knowledge">
-                      {knowledge}
-                    </div>
-                    {kartuSinkron}
-                  </div>
-                ) : (
-                  <div data-tur="knowledge">{knowledge}</div>
-                )}
-                {fiturBoleh("belajar") && (
-                  <PanelPelajaran
-                    key={`${totalPelajaran}-${pelajaran.daftar[0]?.id ?? 0}-${nomor.belajar}`}
-                    numberId={nomor.id}
-                    aktif={nomor.belajar}
-                    total={totalPelajaran}
-                    daftarAwal={pelajaran.daftar}
-                    adaLagiAwal={pelajaran.adaLagi}
-                    kini={sekarang()}
-                  />
-                )}
-              </div>
-              )
-            ),
-          },
-          {
-            id: "uji-bot",
-            label: { id: "Uji bot", en: "Test bot" },
-            ikon: <FlaskConical aria-hidden />,
-            tur: ["uji"],
-            isi: (
-              kunci("ai", 
-              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-                <div className="min-w-0" data-tur="uji">
-                  <TestChat numberId={nomor.id} />
-                </div>
-                <aside className="card p-5">
-                  <h2 className="flex items-center gap-2 text-[14px] font-bold">
-                    <Lightbulb className="size-4 text-accent" aria-hidden /> {t("Cara menguji", "How to test")}
-                  </h2>
-                  <ul className="mt-3 list-disc space-y-2.5 pl-4 text-[13px] text-muted marker:text-faint">
-                    <li>{t("Tanyakan seperti pelanggan sungguhan, mis. “harganya berapa?” atau “buka jam berapa?”.", "Ask like a real customer, e.g. “how much is it?” or “what time do you open?”.")}</li>
-                    <li>{t("Coba juga hal yang tidak ada di Informasi Usaha: AI harus menjawab tidak tahu, bukan mengarang.", "Also ask about something that isn’t in your Business Info: the AI should say it doesn’t know, not make things up.")}</li>
-                    <li>{t("Jawaban kurang pas? Perbaiki di tab Informasi Usaha, lalu tanya lagi.", "Answer not quite right? Fix it in the Business Info tab, then ask again.")}</li>
-                  </ul>
-                  <p className="mt-4 rounded-lg bg-subtle px-3 py-2 text-[12px] text-muted">{t("Uji bot tidak mengirim pesan ke WhatsApp mana pun.", "Test bot never sends a message to any WhatsApp.")}</p>
-                </aside>
-              </div>
-              )
-            ),
-          },
-          // Tab Percakapan disembunyikan dari admin yang membuka nomor milik pengguna lain (privasi chat pelanggan).
+          // Chat disembunyikan dari admin yang membuka nomor milik pengguna lain (privasi chat pelanggan).
           ...(lihatChat
             ? [
-              {
-                id: "percakapan",
-                label: { id: "Percakapan", en: "Conversations" },
-                ikon: <MessagesSquare aria-hidden />,
-                hitung: ringkasanChat.total_percakapan,
-                tur: ["histori"],
-                isi: (
-                  kunci("percakapan", 
-                  <div data-tur="histori">
+                {
+                  id: "percakapan" as const,
+                  penuh: true,
+                  isi: kunci(
+                    "percakapan",
                     <HistoriPercakapan
                       numberId={nomor.id}
-                      ringkasanAwal={ringkasanChat}
                       daftarAwal={daftarChat.daftar}
                       adaLagiAwal={daftarChat.adaLagi}
                       pesanAwal={chatPertama?.pesan ?? []}
                       adaSebelumnyaAwal={chatPertama?.adaSebelumnya ?? false}
                       kiniAwal={sekarang()}
-                    />
-                  </div>
-                  )
-                ),
-              },
-              ]
-            : []),
-          // Funnel Lead (fitur custom per nomor, izin dari staf): hanya bagi yang boleh melihat chat nomor ini.
-          ...(funnel.diizinkan && lihatChat
-            ? [
-                {
-                  id: "funnel",
-                  label: { id: "Funnel", en: "Funnel" },
-                  ikon: <Funnel aria-hidden />,
-                  isi: (
-                    <Suspense fallback={<div aria-hidden className="card h-[520px] animate-denyut" />}>
-                      <TabFunnel nomor={nomor} aktif={funnel.aktif} />
-                    </Suspense>
+                    />,
                   ),
                 },
               ]
             : []),
           {
-            id: "katalog",
-            label: { id: "Katalog", en: "Catalog" },
-            ikon: <Package aria-hidden />,
-            hitung: produk.length,
-            isi: kunci(
-              "katalog",
-              <div className="space-y-4">
-                <PanelKatalog numberId={nomor.id} produk={produk} boleh={katalogAktif} pintar={pintar.aktif} nomorLain={nomorLain} />
-                {pintar.aktif && sapaan ? (
-                  <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-                    <KartuSapaan numberId={nomor.id} awal={sapaan} produk={produk} terkirim={sapaanTerkirim} />
-                    {telegram && <KartuTelegram awal={telegram} />}
-                  </div>
-                ) : (
-                  katalogAktif && !pintar.diizinkan && <KatalogPintarTerkunci />
-                )}
-              </div>,
-            ),
-          },
-          {
-            id: "followup",
-            label: { id: "Follow-up", en: "Follow-up" },
-            ikon: <Repeat aria-hidden />,
-            isi: kunci(
-              "followup",
-              <div className="space-y-6">
-                <Suspense fallback={<div aria-hidden className="card h-[520px] animate-denyut" />}>
-                  <TabFollowup nomor={nomor} user={user} />
-                </Suspense>
-                {nomor.jalur === "resmi" && (
-                  <Suspense fallback={<div aria-hidden className="card h-[420px] animate-denyut" />}>
-                    <TemplatNomor nomor={nomor} />
+            id: "pelanggan" as const,
+            teks: { id: "Siapa yang chat, siapa yang siap beli, dan seberapa banyak yang terjawab.", en: "Who messaged, who's ready to buy, and how many got an answer." },
+            isi: (
+              <div className="space-y-10">
+                <StatPeriodeNomor numberId={id} b={b} hariIni={hariIni} tetap={angkaPeriode} pelangganTotal={ringkasanChat.total_percakapan} masukTotal={ringkasanChat.total_masuk} />
+                {lihatChat && fiturBoleh("percakapan") && (
+                  <Suspense fallback={<div aria-hidden className="h-80 animate-denyut rounded-[20px] bg-subtle" />}>
+                    <Prospek numberId={id} />
                   </Suspense>
                 )}
+                {/* Funnel Lead (fitur custom per nomor, izin dari staf): hanya bagi yang boleh melihat chat nomor ini. */}
+                {funnel.diizinkan && lihatChat && (
+                  <Suspense fallback={<div aria-hidden className="h-[520px] animate-denyut rounded-[20px] bg-subtle" />}>
+                    <TabFunnel nomor={nomor} aktif={funnel.aktif} />
+                  </Suspense>
+                )}
+              </div>
+            ),
+          },
+          {
+            id: "knowledge" as const,
+            isi: kunci(
+              "knowledge",
+              <div className="space-y-10">
+                <InformasiUsaha
+                  numberId={nomor.id}
+                  topik={topik}
+                  total={total}
+                  batasUtuh={BATAS_UTUH}
+                  dokumen={dokumen.map((d) => ({ id: d.id, judul: d.judul, sumber: d.sumber, ukuran_byte: d.ukuran_byte, jumlah_karakter: d.jumlah_karakter, tanggal: tanggal(d.created_at, b) }))}
+                />
+                {kartuSinkron}
               </div>,
             ),
           },
           {
-            id: "pengaturan",
-            label: { id: "Pengaturan", en: "Settings" },
-            ikon: <Settings2 aria-hidden />,
-            tur: ["pengaturan"],
-            isi: (
-              kunci("bot", 
-              <div className="space-y-5">
+            id: "katalog" as const,
+            teks: { id: "Produk, harga, dan foto yang ditawarkan AI ke pelanggan.", en: "The products, prices, and photos the AI offers customers." },
+            isi: kunci("katalog", <PanelKatalog numberId={nomor.id} produk={produk} boleh={katalogAktif} pintar={pintar.aktif} nomorLain={nomorLain} />),
+          },
+          {
+            id: "sapaan" as const,
+            teks: { id: "Pesan pembuka otomatis untuk orang yang baru pertama kali chat.", en: "An automatic opening message for people who chat for the first time." },
+            isi: kunci(
+              "katalog",
+              pintar.aktif && sapaan ? (
+                <div className="space-y-10">
+                  <KartuSapaan numberId={nomor.id} awal={sapaan} produk={produk} terkirim={sapaanTerkirim} />
+                  {telegram && <KartuTelegram awal={telegram} />}
+                </div>
+              ) : katalogAktif && !pintar.diizinkan ? (
+                <KatalogPintarTerkunci />
+              ) : (
+                <SapaanPerluPaket />
+              ),
+            ),
+          },
+          {
+            id: "pengaturan" as const,
+            teks: { id: "Gaya bicara AI, kapan ia mengambil alih, dan siapa yang tidak perlu dibalas.", en: "How the AI talks, when it steps in, and who it should leave alone." },
+            isi: kunci(
+              "bot",
+              <div className="space-y-10">
                 <div data-tur="pengaturan">
                   <NumberSettings
                     id={nomor.id}
@@ -390,18 +245,113 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
                     mlBoleh={fiturBoleh("ml")}
                   />
                 </div>
-                <Suspense fallback={<div aria-hidden className="card h-[360px] animate-denyut" />}>
+                <Suspense fallback={<div aria-hidden className="h-[360px] animate-denyut rounded-[20px] bg-subtle" />}>
                   <KartuKontak nomor={nomor} turSudah={tur.includes("kontak")} />
                 </Suspense>
-                <HapusNomor id={nomor.id} />
+              </div>,
+            ),
+          },
+          ...(fiturBoleh("belajar")
+            ? [
+                {
+                  id: "belajar" as const,
+                  teks: { id: "Balasan Anda dari HP diingat dan dipakai AI untuk pertanyaan serupa.", en: "Replies from your phone are remembered and used by the AI for similar questions." },
+                  isi: (
+                    <PanelPelajaran
+                      key={`${totalPelajaran}-${pelajaran.daftar[0]?.id ?? 0}-${nomor.belajar}`}
+                      numberId={nomor.id}
+                      aktif={nomor.belajar}
+                      total={totalPelajaran}
+                      daftarAwal={pelajaran.daftar}
+                      adaLagiAwal={pelajaran.adaLagi}
+                      kini={sekarang()}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          {
+            id: "uji-bot" as const,
+            teks: { id: "Tanya seperti pelanggan. Tidak ada pesan yang terkirim ke WhatsApp.", en: "Ask like a customer would. Nothing is sent to WhatsApp." },
+            isi: kunci(
+              "ai",
+              <div data-tur="uji">
+                <TestChat numberId={nomor.id} />
+              </div>,
+            ),
+          },
+          {
+            id: "followup" as const,
+            teks: { id: "AI menyapa lagi pelanggan yang diam dan pembeli lama.", en: "The AI checks back with quiet customers and past buyers." },
+            isi: kunci(
+              "followup",
+              <div className="space-y-10">
+                <Suspense fallback={<div aria-hidden className="h-[520px] animate-denyut rounded-[20px] bg-subtle" />}>
+                  <TabFollowup nomor={nomor} user={user} />
+                </Suspense>
+                {nomor.jalur === "resmi" && (
+                  <Suspense fallback={<div aria-hidden className="h-[420px] animate-denyut rounded-[20px] bg-subtle" />}>
+                    <TemplatNomor nomor={nomor} />
+                  </Suspense>
+                )}
+              </div>,
+            ),
+          },
+          {
+            id: "koneksi" as const,
+            teks: { id: `Sambungan WhatsApp nomor ${nomor.label}.`, en: `The WhatsApp connection of ${nomor.label}.` },
+            isi: (
+              <div className="space-y-10">
+                {/* Staf yang membuka nomor pengguna lain: jalan kembali ke halaman pengguna itu. */}
+                {admin && !milikSendiri && nomor.user_id !== null && (
+                  <Link href={`/admin/pengguna/${nomor.user_id}`} className="t-lk inline-flex items-center gap-1 text-accent hover:underline">
+                    <ChevronLeft className="size-4" aria-hidden /> {t("Kembali ke pengguna", "Back to user")}
+                  </Link>
+                )}
+                {fiturBoleh("bot") && (
+                  <div className="flex min-h-20 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-y border-line py-3">
+                    <div className="min-w-0">
+                      <p className="t-lb">{t("Balasan AI", "AI replies")}</p>
+                      <p className="t-in text-muted">{t("Saat mati, chat tetap masuk tetapi tidak dijawab AI.", "When off, chats still come in but the AI doesn't answer.")}</p>
+                    </div>
+                    <SaklarAi key={`${nomor.id}-${nomor.bot_aktif}`} id={nomor.id} aktif={nomor.bot_aktif} label={nomor.label} adaKnowledge={adaKnowledge} adaKuota={adaKuota} />
+                  </div>
+                )}
+                {kunci(
+                  "nomor",
+                  <div className="space-y-10" data-tur="koneksi">
+                    {nomor.jalur !== "resmi" && <ConnectionCard id={nomor.id} />}
+                    <Suspense fallback={nomor.jalur === "resmi" ? <div aria-hidden className="h-[360px] animate-denyut rounded-[20px] bg-subtle" /> : null}>
+                      <KartuJalur nomor={nomor} admin={admin} />
+                    </Suspense>
+                    {nomor.pengirim_izin && (
+                      <Suspense fallback={<div aria-hidden className="h-[200px] animate-denyut rounded-[20px] bg-subtle" />}>
+                        <SambunganPengirim nomor={nomor} />
+                      </Suspense>
+                    )}
+                    <LangkahMulai id={nomor.id} adaKnowledge={adaKnowledge} adaKuota={adaKuota} botAktif={!!nomor.bot_aktif && siap} />
+                    <PanelSyaratNomor b={b} />
+                  </div>,
+                )}
+                {/* Kesehatan sistem (status mesin AI, galat) hanya untuk staf. */}
+                {admin && <PanelSistem botAktif={nomor.bot_aktif && siap ? 1 : 0} total={1} dokumen={dokumen.length} karakter={total} />}
+                <div>
+                  {lihatChat && <HapusSemuaChat numberId={nomor.id} total={ringkasanChat.total_percakapan} />}
+                  <HapusNomor id={nomor.id} />
+                </div>
               </div>
-              )
             ),
           },
         ]}
       />
-    </div>
+    </>
   );
+}
+
+/** Pelanggan yang dinilai AI hangat/panas; dimuat terpisah (streaming) lewat percakapan_lead_idx. */
+async function Prospek({ numberId }: { numberId: number }) {
+  const { daftar, adaLagi } = await daftarPercakapan(numberId, { filter: "lead", batas: 10 });
+  return <DaftarProspek numberId={numberId} awal={daftar} adaLagiAwal={adaLagi} />;
 }
 
 /**
@@ -412,7 +362,7 @@ async function TabFollowup({ nomor, user }: { nomor: Nomor; user: Pick<User, "id
   const { t } = await teksHalaman();
   if ((await nomorCsChatGercep()).has(nomor.id))
     return (
-      <div className="card p-6 text-[13.5px] text-muted">
+      <div className="card p-6 text-[15px] text-muted">
         {t("Follow-up nomor CS ChatGerCep diatur dari panel admin (Follow-up WA).", "Follow-up for the ChatGerCep CS number is managed from the admin panel (WA Follow-up).")}
       </div>
     );
@@ -494,21 +444,12 @@ async function TemplatNomor({ nomor }: { nomor: Nomor }) {
 
 function Kerangka() {
   return (
-    <div className="space-y-6" aria-hidden>
-      <div className="card flex items-center gap-4 p-5">
-        <div className="size-14 animate-denyut rounded-2xl bg-ink/90" />
-        <div className="space-y-2">
-          <div className="h-7 w-56 animate-denyut rounded-lg bg-subtle" />
-          <div className="h-4 w-36 animate-denyut rounded bg-subtle" />
-        </div>
+    <div className="space-y-8" aria-hidden>
+      <div className="space-y-2.5">
+        <div className="h-9 w-64 animate-denyut rounded-lg bg-subtle" />
+        <div className="h-5 w-96 max-w-full animate-denyut rounded bg-subtle" />
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="card h-32 animate-denyut" />
-        ))}
-      </div>
-      <div className="h-12 animate-denyut rounded-xl bg-subtle" />
-      <div className="card h-[420px] animate-denyut" />
+      <div className="h-[520px] animate-denyut rounded-[20px] bg-subtle/70" />
     </div>
   );
 }

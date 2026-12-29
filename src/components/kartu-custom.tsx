@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { Check, MessageCircle } from "lucide-react";
+import { Check } from "lucide-react";
 import { type Bahasa, pembuatT } from "@/lib/bahasa";
 import { angka, uang } from "@/lib/format";
 import { type PaketCustom, hargaAngka } from "@/lib/paket-custom-def";
+import { Check as Centang, MessageCircle } from "./ikon";
 import { LencanaPaket } from "./lencana-paket";
 
 /**
@@ -70,22 +71,22 @@ export function KartuCustom({
     );
 
   return (
-    <article className={`card relative flex flex-col border-dashed p-6 ${className}`}>
-      <h3 className="text-lg font-bold">{p.nama}</h3>
-      {p.deskripsi && <p className="mt-1 text-[13px] text-muted">{p.deskripsi}</p>}
+    <article className={`relative flex flex-col rounded-[20px] border-[1.5px] border-line bg-surface px-[20.5px] py-[18.5px] ${className}`}>
+      <h3 className="t-g">{p.nama}</h3>
+      {p.deskripsi && <p className="t-ik mt-2 text-muted">{p.deskripsi}</p>}
       {hargaAngka(p) ? (
-        <p className="mt-4 text-3xl font-extrabold tracking-tight tabular-nums">
+        <p className="t-ab mt-4 tabular-nums">
           {uang(p.harga, b, kurs)}
-          <span className="text-[13px] font-semibold text-muted"> / {t(`${p.durasi_hari} hari`, `${p.durasi_hari} ${p.durasi_hari === 1 ? "day" : "days"}`)}</span>
+          <span className="t-ik text-muted"> / {t(`${p.durasi_hari} hari`, `${p.durasi_hari} ${p.durasi_hari === 1 ? "day" : "days"}`)}</span>
         </p>
       ) : (
-        <p className="mt-4 text-3xl font-extrabold tracking-tight">{p.teks_harga}</p>
+        <p className="t-ab mt-4">{p.teks_harga}</p>
       )}
       {sebulan !== null && <p className="mt-1 text-[12.5px] text-muted tabular-nums">{t(`Setara ${uang(sebulan, b, kurs)} per 30 hari`, `Works out to ${uang(sebulan, b, kurs)} per 30 days`)}</p>}
-      <ul className="mt-4 flex-1 space-y-2 text-[13.5px]">
+      <ul className="t-ik mt-4 flex-1 space-y-2">
         {poin.map((x, i) => (
           <li key={`${i}-${x}`} className="flex gap-2">
-            <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden /> {x}
+            <Centang className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden /> {x}
           </li>
         ))}
       </ul>
@@ -97,7 +98,7 @@ export function KartuCustom({
 /** Tombol kartu Custom yang membuka chat WhatsApp ke admin. */
 export function TombolWaCustom({ href, label }: { href: string; label: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full justify-center border border-line">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full">
       <MessageCircle className="size-4" aria-hidden /> {label}
     </a>
   );

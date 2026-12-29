@@ -1,7 +1,9 @@
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, ChartNoAxesColumn, ChevronRight, Eye, FileText, Footprints, MousePointerClick, UserRound, Users, X, Zap } from "lucide-react";
-import { Delta, KartuStat, KartuUtama, Sparkline } from "@/components/stat";
+import { ArrowLeft, ChevronRight, X } from "@/components/ikon";
+import { BatangHari, GarisIsi, KartuGrafik } from "@/components/kartu-grafik";
+import { Avatar, JudulBagian, kelasBaris, kelasButir, kelasSegmen } from "@/components/pola";
+import { LencanaUbah, emberHari } from "@/components/stat";
 import { type BarisTop, type PenggunaAktif, type RincianAnalitik, type RingkasanAnalitik, rincianAnalitik, ringkasanAnalitik } from "@/lib/analitik";
 import { JENIS, type Jenis, KODE_FITUR, MAKS_PANJANG_LABEL, PERIODE_ANALITIK, RETENSI_HARI, polaJalur } from "@/lib/analitik-def";
 import { namaFitur } from "@/lib/analitik-fitur";
@@ -148,28 +150,22 @@ export async function IsiAnalitik({ searchParams }: { searchParams: Promise<Reco
   const akhir = r.hari.at(-1);
 
   return (
-    <div className="space-y-4 lg:space-y-6">
+    <div className="space-y-10">
       {perPengguna && <KepalaPengguna p={p} akun={akun} />}
 
       {/* Satu baris saringan di atas semua yang disaringnya. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-          <nav aria-label="Pilih periode" className="flex gap-1 rounded-xl bg-subtle p-1 sm:self-start">
+          <nav aria-label="Pilih periode" className={`${kelasSegmen} self-start`}>
             {PERIODE_ANALITIK.map((h) => (
-              <Link prefetch={false}
-                key={h}
-                href={tautan(p, { hari: h })}
-                aria-current={p.hari === h ? "page" : undefined}
-                className={`inline-flex min-h-9 flex-1 items-center justify-center rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors sm:flex-none ${p.hari === h ? "bg-surface text-fg shadow-card" : "text-muted hover:text-fg"}`}
-              >
+              <Link prefetch={false} key={h} href={tautan(p, { hari: h })} aria-current={p.hari === h ? "page" : undefined} className={kelasButir(p.hari === h)}>
                 {h} hari
               </Link>
             ))}
           </nav>
           {awal && akhir && (
-            <p className="text-[12.5px] text-muted">
-              <span className="font-semibold text-fg">{rentang(awal, akhir)}</span>
-              <span className="text-faint"> · dibanding {rentangLalu(awal, p.hari)}</span>
+            <p className="t-ik text-muted">
+              <span className="t-lk text-fg">{rentang(awal, akhir)}</span> · dibanding {rentangLalu(awal, p.hari)}
             </p>
           )}
         </div>
@@ -183,18 +179,18 @@ export async function IsiAnalitik({ searchParams }: { searchParams: Promise<Reco
       ) : (
         <>
           <KartuAngka r={r} hari={p.hari} perPengguna={perPengguna} />
+
           <GrafikHarian titik={labelGrafik(r.harian)} judul={`Aktivitas harian · ${p.hari} hari`} perPengguna={perPengguna} />
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
+          <div className="space-y-10">
             <DaftarTop
               id="halaman"
               p={p}
               jenis={JENIS.halaman}
               judul="Halaman paling sering dikunjungi"
-              ikon={<FileText className="size-4" aria-hidden />}
               baris={r.halaman}
               perPengguna={perPengguna}
               nama={(b) => namaHalaman(b.kunci)}
-              sub={(b) => <code className="font-mono text-[11px]">{b.kunci}</code>}
+              sub={(b) => <code className="font-mono">{b.kunci}</code>}
               kosong="Belum ada kunjungan halaman tercatat."
             />
             <DaftarTop
@@ -202,7 +198,6 @@ export async function IsiAnalitik({ searchParams }: { searchParams: Promise<Reco
               p={p}
               jenis={JENIS.klik}
               judul="Tombol & menu paling sering diklik"
-              ikon={<MousePointerClick className="size-4" aria-hidden />}
               baris={r.klik}
               perPengguna={perPengguna}
               nama={(b) => namaKlik(b.label)}
@@ -213,13 +208,11 @@ export async function IsiAnalitik({ searchParams }: { searchParams: Promise<Reco
               id="fitur"
               p={p}
               jenis={JENIS.fitur}
-              className="lg:col-span-2 xl:col-span-1"
               judul="Fitur paling sering dipakai"
-              ikon={<Zap className="size-4" aria-hidden />}
               baris={r.fitur}
               perPengguna={perPengguna}
               nama={(b) => namaFitur(b.kunci)}
-              sub={(b) => (namaFitur(b.kunci) === b.kunci ? "belum ada nama ramah" : <code className="font-mono text-[11px]">{b.kunci}</code>)}
+              sub={(b) => (namaFitur(b.kunci) === b.kunci ? "belum ada nama ramah" : <code className="font-mono">{b.kunci}</code>)}
               kosong="Belum ada pemakaian fitur tercatat (disimpan saat aksi di server berhasil)."
             />
           </div>
@@ -227,24 +220,34 @@ export async function IsiAnalitik({ searchParams }: { searchParams: Promise<Reco
         </>
       )}
 
-      <div className="rounded-xl bg-subtle/60 px-4 py-3 text-[12px] leading-relaxed text-muted">
-        <p className="font-semibold text-fg">Cara membaca halaman ini</p>
-        <ul className="mt-1 list-disc space-y-0.5 pl-4">
+      <details>
+        <summary data-analitik="Cara membaca analitik" className="t-lk cursor-pointer text-accent select-none">
+          Cara membaca halaman ini
+        </summary>
+        <ul className="t-ik mt-2 max-w-2xl list-disc space-y-1 pl-4 text-muted">
           <li>
-            Angka di atas = total {p.hari} hari terakhir (tanggal WIB), panah hijau/merah = naik/turun dibanding {p.hari} hari sebelumnya.
+            Angka di atas = total {p.hari} hari terakhir (tanggal WIB), panah = naik/turun dibanding {p.hari} hari sebelumnya.
           </li>
           <li>
-            <b className="font-semibold text-fg">Pengguna aktif</b> = akun yang login dan memakai aplikasi minimal sekali dalam periode itu.{" "}
-            <b className="font-semibold text-fg">Sedang online</b> = ada aktivitas dalam 5 menit terakhir.
+            <b className="t-lk text-fg">Pengguna aktif</b> = akun yang login dan memakai aplikasi minimal sekali dalam periode itu, bukan yang sedang
+            online. <b className="t-lk text-fg">Sedang online</b> = ada aktivitas dalam 5 menit terakhir.
+          </li>
+          <li>
+            <b className="t-lk text-fg">Halaman dibuka</b> = berapa kali halaman dibuka. <b className="t-lk text-fg">Klik</b> = semua klik tombol, tab, dan
+            menu. <b className="t-lk text-fg">Fitur dipakai</b> = aksi yang berhasil, mis. tambah nomor atau simpan pengaturan.
+          </li>
+          <li>
+            <b className="t-lk text-fg">Pengunjung belum login</b> = berapa kali landing page, halaman masuk, dan daftar dibuka oleh orang yang belum punya
+            akun atau belum login.
           </li>
           <li>Buka nama halaman, tombol, atau fitur untuk melihat siapa saja yang memakainya; buka nama akun untuk melihat semua aktivitas akun itu.</li>
           <li>
-            Data masuk otomatis dengan jeda ±20 detik. Yang direkam hanya halaman, klik, dan fitur yang berhasil — isi chat, teks yang diketik, dan data
+            Data masuk otomatis dengan jeda ±20 detik. Yang direkam hanya halaman, klik, dan fitur yang berhasil. Isi chat, teks yang diketik, dan data
             pelanggan tidak pernah direkam.
             {!perPengguna && (p.admin ? " Akun admin ikut dihitung." : " Akun admin tidak dihitung.")} Data disimpan {RETENSI_HARI} hari.
           </li>
         </ul>
-      </div>
+      </details>
     </div>
   );
 }
@@ -255,10 +258,10 @@ function SakelarAdmin({ p }: { p: Param }) {
     <Link prefetch={false}
       href={tautan(p, { admin: !p.admin })}
       data-analitik="Sakelar sertakan akun admin"
-      className="group inline-flex min-h-9 items-center gap-2.5 self-start rounded-xl px-1 py-1 text-[12.5px] font-semibold text-muted transition-colors hover:text-fg sm:self-auto"
+      className="t-lk inline-flex min-h-9 items-center gap-2.5 self-start rounded-xl py-1 text-muted transition-colors hover:text-fg sm:self-auto"
     >
-      <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${p.admin ? "bg-accent" : "bg-line-strong"}`}>
-        <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-surface shadow-card transition-transform ${p.admin ? "translate-x-4" : ""}`} />
+      <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${p.admin ? "bg-accent" : "bg-line-strong"}`}>
+        <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white transition-transform ${p.admin ? "translate-x-5" : ""}`} />
       </span>
       Sertakan akun admin
       <span className="sr-only">{p.admin ? "(sekarang disertakan; buka untuk mengecualikan)" : "(sekarang tidak disertakan; buka untuk menyertakan)"}</span>
@@ -270,38 +273,34 @@ function SakelarAdmin({ p }: { p: Param }) {
 function KepalaPengguna({ p, akun }: { p: Param; akun: BarisPengguna | undefined }) {
   const id = p.pengguna!;
   return (
-    <section aria-label="Akun yang dilihat" className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-      <div className="flex min-w-0 items-center gap-3.5">
-        <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl bg-ink text-lg font-bold text-ink-signal uppercase">
-          <span aria-hidden className="kisi-tinta absolute inset-0" />
-          {akun ? <span className="relative">{(akun.nama || akun.email).charAt(0)}</span> : <UserRound className="relative size-5" aria-hidden />}
-        </span>
+    <section aria-label="Akun yang dilihat" className="flex flex-col gap-4 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-4">
+        <Avatar nama={akun ? akun.nama || akun.email : String(id)} />
         <div data-analitik-privat className="min-w-0">
-          <p className="text-[11px] font-semibold tracking-[0.08em] text-accent uppercase">Analitik per pengguna</p>
           {akun ? (
             <>
               <p className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-[15px] font-bold">{akun.nama || "(tanpa nama)"}</span>
-                {staf(akun.peran) && <span className="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-bold text-accent uppercase">{labelPeran(akun.peran)}</span>}
+                <span className="t-lb truncate">{akun.nama || "(tanpa nama)"}</span>
+                {staf(akun.peran) && <LencanaAdmin peran={akun.peran} />}
               </p>
-              <p className="truncate text-[13px] text-muted">{akun.email}</p>
+              <p className="t-in truncate text-muted">{akun.email}</p>
             </>
           ) : (
             <>
-              <p className="text-[15px] font-bold">Akun #{id}</p>
-              <p className="text-[13px] text-muted">Akun tidak ditemukan (mungkin sudah dihapus); data analitiknya tetap ditampilkan.</p>
+              <p className="t-lb">Akun #{id}</p>
+              <p className="t-in text-muted">Akun tidak ditemukan (mungkin sudah dihapus); data analitiknya tetap ditampilkan.</p>
             </>
           )}
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2.5">
         {akun && (
-          <Link prefetch={false} href={`/admin/pengguna/${id}`} className="btn btn-ghost flex-1 sm:flex-none">
-            Kelola pengguna <ChevronRight className="size-4" aria-hidden />
+          <Link prefetch={false} href={`/admin/pengguna/${id}`} className="btn btn-ghost btn-kecil">
+            Kelola pengguna <ChevronRight aria-hidden />
           </Link>
         )}
-        <Link prefetch={false} href={tautan(p, { pengguna: null })} className="btn btn-ghost flex-1 sm:flex-none">
-          <ArrowLeft className="size-4" aria-hidden /> Kembali ke semua
+        <Link prefetch={false} href={tautan(p, { pengguna: null })} className="btn btn-ghost btn-kecil">
+          <ArrowLeft aria-hidden /> Kembali ke semua
         </Link>
       </div>
     </section>
@@ -317,108 +316,82 @@ function KartuAngka({ r, hari, perPengguna }: { r: RingkasanAnalitik; hari: numb
   const pembagi = perPengguna ? hariAktif : t.pengguna.kini;
   const rata = (n: number, satuan: string) =>
     pembagi > 0 ? `±${desimal(n / pembagi)} ${satuan} ${perPengguna ? "per hari aktif" : "per orang"}` : "belum ada yang aktif";
-  const garis = (pilih: (x: RingkasanAnalitik["harian"][number]) => number) => <Sparkline nilai={r.harian.map(pilih)} className="h-9 w-[calc(100%-6px)]" />;
+  const batang = (pilih: (x: RingkasanAnalitik["harian"][number]) => number, label: string) => (
+    <BatangHari label={label} tinggi={70} data={emberHari(r.harian.map((x) => ({ tanggal: x.tanggal, nilai: pilih(x) })))} />
+  );
   const teratas = r.fitur[0];
   const terakhir = Math.max(0, ...[...r.halaman, ...r.klik, ...r.fitur].map((b) => b.terakhir));
-
-  // Status sekarang (bukan angka periode): sedang online = ada aktivitas 5 menit terakhir.
-  const statusSekarang = perPengguna ? (
-    r.online > 0 ? (
-      <TitikOnline>Sedang online sekarang</TitikOnline>
-    ) : (
-      terakhir > 0 && <span className="block text-ink-fg/90">Terakhir aktif {waktuTerakhir(terakhir)}</span>
-    )
-  ) : (
-    <span className="flex flex-wrap gap-x-3 gap-y-1">
-      <TitikOnline mati={r.online === 0}>{angka(r.online)} sedang online</TitikOnline>
-      <span className="text-ink-fg/90">{angka(aktifHariIni)} aktif hari ini</span>
-    </span>
-  );
+  const ubah = (x: { kini: number; lalu: number }, latar?: string) => <LencanaUbah kini={x.kini} lalu={x.lalu} pembanding={pembanding} latar={latar} />;
 
   return (
-    <section aria-label={`Angka kunci ${hari} hari terakhir`} className={`grid grid-cols-2 gap-3 sm:gap-4 ${perPengguna ? "xl:grid-cols-4" : "xl:grid-cols-5"}`}>
-      {perPengguna ? (
-        <KartuUtama
-          label={`Hari aktif · ${hari} hari terakhir`}
-          nilai={angka(hariAktif)}
-          keterangan={
-            <>
-              <span className="block">
-                Akun ini memakai aplikasi di {angka(hariAktif)} dari {angka(r.harian.length)} hari terakhir.
-              </span>
-              <span className="mt-2 block">{statusSekarang}</span>
-            </>
-          }
-          tren={r.harian.map((x) => x.halaman + x.klik + x.fitur)}
-        />
-      ) : (
-        <KartuUtama
-          label={`Pengguna aktif · ${hari} hari terakhir`}
-          nilai={angkaRingkas(t.pengguna.kini)}
-          delta={<Delta kini={t.pengguna.kini} lalu={t.pengguna.lalu} pembanding={pembanding} gelap />}
-          keterangan={
-            <>
-              <span className="block">
-                Jumlah akun yang login dan memakai aplikasi minimal sekali dalam {hari} hari ini — bukan yang sedang online.
-              </span>
-              <span className="mt-2 block">{statusSekarang}</span>
-            </>
-          }
-          tren={r.harian.map((x) => x.aktif)}
-        />
-      )}
-      <KartuStat
-        label="Halaman dibuka"
-        nilai={angkaRingkas(t.halaman.kini)}
-        ikon={<Eye className="size-4" aria-hidden />}
-        delta={<Delta kini={t.halaman.kini} lalu={t.halaman.lalu} pembanding={pembanding} />}
-        keterangan={`Berapa kali halaman dibuka${perPengguna ? "" : " oleh akun yang login"} · ${rata(t.halaman.kini, "kali")}`}
-      >
-        {garis((x) => x.halaman)}
-      </KartuStat>
-      <KartuStat
-        label="Klik tombol & menu"
-        nilai={angkaRingkas(t.klik.kini)}
-        ikon={<MousePointerClick className="size-4" aria-hidden />}
-        delta={<Delta kini={t.klik.kini} lalu={t.klik.lalu} pembanding={pembanding} />}
-        keterangan={`Semua klik tombol, tab, dan menu · ${rata(t.klik.kini, "klik")}`}
-      >
-        {garis((x) => x.klik)}
-      </KartuStat>
-      <KartuStat
-        className={perPengguna ? "col-span-2 xl:col-span-1" : ""}
-        label="Fitur dipakai"
-        nilai={angkaRingkas(t.fitur.kini)}
-        ikon={<Zap className="size-4" aria-hidden />}
-        delta={<Delta kini={t.fitur.kini} lalu={t.fitur.lalu} pembanding={pembanding} />}
-        keterangan={
-          teratas
-            ? `Aksi yang berhasil, mis. tambah nomor atau simpan pengaturan · paling sering: ${namaFitur(teratas.kunci)}`
-            : "Aksi yang berhasil (tambah nomor, simpan pengaturan, dll.) — belum ada"
-        }
-      >
-        {garis((x) => x.fitur)}
-      </KartuStat>
-      {!perPengguna && (
-        <KartuStat
-          label="Pengunjung belum login"
-          nilai={angkaRingkas(t.anonim.kini)}
-          ikon={<Footprints className="size-4" aria-hidden />}
-          delta={<Delta kini={t.anonim.kini} lalu={t.anonim.lalu} pembanding={pembanding} />}
-          keterangan="Berapa kali landing page, halaman masuk, dan daftar dibuka oleh orang yang belum punya akun / belum login"
-        />
-      )}
+    <section aria-label={`Angka kunci ${hari} hari terakhir`} className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2">
+        <KartuGrafik
+          latar="kuning"
+          judul={perPengguna ? "Hari aktif" : "Pengguna aktif"}
+          nilai={perPengguna ? angka(hariAktif) : angkaRingkas(t.pengguna.kini)}
+          ket={perPengguna ? `dari ${angka(r.harian.length)} hari terakhir` : "akun yang memakai aplikasi"}
+          kanan={!perPengguna && ubah(t.pengguna)}
+        >
+          <GarisIsi
+            label={perPengguna ? "Aktivitas akun per hari" : "Akun aktif per hari"}
+            data={r.harian.map((x) => (perPengguna ? x.halaman + x.klik + x.fitur : x.aktif))}
+          />
+        </KartuGrafik>
+        <KartuGrafik latar="hijau" judul="Halaman dibuka" nilai={angkaRingkas(t.halaman.kini)} warnaNilai="text-accent-hover" ket={rata(t.halaman.kini, "kali")} kanan={ubah(t.halaman)}>
+          {batang((x) => x.halaman, "Halaman dibuka")}
+        </KartuGrafik>
+        <KartuGrafik judul="Klik tombol & menu" nilai={angkaRingkas(t.klik.kini)} ket={rata(t.klik.kini, "klik")} kanan={ubah(t.klik)}>
+          {batang((x) => x.klik, "Klik tombol dan menu")}
+        </KartuGrafik>
+        <KartuGrafik latar="putih" judul="Fitur dipakai" nilai={angkaRingkas(t.fitur.kini)} ket={teratas ? `paling sering: ${namaFitur(teratas.kunci)}` : "belum ada"} kanan={ubah(t.fitur, "bg-subtle")}>
+          {batang((x) => x.fitur, "Fitur dipakai")}
+        </KartuGrafik>
+      </div>
+      <dl>
+        {perPengguna ? (
+          <Ringkas nama="Status sekarang" nilai={r.online > 0 ? <TitikOnline>Sedang online</TitikOnline> : terakhir > 0 ? `Terakhir aktif ${waktuTerakhir(terakhir)}` : "–"} />
+        ) : (
+          <>
+            <Ringkas nama="Sedang online" ket="Ada aktivitas dalam 5 menit terakhir" nilai={<TitikOnline mati={r.online === 0}>{angka(r.online)}</TitikOnline>} />
+            <Ringkas nama="Aktif hari ini" ket="Akun yang memakai aplikasi hari ini" nilai={angka(aktifHariIni)} />
+            <Ringkas
+              nama="Pengunjung belum login"
+              ket="Landing page, halaman masuk, dan daftar dibuka tanpa login"
+              nilai={
+                <span className="flex items-center gap-3">
+                  {ubah(t.anonim, "bg-subtle")}
+                  {angkaRingkas(t.anonim.kini)}
+                </span>
+              }
+            />
+          </>
+        )}
+      </dl>
     </section>
   );
 }
 
-/** Penanda "sedang online" di kartu gelap: titik hijau berdenyut (abu-abu bila tidak ada yang online). */
+/** Angka tambahan sebagai baris. */
+function Ringkas({ nama, ket, nilai }: { nama: string; ket?: string; nilai: ReactNode }) {
+  return (
+    <div className={`${kelasBaris} justify-between`}>
+      <dt className="min-w-0">
+        <span className="t-lb block">{nama}</span>
+        {ket && <span className="t-in block text-muted">{ket}</span>}
+      </dt>
+      <dd className="t-k shrink-0 text-right tabular-nums">{nilai}</dd>
+    </div>
+  );
+}
+
+/** Penanda "sedang online": titik hijau berdenyut (abu-abu bila tidak ada yang online). */
 function TitikOnline({ children, mati = false }: { children: ReactNode; mati?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1.5 font-semibold text-ink-fg">
+    <span className="inline-flex items-center gap-2">
       <span aria-hidden className="relative grid size-2 place-items-center">
-        {!mati && <span className="absolute inline-flex size-full animate-ping rounded-full bg-ink-signal opacity-60" />}
-        <span className={`relative inline-flex size-2 rounded-full ${mati ? "bg-ink-muted" : "bg-ink-signal"}`} />
+        {!mati && <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-60" />}
+        <span className={`relative inline-flex size-2 rounded-full ${mati ? "bg-line-strong" : "bg-accent"}`} />
       </span>
       {children}
       <span className="sr-only"> (ada aktivitas dalam 5 menit terakhir)</span>
@@ -426,31 +399,26 @@ function TitikOnline({ children, mati = false }: { children: ReactNode; mati?: b
   );
 }
 
-/** Daftar teratas: batang horizontal satu rona (besaran, bukan identitas), angka tertulis jadi batang hanya penegas. */
 function DaftarTop({
   id,
   p,
   jenis,
   judul,
-  ikon,
   baris,
   perPengguna,
   nama,
   sub,
   kosong,
-  className = "",
 }: {
   id: string;
   p: Param;
   jenis: Jenis;
   judul: string;
-  ikon: ReactNode;
   baris: BarisTop[];
   perPengguna: boolean;
   nama: (b: BarisTop) => string;
   sub: (b: BarisTop) => ReactNode;
   kosong: string;
-  className?: string;
 }) {
   const satuan = SATUAN[jenis];
   const maks = Math.max(1, ...baris.map((b) => b.n));
@@ -462,12 +430,12 @@ function DaftarTop({
     const aktif = p.rinci?.jenis === jenis && p.rinci.kunci === b.kunci && p.rinci.label === b.label;
     const lainnya = b.pengguna - b.siapa.length;
     return (
-      <li key={`${b.kunci}|${b.label}`} className={`-mx-2 flex gap-2.5 rounded-lg px-2 py-2.5 ${aktif ? "bg-accent-soft/60" : ""}`}>
-        <span className="w-5 shrink-0 pt-px text-right text-[11.5px] font-semibold text-faint tabular-nums">{i + 1}</span>
+      <li key={`${b.kunci}|${b.label}`} className={`flex gap-3 border-b border-line py-3 ${aktif ? "bg-accent-soft/60" : ""}`}>
+        <span className="t-lm w-6 shrink-0 pt-0.5 text-right text-faint tabular-nums">{i + 1}</span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
+          <div className="t-ln flex items-baseline justify-between gap-3">
             {perPengguna ? (
-              <span className="truncate font-semibold" title={teks}>
+              <span className="truncate" title={teks}>
                 {teks}
               </span>
             ) : (
@@ -475,13 +443,13 @@ function DaftarTop({
                 href={keRinci(p, rinci)}
                 aria-current={aktif ? "true" : undefined}
                 data-analitik={`${judul}: lihat siapa saja`}
-                className="truncate font-semibold hover:text-accent hover:underline"
+                className="truncate hover:text-accent hover:underline"
                 title={`${teks} · lihat siapa saja`}
               >
                 {teks}
               </Link>
             )}
-            <span className="shrink-0 font-bold tabular-nums">
+            <span className="shrink-0 tabular-nums">
               {angka(b.n)}
               <span className="sr-only"> {satuan}</span>
             </span>
@@ -489,7 +457,7 @@ function DaftarTop({
           <div aria-hidden className="mt-1.5 h-1.5 rounded-full bg-subtle">
             <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(2, (b.n / maks) * 100)}%` }} />
           </div>
-          <div className="mt-1 flex items-baseline justify-between gap-3 text-[11.5px]">
+          <div className="t-im mt-1 flex items-baseline justify-between gap-3">
             <span className="min-w-0 truncate text-faint">{sub(b)}</span>
             <span className="shrink-0 text-muted tabular-nums" title={`Terakhir ${waktuTerakhir(b.terakhir)}`}>
               {/* pengguna 0 = hanya pengunjung anonim (kolom pengguna tidak menghitung user_id 0). */}
@@ -498,14 +466,14 @@ function DaftarTop({
           </div>
           {/* Siapa saja: akun teratas untuk butir ini (nama = data pribadi: label klik analitik dari data-analitik). */}
           {!perPengguna && b.siapa.length > 0 && (
-            <p data-analitik-privat className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1 text-[11.5px] leading-5">
+            <p data-analitik-privat className="t-im mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1">
               <span className="text-faint">oleh</span>
               {b.siapa.map((s, j) => (
                 <Fragment key={s.userId}>
                   <Link prefetch={false}
                     href={tautan(p, { pengguna: s.userId, rinci: null })}
                     data-analitik={`${judul}: buka pengguna`}
-                    className="max-w-[11rem] truncate font-medium text-fg hover:text-accent hover:underline"
+                    className="max-w-[11rem] truncate text-fg hover:text-accent hover:underline"
                   >
                     {s.nama}
                   </Link>
@@ -515,7 +483,7 @@ function DaftarTop({
                 </Fragment>
               ))}
               {lainnya > 0 && (
-                <Link prefetch={false} href={keRinci(p, rinci)} data-analitik={`${judul}: lihat siapa saja`} className="font-semibold text-accent hover:underline">
+                <Link prefetch={false} href={keRinci(p, rinci)} data-analitik={`${judul}: lihat siapa saja`} className="t-lm text-accent hover:underline">
                   +{angka(lainnya)} lainnya
                 </Link>
               )}
@@ -527,35 +495,32 @@ function DaftarTop({
   };
 
   return (
-    <section aria-labelledby={idJudul} className={`card flex min-w-0 flex-col p-5 sm:p-6 ${className}`}>
-      <div className="flex items-start justify-between gap-3">
-        <h2 id={idJudul} className="flex items-center gap-2 text-[15px] font-bold tracking-tight">
-          <span className="text-accent">{ikon}</span>
-          {judul}
-        </h2>
-        {baris.length > 0 && <span className="shrink-0 pt-0.5 text-[11.5px] text-faint">{baris.length} butir</span>}
-      </div>
-      <p className="hint mt-0.5">
-        {baris.length
-          ? `${angka(total)} ${satuan}${perPengguna ? "" : " · buka nama untuk melihat siapa saja"}`
-          : "Belum ada data pada periode ini"}
-      </p>
+    <section aria-labelledby={idJudul} className="min-w-0">
+      <JudulBagian
+        id={idJudul}
+        judul={judul}
+        teks={
+          baris.length
+            ? `${angka(total)} ${satuan} dari ${angka(baris.length)} butir${perPengguna ? "" : " · buka nama untuk melihat siapa saja"}`
+            : "Belum ada data pada periode ini"
+        }
+      />
       {baris.length === 0 ? (
-        <p className="mt-5 text-[13px] text-muted">{kosong}</p>
+        <p className="t-in border-y border-line py-7 text-muted">{kosong}</p>
       ) : (
         <>
-          <ol className="mt-2 divide-y divide-line">{baris.slice(0, TAMPIL_AWAL).map(butir)}</ol>
+          <ol>{baris.slice(0, TAMPIL_AWAL).map(butir)}</ol>
           {baris.length > TAMPIL_AWAL && (
-            <details className="group border-t border-line">
+            <details className="group">
               <summary
                 data-analitik={`Tampilkan semua: ${judul}`}
-                className="flex min-h-10 cursor-pointer list-none items-center gap-1 pt-2 text-[12.5px] font-semibold text-accent select-none [&::-webkit-details-marker]:hidden"
+                className="t-lk flex min-h-11 cursor-pointer list-none items-center gap-1 text-accent select-none [&::-webkit-details-marker]:hidden"
               >
                 <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
                 <span className="group-open:hidden">Tampilkan semua ({angka(baris.length)})</span>
                 <span className="hidden group-open:inline">Sembunyikan</span>
               </summary>
-              <ol start={TAMPIL_AWAL + 1} className="divide-y divide-line">
+              <ol start={TAMPIL_AWAL + 1}>
                 {baris.slice(TAMPIL_AWAL).map((b, i) => butir(b, i + TAMPIL_AWAL))}
               </ol>
             </details>
@@ -584,39 +549,40 @@ function RincianSiapa({ p, rinci, d }: { p: Param; rinci: Rinci; d: RincianAnali
   const satuan = SATUAN[rinci.jenis];
   const label = (u: RincianAnalitik["daftar"][number]) => u.nama || u.email || `Akun #${u.userId}`;
   return (
-    <section id="rincian" aria-labelledby="judul-rincian" className="card min-w-0 scroll-mt-24 overflow-hidden ring-2 ring-accent/25">
-      <div className="flex flex-col gap-3 border-b border-line p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+    <section id="rincian" aria-labelledby="judul-rincian" className="min-w-0 scroll-mt-24">
+      <div className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold tracking-[0.08em] text-accent uppercase">Siapa saja · {p.hari} hari</p>
-          <h2 id="judul-rincian" className="mt-1 text-[17px] font-bold tracking-tight break-words">
+          <h2 id="judul-rincian" className="t-g break-words">
             {j.utama}
           </h2>
-          <p className="hint mt-0.5 break-words">{j.sub}</p>
-          <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted">
+          <p className="t-in mt-0.5 break-words text-muted">
+            Siapa saja dalam {p.hari} hari · {j.sub}
+          </p>
+          <p className="t-ik mt-2 flex flex-wrap gap-x-4 gap-y-1 text-muted">
             <span>
-              <b className="font-bold text-fg tabular-nums">{angka(d.n)}</b> {satuan}
+              <b className="t-lk text-fg tabular-nums">{angka(d.n)}</b> {satuan}
             </span>
             <span>
-              <b className="font-bold text-fg tabular-nums">{angka(d.pengguna)}</b> pengguna
+              <b className="t-lk text-fg tabular-nums">{angka(d.pengguna)}</b> pengguna
             </span>
             {d.anonim > 0 && (
               <span>
-                <b className="font-bold text-fg tabular-nums">{angka(d.anonim)}</b> oleh pengunjung belum login
+                <b className="t-lk text-fg tabular-nums">{angka(d.anonim)}</b> oleh pengunjung belum login
               </span>
             )}
           </p>
         </div>
-        <Link prefetch={false} href={tautan(p, { rinci: null })} data-analitik="Tutup rincian siapa saja" className="btn btn-ghost shrink-0 self-start">
-          <X className="size-4" aria-hidden /> Tutup
+        <Link prefetch={false} href={tautan(p, { rinci: null })} data-analitik="Tutup rincian siapa saja" className="btn btn-ghost btn-kecil shrink-0 self-start">
+          <X aria-hidden /> Tutup
         </Link>
       </div>
       {d.daftar.length === 0 ? (
-        <p className="px-5 py-10 text-center text-[13px] text-muted">
+        <p className="t-in border-y border-line py-7 text-muted">
           {d.anonim > 0 ? "Hanya dilakukan pengunjung yang belum login pada periode ini." : "Belum ada akun yang melakukannya pada periode ini."}
         </p>
       ) : (
         <>
-          <div aria-hidden className={`hidden gap-x-3 bg-subtle/60 px-6 py-2.5 text-[11px] font-semibold tracking-[0.04em] text-muted uppercase sm:grid ${KOLOM_RINCI}`}>
+          <div aria-hidden className={`t-ik hidden gap-x-3 border-b border-line py-2.5 text-muted sm:grid ${KOLOM_RINCI}`}>
             <span className="text-right">#</span>
             <span>Akun</span>
             <span className="text-right">{kapital(satuan)}</span>
@@ -624,39 +590,39 @@ function RincianSiapa({ p, rinci, d }: { p: Param; rinci: Rinci; d: RincianAnali
             <span>Terakhir</span>
             <span />
           </div>
-          <ol data-analitik-privat aria-label={`Akun yang ${rinci.jenis === JENIS.fitur ? "memakai" : rinci.jenis === JENIS.klik ? "mengeklik" : "membuka"} ${j.utama}`} className="divide-y divide-line">
+          <ol data-analitik-privat aria-label={`Akun yang ${rinci.jenis === JENIS.fitur ? "memakai" : rinci.jenis === JENIS.klik ? "mengeklik" : "membuka"} ${j.utama}`} >
             {d.daftar.map((u, i) => (
-              <li key={u.userId} className={`grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-4 py-3 sm:px-6 ${KOLOM_RINCI}`}>
-                <span className="text-right text-[11.5px] font-semibold text-faint tabular-nums">{i + 1}</span>
+              <li key={u.userId} className={`grid min-h-[76px] grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-line py-3 ${KOLOM_RINCI}`}>
+                <span className="t-lm text-right text-faint tabular-nums">{i + 1}</span>
                 <Link prefetch={false} href={tautan(p, { pengguna: u.userId, rinci: null })} data-analitik="Rincian siapa saja: buka pengguna" className="group/akun min-w-0">
                   <span className="flex items-center gap-1.5">
-                    <span className="truncate text-[13px] font-semibold group-hover/akun:text-accent group-hover/akun:underline">{label(u)}</span>
+                    <span className="t-ln truncate group-hover/akun:text-accent group-hover/akun:underline">{label(u)}</span>
                     {staf(u.peran) && <LencanaAdmin peran={u.peran} />}
                   </span>
-                  {u.nama && u.email && <span className="block truncate text-[12px] text-muted">{u.email}</span>}
+                  {u.nama && u.email && <span className="t-ik block truncate text-muted">{u.email}</span>}
                 </Link>
-                <span className="text-right text-[13px] font-bold tabular-nums">
+                <span className="t-ln text-right tabular-nums">
                   {angka(u.n)}
-                  <span className="text-[11.5px] font-normal text-muted sm:hidden"> {satuan}</span>
+                  <span className="t-im text-muted sm:hidden"> {satuan}</span>
                 </span>
-                <span className="hidden text-right text-[12.5px] tabular-nums sm:block">{angka(u.hariAktif)}</span>
-                <span className="hidden text-[12.5px] whitespace-nowrap text-muted tabular-nums sm:block">{waktuTerakhir(u.terakhir)}</span>
+                <span className="t-ik hidden text-right tabular-nums sm:block">{angka(u.hariAktif)}</span>
+                <span className="t-ik hidden whitespace-nowrap text-muted tabular-nums sm:block">{waktuTerakhir(u.terakhir)}</span>
                 <span className="hidden text-right sm:block">
                   {u.email ? (
-                    <Link prefetch={false} href={`/admin/pengguna/${u.userId}`} data-analitik="Rincian siapa saja: kelola" className="text-[12px] font-semibold text-accent hover:underline">
+                    <Link prefetch={false} href={`/admin/pengguna/${u.userId}`} data-analitik="Rincian siapa saja: kelola" className="t-lk text-accent hover:underline">
                       Kelola<span className="sr-only"> {label(u)}</span>
                     </Link>
                   ) : (
-                    <span className="text-[12px] text-faint">terhapus</span>
+                    <span className="t-im text-faint">terhapus</span>
                   )}
                 </span>
-                <span className="col-span-2 col-start-2 text-[11.5px] text-muted sm:hidden">
+                <span className="t-im col-span-2 col-start-2 text-muted sm:hidden">
                   {angka(u.hariAktif)} hari aktif · terakhir {waktuTerakhir(u.terakhir)}
                 </span>
               </li>
             ))}
           </ol>
-          {d.terpotong && <p className="border-t border-line px-6 py-3 text-[12px] text-muted">Ditampilkan {angka(d.daftar.length)} akun teratas.</p>}
+          {d.terpotong && <p className="t-ik py-3 text-muted">Ditampilkan {angka(d.daftar.length)} akun teratas.</p>}
         </>
       )}
     </section>
@@ -670,106 +636,81 @@ function PenggunaTeraktif({ p, daftar }: { p: Param; daftar: PenggunaAktif[] }) 
   const label = (u: PenggunaAktif) => u.nama || u.email || `Akun #${u.userId}`;
   const keAnalitik = (u: PenggunaAktif) => tautan(p, { pengguna: u.userId });
   return (
-    <section aria-labelledby="judul-teraktif" className="card min-w-0 overflow-hidden">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line p-5 sm:p-6">
-        <div>
-          <h2 id="judul-teraktif" className="flex items-center gap-2 text-[15px] font-bold tracking-tight">
-            <Users className="size-4 text-accent" aria-hidden /> Pengguna paling aktif
-          </h2>
-          <p className="hint mt-0.5">Diurutkan dari jumlah aktivitas. Buka nama akun untuk melihat analitik akun itu saja.</p>
-        </div>
-        {daftar.length > 0 && <span className="pt-0.5 text-[11.5px] text-faint">{daftar.length} akun teratas</span>}
-      </div>
+    <section aria-labelledby="judul-teraktif" className="min-w-0">
+      <JudulBagian id="judul-teraktif" judul="Pengguna paling aktif" teks="Diurutkan dari jumlah aktivitas. Buka nama akun untuk melihat analitik akun itu saja." />
       {daftar.length === 0 ? (
-        <p className="px-5 py-10 text-center text-[13px] text-muted">Belum ada akun yang aktif pada periode ini.</p>
+        <p className="t-in border-y border-line py-7 text-muted">Belum ada akun yang aktif pada periode ini.</p>
       ) : (
         <>
-          {/* HP & tablet: kartu per akun (tabel lebar memaksa geser ke samping). */}
+          {/* HP & tablet: baris per akun (tabel lebar memaksa geser ke samping). */}
           {/* Email & nama akun = data pribadi: label klik analitik diambil dari data-analitik, bukan teks tautan. */}
-          <ol data-analitik-privat className="divide-y divide-line lg:hidden">
+          <ol data-analitik-privat className="xl:hidden">
             {daftar.map((u, i) => (
-              <li key={u.userId} className="px-4 py-3.5 sm:px-5">
-                <div className="flex items-start gap-2.5">
-                  <span className="w-5 shrink-0 pt-0.5 text-right text-[11.5px] font-semibold text-faint tabular-nums">{i + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <Link prefetch={false} href={keAnalitik(u)} data-analitik={ANALITIK_LIHAT} className="min-w-0 rounded-md hover:text-accent">
-                        <span className="flex items-center gap-1.5">
-                          <span className="truncate text-[13.5px] font-semibold">{label(u)}</span>
-                          {staf(u.peran) && <LencanaAdmin peran={u.peran} />}
-                        </span>
-                        {u.nama && u.email && <span className="block truncate text-[12px] text-muted">{u.email}</span>}
-                      </Link>
-                      <span className="shrink-0 text-[11.5px] text-faint tabular-nums">{waktuTerakhir(u.terakhir)}</span>
-                    </div>
-                    <dl className="mt-2 grid grid-cols-4 gap-2 text-center">
-                      <Sel label="Halaman" nilai={u.halaman} />
-                      <Sel label="Klik" nilai={u.klik} />
-                      <Sel label="Fitur" nilai={u.fitur} />
-                      <Sel label="Hari aktif" nilai={u.hariAktif} />
-                    </dl>
+              <li key={u.userId} className="flex gap-3 border-b border-line py-3">
+                <span className="t-lm w-6 shrink-0 pt-1 text-right text-faint tabular-nums">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <Link prefetch={false} href={keAnalitik(u)} data-analitik={ANALITIK_LIHAT} className="min-w-0 rounded-md hover:text-accent">
+                      <span className="flex items-center gap-1.5">
+                        <span className="t-lb truncate">{label(u)}</span>
+                        {staf(u.peran) && <LencanaAdmin peran={u.peran} />}
+                      </span>
+                      {u.nama && u.email && <span className="t-ik block truncate text-muted">{u.email}</span>}
+                    </Link>
+                    <span className="t-im shrink-0 text-faint tabular-nums">{waktuTerakhir(u.terakhir)}</span>
                   </div>
+                  <p className="t-ik mt-1 text-muted tabular-nums">
+                    {angkaRingkas(u.halaman)} halaman · {angkaRingkas(u.klik)} klik · {angkaRingkas(u.fitur)} fitur · {angka(u.hariAktif)} hari aktif
+                  </p>
                 </div>
               </li>
             ))}
           </ol>
 
-          <div data-analitik-privat className="hidden lg:block">
-            <table className="w-full text-left text-[12.5px]">
+          <div data-analitik-privat className="hidden xl:block">
+            <table className="w-full table-fixed text-left">
               <caption className="sr-only">Pengguna paling aktif</caption>
-              <thead className="bg-subtle/60 text-[11.5px] font-semibold tracking-[0.04em] text-muted uppercase">
-                <tr>
-                  <th scope="col" className="w-12 py-2.5 pl-6 text-right">
+              <thead className="t-ik text-muted">
+                <tr className="border-b border-line">
+                  <th scope="col" className="w-9 py-2.5 font-normal">
                     <span className="sr-only">Peringkat</span>#
                   </th>
-                  <th scope="col" className="px-4 py-2.5">
-                    Akun
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right">
-                    Halaman
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right">
-                    Klik
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right">
-                    Fitur
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right">
-                    Hari aktif
-                  </th>
-                  <th scope="col" className="px-3 py-2.5">
-                    Terakhir aktif
-                  </th>
-                  <th scope="col" className="py-2.5 pr-6 pl-3">
+                  <th scope="col" className="py-2.5 font-normal">Akun</th>
+                  <th scope="col" className="w-24 py-2.5 text-right font-normal">Halaman</th>
+                  <th scope="col" className="w-20 py-2.5 text-right font-normal">Klik</th>
+                  <th scope="col" className="w-20 py-2.5 text-right font-normal">Fitur</th>
+                  <th scope="col" className="w-24 py-2.5 text-right font-normal">Hari aktif</th>
+                  <th scope="col" className="w-36 py-2.5 pl-5 font-normal">Terakhir aktif</th>
+                  <th scope="col" className="w-16 py-2.5">
                     <span className="sr-only">Tindakan</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody>
                 {daftar.map((u, i) => (
-                  <tr key={u.userId} className="transition-colors hover:bg-subtle/40">
-                    <td className="py-3 pl-6 text-right font-semibold text-faint tabular-nums">{i + 1}</td>
-                    <td className="max-w-[320px] px-4 py-3">
+                  <tr key={u.userId} className="h-[76px] border-b border-line">
+                    <td className="t-lm text-faint tabular-nums">{i + 1}</td>
+                    <td className="pr-3">
                       <Link prefetch={false} href={keAnalitik(u)} data-analitik={ANALITIK_LIHAT} className="group/akun block min-w-0">
                         <span className="flex items-center gap-1.5">
-                          <span className="truncate font-semibold group-hover/akun:text-accent group-hover/akun:underline">{label(u)}</span>
+                          <span className="t-ln truncate group-hover/akun:text-accent group-hover/akun:underline">{label(u)}</span>
                           {staf(u.peran) && <LencanaAdmin peran={u.peran} />}
                         </span>
-                        {u.nama && u.email && <span className="block truncate text-muted">{u.email}</span>}
+                        {u.nama && u.email && <span className="t-ik block truncate text-muted">{u.email}</span>}
                       </Link>
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums">{angka(u.halaman)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{angka(u.klik)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{angka(u.fitur)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{angka(u.hariAktif)}</td>
-                    <td className="px-3 py-3 whitespace-nowrap text-muted tabular-nums">{waktuTerakhir(u.terakhir)}</td>
-                    <td className="py-3 pr-6 pl-3 text-right whitespace-nowrap">
+                    <td className="t-ik text-right tabular-nums">{angka(u.halaman)}</td>
+                    <td className="t-ik text-right tabular-nums">{angka(u.klik)}</td>
+                    <td className="t-ik text-right tabular-nums">{angka(u.fitur)}</td>
+                    <td className="t-ik text-right tabular-nums">{angka(u.hariAktif)}</td>
+                    <td className="t-ik pl-5 text-muted tabular-nums">{waktuTerakhir(u.terakhir)}</td>
+                    <td className="text-right">
                       {u.email ? (
-                        <Link prefetch={false} href={`/admin/pengguna/${u.userId}`} data-analitik="Pengguna paling aktif: kelola" className="text-[12px] font-semibold text-accent hover:underline">
+                        <Link prefetch={false} href={`/admin/pengguna/${u.userId}`} data-analitik="Pengguna paling aktif: kelola" className="t-lk text-accent hover:underline">
                           Kelola<span className="sr-only"> {label(u)}</span>
                         </Link>
                       ) : (
-                        <span className="text-[12px] text-faint">terhapus</span>
+                        <span className="t-im text-faint">terhapus</span>
                       )}
                     </td>
                   </tr>
@@ -783,17 +724,8 @@ function PenggunaTeraktif({ p, daftar }: { p: Param; daftar: PenggunaAktif[] }) 
   );
 }
 
-function Sel({ label, nilai }: { label: string; nilai: number }) {
-  return (
-    <div className="min-w-0 rounded-lg bg-subtle px-1 py-1.5">
-      <dt className="truncate text-[10.5px] text-muted">{label}</dt>
-      <dd className="text-[13px] font-bold tabular-nums">{angkaRingkas(nilai)}</dd>
-    </div>
-  );
-}
-
 function LencanaAdmin({ peran }: { peran: string | null }) {
-  return <span className="shrink-0 rounded bg-accent-soft px-1.5 py-px text-[10px] font-bold text-accent uppercase">{labelPeran(peran)}</span>;
+  return <span className="t-lm inline-flex h-6 shrink-0 items-center rounded-lg bg-accent-soft px-2 text-accent-hover">{labelPeran(peran)}</span>;
 }
 
 /** Keadaan kosong: menjelaskan bahwa pencatatan berjalan otomatis + jalan pintas ke periode/saringan yang lebih luas. */
@@ -802,18 +734,15 @@ function Kosong({ p, perPengguna, r }: { p: Param; perPengguna: boolean; r: Ring
   const lalu = t.halaman.lalu + t.klik.lalu + t.fitur.lalu + t.anonim.lalu;
   const lebihPanjang = PERIODE_ANALITIK.find((h) => h > p.hari);
   return (
-    <section className="card flex flex-col items-center px-5 py-12 text-center sm:py-16">
-      <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
-        <ChartNoAxesColumn className="size-6" aria-hidden />
-      </span>
-      <h2 className="mt-4 text-[16px] font-bold tracking-tight">Belum ada data analitik pada periode ini</h2>
-      <p className="mt-1.5 max-w-md text-[13px] text-muted">
+    <section className="border-y border-line py-10">
+      <h2 className="t-g">Belum ada data analitik pada periode ini</h2>
+      <p className="t-in mt-1.5 max-w-2xl text-muted">
         {perPengguna
           ? "Akun ini belum membuka halaman, mengeklik, atau memakai fitur dalam periode yang dipilih."
           : "Pencatatan berjalan otomatis: setiap halaman yang dibuka, tombol yang diklik, dan fitur yang dipakai pengguna akan muncul di sini dalam beberapa detik. Tidak ada yang perlu dinyalakan."}
         {lalu > 0 && ` Periode sebelumnya tercatat ${angka(lalu)} aktivitas.`}
       </p>
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
+      <div className="mt-5 flex flex-wrap gap-2.5">
         {lebihPanjang && (
           <Link prefetch={false} href={tautan(p, { hari: lebihPanjang })} className="btn btn-ghost">
             Lihat {lebihPanjang} hari
@@ -832,29 +761,24 @@ function Kosong({ p, perPengguna, r }: { p: Param; perPengguna: boolean; r: Ring
 /** Kerangka saat data dimuat: bentuk & tinggi mengikuti isi supaya tidak ada lompatan tata letak. */
 export function KerangkaAnalitik() {
   return (
-    <div className="space-y-4 lg:space-y-6">
+    <div className="space-y-10">
       <p role="status" className="sr-only">
         Memuat data analitik…
       </p>
-      <div aria-hidden className="space-y-4 lg:space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="h-11 animate-denyut rounded-xl bg-subtle sm:w-64" />
-          <div className="h-9 w-48 animate-denyut rounded-xl bg-subtle" />
+      <div aria-hidden className="space-y-10">
+        <div className="h-11 animate-denyut rounded-xl bg-subtle sm:w-64" />
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="h-[212px] animate-denyut rounded-[20px] bg-kunyit-soft" />
+          <div className="h-[212px] animate-denyut rounded-[20px] bg-accent-soft/60" />
+          <div className="h-[212px] animate-denyut rounded-[20px] bg-santan" />
+          <div className="h-[212px] animate-denyut rounded-[20px] bg-subtle/60" />
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
-          <div className="col-span-2 h-44 animate-denyut rounded-2xl bg-ink/90 xl:col-span-1" />
-          <div className="card h-44 animate-denyut" />
-          <div className="card h-44 animate-denyut" />
-          <div className="card h-44 animate-denyut" />
-          <div className="card col-span-2 h-44 animate-denyut xl:col-span-1" />
+        <div className="h-[470px] animate-denyut rounded-[20px] bg-subtle/60" />
+        <div>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="mt-4 h-16 animate-denyut border-b border-line" />
+          ))}
         </div>
-        <div className="card h-[470px] animate-denyut" />
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
-          <div className="card h-[560px] animate-denyut" />
-          <div className="card h-[560px] animate-denyut" />
-          <div className="card h-[560px] animate-denyut lg:col-span-2 xl:col-span-1" />
-        </div>
-        <div className="card h-96 animate-denyut" />
       </div>
     </div>
   );

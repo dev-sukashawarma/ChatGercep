@@ -1,17 +1,15 @@
 import { Suspense } from "react";
 import type { Viewport } from "next";
-import { LogOut } from "lucide-react";
-import { logoutAction } from "@/app/actions";
 import { BannerAkun } from "@/components/banner-akun";
 import { BannerSandbox } from "@/components/banner-sandbox";
 import { LoncengNotifikasi } from "@/components/notifikasi";
-import { GantiBahasa } from "@/components/ganti-bahasa";
-import { NavBawah, NavBawahKerangka, NavKerangka, NavUtama, StatusLayanan, TombolPanduanAtas } from "@/components/navigasi";
+import { AtasHp, NavBawah, NavBawahKerangka, NavKerangka, NavUtama } from "@/components/navigasi";
 import { Rangka } from "@/components/rangka";
 import { PenyediaTur } from "@/components/tur";
 import { WaStatusProvider } from "@/components/wa-status";
 import { teksHalaman } from "@/lib/bahasa-halaman";
-import { nomorMilik } from "@/lib/numbers";
+import { hakAkunSekali } from "@/lib/langganan";
+import { nomorPilihan } from "@/lib/nomor-pilihan";
 import { requireUser } from "@/lib/session";
 import { staf } from "@/lib/peran";
 import { modeMesin } from "@/lib/mode";
@@ -22,17 +20,21 @@ import { KartuFiturBaru } from "@/components/kartu-fitur-baru";
 import { KUNCI_LIHAT } from "@/lib/fitur-baru-def";
 import { pengumumanFiturBaru } from "@/lib/fitur-baru";
 
-export const viewport: Viewport = { themeColor: "#0b1813" };
+export const viewport: Viewport = { themeColor: "#fff8eb" };
 
 /**
- * Daftar nomor milik pengguna untuk sidebar (desktop) atau bilah bawah (HP): dari cache memori (tanpa query);
- * pemeriksaan sesi dibagi dengan halaman, jadi dipanggil dua kali pun tidak menambah query.
+ * Daftar nomor milik pengguna untuk sidebar (desktop), bilah atas, dan bilah bawah (HP): dari cache memori (tanpa query);
+ * pemeriksaan sesi dibagi dengan halaman, jadi dipanggil beberapa kali pun tidak menambah query.
  */
-async function NavData({ bawah = false }: { bawah?: boolean }) {
-  const user = await requireUser();
-  const nomor = (await nomorMilik(user.id)).map((n) => ({ id: n.id, label: n.label, wa_id: n.wa_id }));
-  const props = { nomor, admin: staf(user.peran), developer: !modeMesin() && !!user.aksesApi, pengguna: { nama: user.nama || user.email.split("@")[0], email: user.email } };
-  return bawah ? <NavBawah {...props} /> : <NavUtama {...props} />;
+async function NavData({ bagian }: { bagian: "sisi" | "atas" | "bawah" }) {
+  const [user, { t }] = await Promise.all([requireUser(), teksHalaman()]);
+  const { nomor: semua, pilihan } = await nomorPilihan(user.id);
+  const nomor = semua.map((n) => ({ id: n.id, label: n.label }));
+  if (bagian === "atas") return <AtasHp nomor={nomor} pilihan={pilihan?.id ?? 0} />;
+  const hak = await hakAkunSekali(user);
+  const paket = hak.paket === "Admin" ? "Admin" : hak.sampai !== null ? t(`Paket ${hak.paket}`, `${hak.paket} plan`) : hak.percobaan ? t("Masa percobaan", "Free trial") : t("Belum berlangganan", "No plan yet");
+  const props = { nomor, pilihan: pilihan?.id ?? 0, admin: staf(user.peran), developer: !modeMesin() && !!user.aksesApi, pengguna: { nama: user.nama || user.email.split("@")[0], email: user.email, paket } };
+  return bagian === "bawah" ? <NavBawah {...props} /> : <NavUtama {...props} />;
 }
 
 /**
@@ -72,47 +74,27 @@ export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
     <WaStatusProvider>
       <PenyediaTur>
       <Rangka
-        aksiSidebar={<LoncengNotifikasi gelap />}
-        aksiAtas={
-          <>
-            <LoncengNotifikasi gelap />
-            <Suspense fallback={<span aria-hidden className="block h-10 w-24" />}>
-              <TombolPanduanAtas />
-            </Suspense>
-          </>
+        atas={
+          <Suspense fallback={null}>
+            <NavData bagian="atas" />
+          </Suspense>
         }
+        aksiAtas={<LoncengNotifikasi />}
         bawah={
           <Suspense fallback={<NavBawahKerangka />}>
-            <NavData bawah />
+            <NavData bagian="bawah" />
           </Suspense>
         }
         sidebar={
-          <>
-            {/* Tanpa min-h-0: nav tidak boleh menyusut di bawah isinya; bila layar terlalu pendek, sidebar yang digulir. */}
-            <nav aria-label={t("Navigasi utama", "Main navigation")} className="flex flex-1 flex-col">
-              <Suspense fallback={<NavKerangka />}>
-                <NavData />
-              </Suspense>
-            </nav>
-            <div className="space-y-2 border-t border-ink-line p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pendek:space-y-1 pendek:py-2">
-              <StatusLayanan />
-              <div className="flex items-center gap-1">
-                <form action={logoutAction} className="min-w-0 flex-1">
-                  <button
-                    type="submit"
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-ink-raised hover:text-ink-fg pendek:py-2"
-                  >
-                    <LogOut className="size-4" aria-hidden />
-                    {t("Keluar", "Sign out")}
-                  </button>
-                </form>
-                <GantiBahasa gelap className="shrink-0" />
-              </div>
-            </div>
-          </>
+          // Tanpa min-h-0: nav tidak boleh menyusut di bawah isinya; bila layar terlalu pendek, sidebar yang digulir.
+          <nav aria-label={t("Navigasi utama", "Main navigation")} className="flex flex-1 flex-col">
+            <Suspense fallback={<NavKerangka />}>
+              <NavData bagian="sisi" />
+            </Suspense>
+          </nav>
         }
       >
-        <main className="mx-auto w-full max-w-[1320px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 lg:px-10 lg:pt-10 lg:pb-16">
+        <main className="isi-dasbor mx-auto w-full max-w-[1184px] px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 lg:px-[72px] lg:py-11">
           <Suspense fallback={null}>
             <BannerSandbox />
           </Suspense>

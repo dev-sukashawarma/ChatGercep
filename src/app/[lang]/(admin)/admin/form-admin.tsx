@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, Copy, KeyRound, Loader2, LogOut, Minus, Plus, Trash2, Unplug, X } from "lucide-react";
+import { Copy, KeyRound, Loader2, LogOut, Minus, Plus, Trash2, Unplug, X } from "@/components/ikon";
 import {
   adminBlokirAction,
   adminBuatAkunAction,
@@ -83,8 +83,8 @@ export function FormPengaturan({
     >
       <div className="flex items-center justify-between gap-4">
         <div>
-          <p className="text-[13.5px] font-semibold">Pendaftaran publik</p>
-          <p className="text-[12.5px] text-muted">{aktif ? "Siapa pun bisa daftar & langsung aktif." : "Hanya admin yang bisa membuat akun."}</p>
+          <p className="t-ln">Pendaftaran publik</p>
+          <p className="t-ik text-muted">{aktif ? "Siapa pun bisa daftar & langsung aktif." : "Hanya admin yang bisa membuat akun."}</p>
         </div>
         <Saklar aktif={aktif} onUbah={setAktif} label="Pendaftaran publik" />
         {aktif && <input type="hidden" name="pendaftaran" value="on" />}
@@ -95,8 +95,8 @@ export function FormPengaturan({
         </label>
         <input id="kuota_bawaan" name="kuota_bawaan" type="number" min={0} max={100} defaultValue={kuota} required className="field" />
       </div>
-      <fieldset className="space-y-3 rounded-2xl border border-line p-4">
-        <legend className="px-1 text-[13.5px] font-semibold">Kuota gratis (free trial)</legend>
+      <fieldset className="space-y-3">
+        <legend className="t-lb mb-2">Kuota gratis (free trial)</legend>
         <div>
           <label htmlFor="kuota_percobaan" className="label">
             Balasan AI gratis untuk akun tanpa paket
@@ -114,9 +114,9 @@ export function FormPengaturan({
               required
               className="field w-32"
             />
-            <span className="text-[13px] text-muted">balasan AI</span>
+            <span className="t-ik text-muted">balasan AI</span>
           </div>
-          <p className="mt-1 text-[12px] text-muted">0 = tanpa free trial (bawaan): AI baru membalas pelanggan setelah berlangganan; sebagai gantinya ada jaminan uang kembali {MASA_ID}.</p>
+          <p className="mt-1 t-im text-muted">0 = tanpa free trial (bawaan): AI baru membalas pelanggan setelah berlangganan; sebagai gantinya ada jaminan uang kembali {MASA_ID}.</p>
         </div>
         <div role="radiogroup" aria-label="Kuota gratis berlaku" className="grid gap-2">
           {ULANG_PERCOBAAN.map((o) => (
@@ -128,8 +128,8 @@ export function FormPengaturan({
             >
               <input type="radio" name="kuota_percobaan_ulang" value={o.nilai} checked={ulang === o.nilai} onChange={() => setUlang(o.nilai)} className="bulat mt-0.5" />
               <span>
-                <span className="block text-[13px] font-semibold">{o.judul}</span>
-                <span className="mt-0.5 block text-[12px] leading-snug text-muted">{o.isi}</span>
+                <span className="block t-lk">{o.judul}</span>
+                <span className="mt-0.5 block t-im text-muted">{o.isi}</span>
               </span>
             </label>
           ))}
@@ -152,9 +152,9 @@ export function FormPengaturan({
                 required
                 className="field w-32"
               />
-              <span className="text-[13px] text-muted">hari (0 = tanpa batas waktu)</span>
+              <span className="t-ik text-muted">hari (0 = tanpa batas waktu)</span>
             </div>
-            <p className="mt-3 text-[12.5px] font-semibold">Masa percobaan mulai dihitung</p>
+            <p className="mt-3 t-lk">Masa percobaan mulai dihitung</p>
             <div role="radiogroup" aria-label="Masa percobaan mulai dihitung" className="mt-1.5 grid gap-2">
               {MULAI_PERCOBAAN.map((o) => (
                 <label
@@ -165,16 +165,16 @@ export function FormPengaturan({
                 >
                   <input type="radio" name="kuota_percobaan_mulai" value={o.nilai} checked={mulaiTrial === o.nilai} onChange={() => setMulaiTrial(o.nilai)} className="bulat mt-0.5" />
                   <span>
-                    <span className="block text-[13px] font-semibold">{o.judul}</span>
-                    <span className="mt-0.5 block text-[12px] leading-snug text-muted">{o.isi}</span>
+                    <span className="block t-lk">{o.judul}</span>
+                    <span className="mt-0.5 block t-im text-muted">{o.isi}</span>
                   </span>
                 </label>
               ))}
             </div>
             <div className="mt-3 flex items-start justify-between gap-4 rounded-xl border border-line p-3">
               <div>
-                <p className="text-[13px] font-semibold">Satu free trial per nomor WhatsApp</p>
-                <p className="mt-0.5 text-[12px] leading-snug text-muted">
+                <p className="t-lk">Satu free trial per nomor WhatsApp</p>
+                <p className="mt-0.5 t-im text-muted">
                   Akun baru yang menyambungkan nomor yang sudah pernah dipakai akun lain tidak mendapat trial, supaya trial tidak diulang dengan daftar akun baru.
                 </p>
               </div>
@@ -228,8 +228,8 @@ export function SaklarKanal({ kanal, tampil: awal, keterangan }: { kanal: KanalB
     <li className="flex items-center gap-3 px-4 py-3">
       <LogoKanal kanal={kanal} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-semibold">{KANAL_BAYAR[kanal].label}</span>
-        <span className={`block text-[12px] ${galat ? "text-danger" : tampil ? "text-muted" : "text-warning"}`}>{galat || (tampil ? "Tampil di halaman bayar" : keterangan)}</span>
+        <span className="block t-ln">{KANAL_BAYAR[kanal].label}</span>
+        <span className={`block t-im ${galat ? "text-danger" : tampil ? "text-muted" : "text-warning"}`}>{galat || (tampil ? "Tampil di halaman bayar" : keterangan)}</span>
       </span>
       <Saklar
         aktif={tampil}
@@ -245,6 +245,51 @@ export function SaklarKanal({ kanal, tampil: awal, keterangan }: { kanal: KanalB
         }
       />
     </li>
+  );
+}
+
+/** Dialog panel admin: sudut 24px, judul besar, ditutup lewat tombol silang atau Esc. `terkunci` = proses berjalan, tidak bisa ditutup. */
+function DialogAdmin({ judul, tutup, terkunci = false, children }: { judul: string; tutup: () => void; terkunci?: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      onCancel={(e) => terkunci && e.preventDefault()}
+      onClose={() => (terkunci ? ref.current?.showModal() : tutup())} // Chrome tetap menutup pada Esc kedua: dibuka lagi
+      aria-label={judul}
+      className="m-auto max-h-[92svh] w-[min(520px,100vw)] max-w-none rounded-3xl bg-surface p-0 text-left text-fg shadow-pop backdrop:bg-fg/40 max-sm:mb-0 max-sm:rounded-b-none">
+      <div className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-7">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h2 className="t-g">{judul}</h2>
+          <button type="button" disabled={terkunci} onClick={() => ref.current?.close()} aria-label="Tutup dialog" className="-mr-2.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:text-fg disabled:opacity-40">
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+/** Tombol "Buat akun" di kepala halaman Pengguna; formulirnya muncul sebagai dialog supaya daftar tetap lebar. */
+export function TombolBuatAkun({ bolehStaf }: { bolehStaf: boolean }) {
+  const [buka, setBuka] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setBuka(true)} aria-haspopup="dialog" className="btn btn-primary">
+        <Plus aria-hidden /> Buat akun
+      </button>
+      {buka && (
+        <DialogAdmin judul="Buat akun" tutup={() => setBuka(false)}>
+          <p className="t-in mb-5 text-muted">Untuk klien yang tidak mendaftar sendiri.</p>
+          <FormBuatAkun bolehStaf={bolehStaf} />
+        </DialogAdmin>
+      )}
+    </>
   );
 }
 
@@ -264,7 +309,7 @@ export function FormBuatAkun({ bolehStaf }: { bolehStaf: boolean }) {
         <PilihOpsi name="peran" nilai="user" opsi={bolehStaf ? PILIHAN_PERAN : PILIHAN_PERAN.slice(0, 1)} label="Peran" />
         <input name="kuota" aria-label="Kuota nomor" type="number" min={0} max={100} placeholder="Kuota (bawaan)" className="field" />
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex flex-row-reverse flex-wrap items-center gap-x-3 gap-y-2 pt-2">
         <SubmitButton>Buat akun</SubmitButton>
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
       </div>
@@ -284,7 +329,7 @@ export function FormKuota({ id, kuota, bawaan }: { id: number; kuota: number | n
         <input id="kuota" name="kuota" type="number" min={0} max={100} defaultValue={kuota ?? ""} placeholder={`Bawaan (${bawaan})`} className="field" />
         <SubmitButton>Simpan</SubmitButton>
       </div>
-      <p className="text-[12px] text-muted">Kosongkan = ikut kuota bawaan. 0 = tidak boleh menambah nomor.</p>
+      <p className="t-im text-muted">Kosongkan = ikut kuota bawaan. 0 = tidak boleh menambah nomor.</p>
       <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
     </form>
   );
@@ -320,17 +365,17 @@ export function FormNomorTambahan({
   const atur = (v: number) => setN(Math.max(0, Math.min(100, Math.round(v) || 0)));
   const total = dasar + n;
   const berubah = n !== tambahan || (n > 0 && masa !== (tambahan > 0 ? sisaHari : null));
-  const tombol = "grid size-11 shrink-0 place-items-center rounded-lg border border-line text-muted transition-colors hover:bg-subtle hover:text-fg disabled:opacity-40 sm:size-10";
+  const tombol = "btn btn-ghost w-[46px] shrink-0 px-0!";
   return (
     <form action={aksi} className="space-y-3">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="hari" value={masa ?? ""} />
       {tambahan > 0 ? (
-        <p className="rounded-lg border border-accent/30 bg-accent-soft/30 px-3 py-2 text-[12.5px]">
+        <p className="t-ik rounded-[14px] bg-accent-soft px-4 py-3">
           Sekarang: <b className="tabular-nums">{tambahan} nomor tambahan</b> · {sampai ? teksSampai(sampai, kini) : "tanpa batas waktu"}
         </p>
       ) : mentah > 0 && sampai ? (
-        <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-[12.5px] text-warning">
+        <p className="t-ik rounded-[14px] bg-kunyit-soft px-4 py-3 text-kunyit-tua">
           {mentah} nomor tambahan sudah {teksSampai(sampai, kini)} dan mati otomatis. Nomor yang sudah ada tidak dihapus.
         </p>
       ) : null}
@@ -347,19 +392,19 @@ export function FormNomorTambahan({
         </button>
         <div className="flex gap-1.5 sm:pl-1">
           {[1, 2, 5].map((x) => (
-            <button key={x} type="button" onClick={() => atur(n + x)} className="min-h-9 rounded-lg border border-line px-2.5 text-[12px] font-semibold tabular-nums text-muted transition-colors hover:bg-subtle hover:text-fg sm:min-h-0 sm:py-1">
+            <button key={x} type="button" onClick={() => atur(n + x)} className="min-h-9 rounded-lg border border-line px-2.5 t-lm tabular-nums text-muted transition-colors hover:bg-subtle hover:text-fg sm:min-h-0 sm:py-1">
               +{x}
             </button>
           ))}
         </div>
       </div>
       {n > 0 && <PilihMasa id={`masa-tambahan-${id}`} nilai={masa} onUbah={setMasa} />}
-      <div className="rounded-lg bg-subtle/60 px-3 py-2.5 text-[12.5px] tabular-nums">
+      <div className="t-ik rounded-[14px] bg-santan px-5 py-4 tabular-nums">
         <span className="text-muted">Kuota jadi </span>
-        <span className="font-semibold">
+        <span className="t-lk">
           {dasar} dari paket + {n} tambahan = {total} nomor
         </span>
-        <span className="block text-[12px] text-muted">
+        <span className="block t-im text-muted">
           Terpakai {dipakai} nomor{total > dipakai ? ` · bisa menambah ${total - dipakai} lagi` : total < dipakai ? " · nomor yang sudah ada tidak dihapus" : " · kuota penuh"}
           {n > 0 && masa ? ` · setelah ${masa} hari kembali ke ${dasar} nomor` : ""}
         </span>
@@ -373,7 +418,7 @@ export function FormNomorTambahan({
               setN(tambahan);
               setMasa(tambahan > 0 ? sisaHari : 30);
             }}
-            className="text-[12.5px] font-semibold text-muted hover:text-fg"
+            className="t-lk text-muted hover:text-fg"
           >
             Batal
           </button>
@@ -406,7 +451,7 @@ export function FormBonusKuota({ id }: { id: number }) {
               key={n}
               type="button"
               onClick={() => setJumlah(String(n))}
-              className={`min-h-9 rounded-lg border px-3 text-[12px] font-semibold tabular-nums transition-colors sm:min-h-0 sm:py-1 ${jumlah === String(n) ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-subtle hover:text-fg"}`}
+              className={`min-h-9 rounded-lg border px-3 t-lm tabular-nums transition-colors sm:min-h-0 sm:py-1 ${jumlah === String(n) ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-subtle hover:text-fg"}`}
             >
               +{n.toLocaleString("id-ID")}
             </button>
@@ -428,7 +473,7 @@ export function FormBonusKuota({ id }: { id: number }) {
       </div>
       <div>
         <label htmlFor="bonus-catatan" className="label">
-          Catatan <span className="font-normal text-muted">(opsional, ikut terlihat pengguna)</span>
+          Catatan <span className="t-ik text-muted">(opsional, ikut terlihat pengguna)</span>
         </label>
         <input id="bonus-catatan" name="catatan" maxLength={200} placeholder="mis. kompensasi gangguan 4 Nov" className="field" />
       </div>
@@ -459,7 +504,7 @@ export function FormAiAkun({ id, penyedia, umum, adaKunci }: { id: number; penye
           return (
             <label
               key={p.id}
-              className={`rounded-xl border px-2.5 py-2 text-center text-[12.5px] font-semibold transition-colors ${pilih === p.id ? "border-accent bg-accent-soft text-accent" : "border-line hover:bg-subtle"} ${mati ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+              className={`rounded-xl border px-2.5 py-2 text-center t-lk transition-colors ${pilih === p.id ? "border-accent bg-accent-soft text-accent" : "border-line hover:bg-subtle"} ${mati ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
             >
               <input type="radio" name="penyedia" value={p.id} checked={pilih === p.id} onChange={() => setPilih(p.id)} disabled={mati} className="sr-only" />
               {p.nama}
@@ -467,14 +512,14 @@ export function FormAiAkun({ id, penyedia, umum, adaKunci }: { id: number; penye
           );
         })}
       </fieldset>
-      <p className="text-[12px] text-muted">
+      <p className="t-im text-muted">
         {pilih === ""
           ? `Mengikuti pengaturan umum di Mesin AI: ${umum}.`
           : pilih === "anthropic"
             ? "Selalu Claude API (model utama & cadangan dari Mesin AI), apa pun paketnya. Bila Claude gagal, Hermes yang menjawab."
             : "Selalu Hermes, apa pun paketnya."}
       </p>
-      {!adaKunci && <p className="text-[12px] text-muted">Claude API bisa dipilih setelah developer memasang ANTHROPIC_API_KEY di server.</p>}
+      {!adaKunci && <p className="t-im text-muted">Claude API bisa dipilih setelah developer memasang ANTHROPIC_API_KEY di server.</p>}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <SubmitButton>Simpan</SubmitButton>
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
@@ -492,7 +537,7 @@ function teksSampai(sampai: number, kini: number): string {
 /** Pilihan masa berlaku: tanpa batas, pilihan cepat, atau jumlah hari bebas (1–3.650). null = tanpa batas. */
 function PilihMasa({ id, nilai, onUbah }: { id: string; nilai: number | null; onUbah: (v: number | null) => void }) {
   const chip = (aktif: boolean) =>
-    `min-h-9 rounded-lg border px-2.5 text-[12px] font-semibold tabular-nums transition-colors sm:min-h-0 sm:py-1 ${aktif ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-subtle hover:text-fg"}`;
+    `min-h-9 rounded-lg border px-2.5 t-lm tabular-nums transition-colors sm:min-h-0 sm:py-1 ${aktif ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-subtle hover:text-fg"}`;
   return (
     <div>
       <label htmlFor={id} className="label">
@@ -507,7 +552,7 @@ function PilihMasa({ id, nilai, onUbah }: { id: string; nilai: number | null; on
             {h} hari
           </button>
         ))}
-        <span className="inline-flex items-center gap-1.5 text-[12px] text-muted">
+        <span className="inline-flex items-center gap-1.5 t-im text-muted">
           <input
             id={id}
             type="number"
@@ -526,7 +571,7 @@ function PilihMasa({ id, nilai, onUbah }: { id: string; nilai: number | null; on
           hari
         </span>
       </div>
-      <p className="mt-1 text-[11.5px] text-muted">{nilai === null ? "Berlaku terus sampai dicabut." : `Mati otomatis ${nilai} hari setelah disimpan.`}</p>
+      <p className="mt-1 t-im text-muted">{nilai === null ? "Berlaku terus sampai dicabut." : `Mati otomatis ${nilai} hari setelah disimpan.`}</p>
     </div>
   );
 }
@@ -575,16 +620,16 @@ export function FormIzinFollowup({ id, nyala, berbayar }: { id: number; nyala: b
     });
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-3">
-        <span className="min-w-0 text-[13px]">
-          <span className="block font-semibold">{aktif ? "Aktif" : "Nonaktif"}</span>
-          <span className="block text-[12px] text-muted">
+      <div className="flex min-h-20 items-center justify-between gap-3 border-b border-line py-3">
+        <span className="min-w-0 t-ik">
+          <span className="block t-lk">{aktif ? "Aktif" : "Nonaktif"}</span>
+          <span className="block t-im text-muted">
             {aktif ? "Pengguna bisa menyalakan follow-up di semua nomornya." : "Tab Follow-up terkunci. Pengguna diarahkan meminta aktivasi lewat WhatsApp."}
           </span>
         </span>
         <Saklar aktif={aktif} disabled={sibuk} label="Follow-up otomatis untuk akun ini" analitik="Developer: saklar follow-up akun" onUbah={ubah} />
       </div>
-      {aktif && !berbayar && <p className="text-[12px] text-warning">Akun ini belum punya paket aktif: follow-up baru berjalan setelah paketnya aktif.</p>}
+      {aktif && !berbayar && <p className="t-im text-warning">Akun ini belum punya paket aktif: follow-up baru berjalan setelah paketnya aktif.</p>}
       <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
     </div>
   );
@@ -604,11 +649,11 @@ export function FormIzinPengirim({ id, nyala }: { id: number; nyala: boolean }) 
     });
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-3">
-        <span className="min-w-0 text-[13px]">
-          <span className="block font-semibold">{aktif ? "Aktif" : "Nonaktif"}</span>
-          <span className="block text-[12px] text-muted">
-            {aktif ? "Kartu kunci tampil di tab Koneksi tiap nomor akun ini." : "Akun ini tidak melihat fiturnya, dan kuncinya ditolak."}
+      <div className="flex min-h-20 items-center justify-between gap-3 border-b border-line py-3">
+        <span className="min-w-0 t-ik">
+          <span className="block t-lk">{aktif ? "Aktif" : "Nonaktif"}</span>
+          <span className="block t-im text-muted">
+            {aktif ? "Kartu kunci tampil di menu Pengaturan tiap nomor akun ini." : "Akun ini tidak melihat fiturnya, dan kuncinya ditolak."}
           </span>
         </span>
         <Saklar aktif={aktif} disabled={sibuk} label="Sambungan aplikasi pengirim template untuk akun ini" analitik="Developer: saklar sambungan pengirim akun" onUbah={ubah} />
@@ -627,7 +672,7 @@ function FormIzinNomor({ jenis, id, nomor, berbayar, kini }: PropsIzinNomor & { 
   const [, mulai] = useTransition();
   const berlaku = (x: { nyala: boolean; sampai: number | null } | undefined) => !!x?.nyala && (x.sampai === null || x.sampai > kini);
   const jumlah = nomor.filter((n) => berlaku(izin[n.id])).length;
-  if (!nomor.length) return <p className="text-[13px] text-muted">Akun ini belum punya nomor WhatsApp. Izin diberikan per nomor setelah nomornya ditambahkan.</p>;
+  if (!nomor.length) return <p className="t-ik text-muted">Akun ini belum punya nomor WhatsApp. Izin diberikan per nomor setelah nomornya ditambahkan.</p>;
   const kirim = (n: { id: number }, nyala: boolean) =>
     mulai(async () => {
       const lama = izin[n.id];
@@ -641,23 +686,23 @@ function FormIzinNomor({ jenis, id, nomor, berbayar, kini }: PropsIzinNomor & { 
     });
   return (
     <div className="space-y-3">
-      <p className="text-[12px] text-muted">
+      <p className="t-im text-muted">
         {f.ket}{" "}
-        <span className="font-semibold text-fg tabular-nums">
+        <span className="t-lk text-fg tabular-nums">
           {jumlah} dari {nomor.length} nomor diizinkan.
         </span>
       </p>
       <PilihMasa id={`masa-${jenis}-${id}`} nilai={masa} onUbah={setMasa} />
-      <ul className="divide-y divide-line rounded-xl border border-line">
+      <ul className="border-t border-line">
         {nomor.map((n) => {
           const x = izin[n.id];
           const aktif = berlaku(x);
           const habis = !!x?.nyala && !aktif;
           return (
-            <li key={n.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-              <span className="min-w-0 text-[13px]">
-                <span className="block truncate font-semibold">{n.label}</span>
-                <span className="block text-[12px] text-muted">
+            <li key={n.id} className="flex min-h-20 items-center justify-between gap-3 border-b border-line py-3">
+              <span className="min-w-0 t-ik">
+                <span className="block truncate t-lk">{n.label}</span>
+                <span className="block t-im text-muted">
                   {n.wa_id ? `+${n.wa_id}` : "Belum tersambung"} ·{" "}
                   {aktif ? (
                     <span className="text-accent">Diizinkan {x.sampai ? teksSampai(x.sampai, kini) : "· tanpa batas"}</span>
@@ -668,7 +713,7 @@ function FormIzinNomor({ jenis, id, nomor, berbayar, kini }: PropsIzinNomor & { 
                   )}
                 </span>
                 {aktif && (
-                  <button type="button" disabled={sibuk === n.id} onClick={() => kirim(n, true)} className="mt-0.5 text-[12px] font-semibold text-accent hover:underline disabled:opacity-50">
+                  <button type="button" disabled={sibuk === n.id} onClick={() => kirim(n, true)} className="mt-0.5 t-lm text-accent hover:underline disabled:opacity-50">
                     Atur ulang ke {masa ? `${masa} hari` : "tanpa batas"}
                   </button>
                 )}
@@ -678,7 +723,7 @@ function FormIzinNomor({ jenis, id, nomor, berbayar, kini }: PropsIzinNomor & { 
           );
         })}
       </ul>
-      {jumlah > 0 && !berbayar && <p className="text-[12px] text-warning">Akun ini belum punya paket aktif: fitur baru berjalan setelah paketnya aktif.</p>}
+      {jumlah > 0 && !berbayar && <p className="t-im text-warning">Akun ini belum punya paket aktif: fitur baru berjalan setelah paketnya aktif.</p>}
       <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
     </div>
   );
@@ -691,7 +736,7 @@ export function FormBlokir({ id, diblokir, alasan }: { id: number; diblokir: boo
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="blokir" value={diblokir ? "0" : "1"} />
       {diblokir ? (
-        <p className="text-[13px] text-muted">
+        <p className="t-ik text-muted">
           Diblokir{alasan ? `: “${alasan}”` : "."} Pengguna tidak bisa masuk dan AI tidak membalas di nomornya.
         </p>
       ) : (
@@ -703,7 +748,7 @@ export function FormBlokir({ id, diblokir, alasan }: { id: number; diblokir: boo
         </>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <SubmitButton className={diblokir ? "btn btn-primary" : "btn bg-danger text-white hover:opacity-90"}>{diblokir ? "Buka blokir" : "Blokir akun"}</SubmitButton>
+        <SubmitButton className={diblokir ? "btn btn-primary" : "btn btn-danger"}>{diblokir ? "Buka blokir" : "Blokir akun"}</SubmitButton>
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
       </div>
     </form>
@@ -742,14 +787,14 @@ export function AksiAkun({
     });
 
   if (peran === "admin" && !pelakuAdmin) {
-    return <p className="text-[13px] text-muted">Akun admin hanya bisa diubah oleh admin.</p>;
+    return <p className="t-ik text-muted">Akun admin hanya bisa diubah oleh admin.</p>;
   }
 
   return (
     <div className="space-y-3">
       {pelakuAdmin && !diriSendiri && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] font-semibold text-muted">Peran</span>
+          <span className="t-lk text-muted">Peran</span>
           <div role="radiogroup" aria-label="Peran akun" className="inline-flex rounded-xl border border-line p-0.5">
             {PILIHAN_PERAN.map((p) => (
               <button
@@ -758,7 +803,7 @@ export function AksiAkun({
                 role="radio"
                 aria-checked={peran === p.id}
                 disabled={tunggu || peran === p.id}
-                className={`rounded-[10px] px-3 py-1.5 text-[13px] font-semibold transition-colors ${peran === p.id ? "bg-ink text-ink-signal" : "text-muted hover:bg-subtle"}`}
+                className={`rounded-[10px] px-3 py-1.5 t-lk transition-colors ${peran === p.id ? "bg-ink text-ink-signal" : "text-muted hover:bg-subtle"}`}
                 onClick={() => jalankan(() => adminPeranAction(id, p.id))}
               >
                 {p.label}
@@ -771,7 +816,7 @@ export function AksiAkun({
         <button
           type="button"
           disabled={tunggu}
-          className="btn btn-ghost border border-line"
+          className="btn btn-ghost"
           onClick={() =>
             mulai(async () => {
               const h = await adminResetPasswordAction(id);
@@ -782,18 +827,18 @@ export function AksiAkun({
         >
           <KeyRound className="size-4" aria-hidden /> Reset password
         </button>
-        <button type="button" disabled={tunggu} className="btn btn-ghost border border-line" onClick={() => jalankan(() => adminCabutSesiAction(id))}>
+        <button type="button" disabled={tunggu} className="btn btn-ghost" onClick={() => jalankan(() => adminCabutSesiAction(id))}>
           <LogOut className="size-4" aria-hidden /> Keluarkan dari semua perangkat
         </button>
         {!diriSendiri && !tanpaHapus && email && <TombolHapusPengguna id={id} nama={nama} email={email} jumlahNomor={jumlahNomor} alihkan mode="tombol" />}
         {tunggu && <Loader2 className="size-4 animate-spin self-center text-muted" aria-hidden />}
       </div>
       {pw && (
-        <div className="rounded-xl border border-warning/40 bg-warning-soft p-3 text-[13px]">
-          <p className="font-semibold text-warning">Password sementara (hanya tampil sekali):</p>
+        <div className="t-ik rounded-[14px] bg-kunyit-soft px-5 py-4">
+          <p className="t-lk text-warning">Password sementara (hanya tampil sekali):</p>
           <div className="mt-1.5 flex items-center gap-2">
-            <code className="rounded-lg bg-surface px-2.5 py-1.5 font-mono text-[13px] select-all">{pw}</code>
-            <button type="button" className="btn btn-ghost" onClick={() => navigator.clipboard?.writeText(pw)} aria-label="Salin password">
+            <code className="rounded-lg bg-surface px-2.5 py-1.5 font-mono t-ik select-all">{pw}</code>
+            <button type="button" className="btn btn-ghost btn-kecil" onClick={() => navigator.clipboard?.writeText(pw)} aria-label="Salin password">
               <Copy className="size-4" aria-hidden />
             </button>
           </div>
@@ -812,7 +857,7 @@ export function PutuskanWa({ id, jumlah }: { id: number; jumlah: number }) {
       label="Putuskan semua WhatsApp"
       tanya={`Cabut ${jumlah} perangkat tertaut?`}
       ya="Putuskan"
-      className="btn btn-ghost border border-line"
+      className="btn btn-ghost"
       ikon={<Unplug className="size-4" aria-hidden />}
       aksi={() => adminPutuskanWaAction(id)}
     />
@@ -842,123 +887,64 @@ export function TombolHapusPengguna({
   const [galat, setGalat] = useState("");
   const [tunggu, mulai] = useTransition();
 
-  useEffect(() => {
-    if (!buka) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !tunggu) setBuka(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [buka, tunggu]);
+  const bukaDialog = () => {
+    setGalat("");
+    setBuka(true);
+  };
 
   return (
     <>
       {mode === "baris" ? (
-        <button
-          type="button"
-          onClick={() => {
-            setGalat("");
-            setBuka(true);
-          }}
-          data-analitik="Hapus pengguna"
-          aria-label={`Hapus pengguna ${email}`}
-          title={`Hapus ${email}`}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[12px] font-semibold text-muted transition-colors hover:border-danger/40 hover:bg-danger-soft hover:text-danger"
-        >
-          <Trash2 className="size-3.5" aria-hidden />
-          <span className="hidden sm:inline">Hapus</span>
+        <button type="button" onClick={bukaDialog} data-analitik="Hapus pengguna" aria-label={`Hapus pengguna ${email}`} title={`Hapus ${email}`} className="grid size-[38px] shrink-0 place-items-center rounded-xl text-muted transition-colors hover:bg-danger-soft hover:text-danger">
+          <Trash2 className="size-5" aria-hidden />
         </button>
       ) : (
-        <button
-          type="button"
-          onClick={() => {
-            setGalat("");
-            setBuka(true);
-          }}
-          className="btn btn-ghost border border-danger/30 text-danger hover:bg-danger-soft"
-        >
-          <Trash2 className="size-4" aria-hidden />
+        <button type="button" onClick={bukaDialog} className="btn btn-danger">
+          <Trash2 aria-hidden />
           Hapus pengguna
         </button>
       )}
 
       {buka && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={`judul-hapus-${id}`}
-          className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4 text-left"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !tunggu) setBuka(false);
-          }}
-        >
-          <div className="card max-h-[calc(100svh-2rem)] w-full max-w-md animate-masuk overflow-y-auto border border-line bg-surface p-5 shadow-pop sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger">
-                  <AlertTriangle className="size-5" aria-hidden />
-                </span>
-                <div>
-                  <h3 id={`judul-hapus-${id}`} className="text-[16px] font-bold text-fg">
-                    Hapus Pengguna?
-                  </h3>
-                  <p className="text-[12.5px] text-muted">Tindakan ini permanen dan tidak bisa dibatalkan.</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                disabled={tunggu}
-                onClick={() => setBuka(false)}
-                aria-label="Tutup dialog"
-                className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-subtle hover:text-fg"
-              >
-                <X className="size-4" aria-hidden />
-              </button>
-            </div>
-
-            <div data-analitik-privat className="mt-4 rounded-xl border border-line bg-subtle/60 p-3.5 text-[13px]">
-              <p className="truncate font-semibold text-fg">{nama || "(tanpa nama)"}</p>
-              <p className="truncate font-mono text-[12px] text-muted">{email}</p>
-              <p className="mt-1.5 text-[12px] text-muted">
-                Perangkat terkait: <span className="font-semibold text-fg">{jumlahNomor} nomor WhatsApp</span>
-              </p>
-            </div>
-
-            <p className="mt-3.5 text-[12.5px] leading-relaxed text-muted">
-              Semua sesi WhatsApp tertaut akan dicabut, dan seluruh data nomor, knowledge base, katalog produk, serta histori percakapan akun ini akan dihapus permanen.
+        <DialogAdmin judul="Hapus Pengguna?" terkunci={tunggu} tutup={() => setBuka(false)}>
+          <p className="t-in text-muted">Tindakan ini permanen dan tidak bisa dibatalkan.</p>
+          <div data-analitik-privat className="mt-4 border-y border-line py-3">
+            <p className="t-lb truncate">{nama || "(tanpa nama)"}</p>
+            <p className="t-ik truncate text-muted">{email}</p>
+            <p className="t-ik mt-1 text-muted">
+              Perangkat terkait: <span className="t-lk text-fg">{jumlahNomor} nomor WhatsApp</span>
             </p>
-
-            {galat && (
-              <div className="mt-3">
-                <Pesan ok={false}>{galat}</Pesan>
-              </div>
-            )}
-
-            <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
-              <button type="button" disabled={tunggu} onClick={() => setBuka(false)} className="btn btn-ghost border border-line">
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={tunggu}
-                onClick={() =>
-                  mulai(async () => {
-                    const h = await adminHapusAction(id, email, alihkan);
-                    if (h && !h.ok) {
-                      setGalat(h.pesan ?? "Gagal menghapus pengguna.");
-                    } else {
-                      setBuka(false);
-                    }
-                  })
-                }
-                className="btn bg-danger text-white hover:opacity-90"
-              >
-                {tunggu ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
-                Ya, hapus permanen
-              </button>
-            </div>
           </div>
-        </div>
+          <p className="t-ik mt-3.5 text-muted">Semua sesi WhatsApp tertaut akan dicabut, dan seluruh data nomor, knowledge base, katalog produk, serta histori percakapan akun ini akan dihapus permanen.</p>
+          {galat && (
+            <div className="mt-3">
+              <Pesan ok={false}>{galat}</Pesan>
+            </div>
+          )}
+          <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+            <button type="button" disabled={tunggu} onClick={() => setBuka(false)} className="btn btn-ghost">
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={tunggu}
+              onClick={() =>
+                mulai(async () => {
+                  const h = await adminHapusAction(id, email, alihkan);
+                  if (h && !h.ok) {
+                    setGalat(h.pesan ?? "Gagal menghapus pengguna.");
+                  } else {
+                    setBuka(false);
+                  }
+                })
+              }
+              className="btn btn-danger"
+            >
+              {tunggu ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Trash2 aria-hidden />}
+              Ya, hapus permanen
+            </button>
+          </div>
+        </DialogAdmin>
       )}
     </>
   );
@@ -982,7 +968,7 @@ export function HapusAkun({ id, nama = "", email, jumlahNomor = 0 }: { id: numbe
           <button
             type="button"
             disabled={tunggu || ketik.trim().toLowerCase() !== email}
-            className="btn bg-danger text-white hover:opacity-90"
+            className="btn btn-danger"
             onClick={() =>
               mulai(async () => {
                 const h = await adminHapusAction(id, ketik, true);
@@ -1027,24 +1013,24 @@ export function FormAi({
         {(["hermes", "anthropic", "per_paket"] as const).map((p) => (
           <label
             key={p}
-            className={`rounded-xl border px-3 py-2.5 text-[13px] font-semibold transition-colors ${pilih === p ? "border-accent bg-accent-soft text-accent" : "border-line hover:bg-subtle"} ${p !== "hermes" && !adaKunci ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+            className={`rounded-xl border px-3 py-2.5 t-lk transition-colors ${pilih === p ? "border-accent bg-accent-soft text-accent" : "border-line hover:bg-subtle"} ${p !== "hermes" && !adaKunci ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
           >
             <input type="radio" name="penyedia" value={p} checked={pilih === p} onChange={() => setPilih(p)} disabled={p !== "hermes" && !adaKunci} className="sr-only" />
             {p === "hermes" ? "Hermes (utama)" : p === "anthropic" ? "Claude API (Anthropic)" : "Otomatis menurut paket"}
           </label>
         ))}
       </fieldset>
-      {!adaKunci && <p className="text-[12px] text-muted">Claude API dan mode otomatis bisa dipilih setelah developer memasang ANTHROPIC_API_KEY di server.</p>}
+      {!adaKunci && <p className="t-im text-muted">Claude API dan mode otomatis bisa dipilih setelah developer memasang ANTHROPIC_API_KEY di server.</p>}
       {pilih === "per_paket" && (
-        <ul className="space-y-1.5 rounded-xl bg-subtle/60 p-3 text-[12.5px] text-muted">
+        <ul className="space-y-1.5 rounded-xl bg-subtle/60 p-3 t-ik text-muted">
           <li>
-            <span className="font-semibold text-fg">Akun trial / gratis</span> (tanpa paket aktif): dijawab Hermes.
+            <span className="t-lk text-fg">Akun trial / gratis</span> (tanpa paket aktif): dijawab Hermes.
           </li>
           <li>
-            <span className="font-semibold text-fg">Akun berbayar</span> (paket masih aktif): dijawab Claude API dengan model di bawah.
+            <span className="t-lk text-fg">Akun berbayar</span> (paket masih aktif): dijawab Claude API dengan model di bawah.
           </li>
           <li>
-            <span className="font-semibold text-fg">Cadangan:</span> bila Claude gagal atau sedang sibuk, dicoba model cadangan dulu, lalu Hermes. Pelanggan tidak sampai tidak dibalas.
+            <span className="t-lk text-fg">Cadangan:</span> bila Claude gagal atau sedang sibuk, dicoba model cadangan dulu, lalu Hermes. Pelanggan tidak sampai tidak dibalas.
           </li>
           <li>Paket yang habis masa aktifnya otomatis kembali ke Hermes (perubahan terbaca dalam ±1 menit).</li>
         </ul>
@@ -1063,7 +1049,7 @@ export function FormAi({
           <PilihModel id="cadangan-ai" name="cadangan" nilai={cadangan} opsi={opsi} kosong="Tanpa cadangan" label="Model cadangan" />
         </div>
       </div>
-      <p className="text-[12px] text-muted">Berlaku langsung untuk balasan berikutnya. Koneksi WhatsApp tidak terganggu. Coba dulu lewat &quot;Uji bot&quot; di halaman nomor.</p>
+      <p className="t-im text-muted">Berlaku langsung untuk balasan berikutnya. Koneksi WhatsApp tidak terganggu. Coba dulu lewat &quot;Coba tanya AI&quot; di menu Ajari AI.</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <SubmitButton>Simpan</SubmitButton>
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
@@ -1101,46 +1087,46 @@ export function FormPaket({ paket }: { paket?: PaketForm }) {
   const hargaAngka = Number(hargaTeks.replace(/[^\d]/g, "")) || 0;
   const nilaiAngka = Number(nilaiKomisi.replace(/[^\d]/g, "")) || 0;
   const perkiraanKomisi = hitungKomisiPaket(hargaAngka, jenisKomisi, nilaiAngka);
-  const kolom = "field text-[13px]";
+  const kolom = "field";
   return (
     <form action={aksi} className="space-y-3">
       {p && <input type="hidden" name="id" value={p.id} />}
       <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
         <label className="block min-w-0">
-          <span className="mb-1 block text-[11.5px] font-semibold text-muted">Nama paket</span>
+          <span className="mb-1 block t-lm text-muted">Nama paket</span>
           <input name="nama" aria-label="Nama paket" placeholder="Nama paket" defaultValue={p?.nama} required maxLength={40} className={kolom} />
         </label>
         <label className="block min-w-0">
-          <span className="mb-1 block text-[11.5px] font-semibold text-muted">Harga (Rp)</span>
+          <span className="mb-1 block t-lm text-muted">Harga (Rp)</span>
           <input name="harga" aria-label="Harga (Rp)" placeholder="Harga (Rp)" inputMode="numeric" value={hargaTeks} onChange={(e) => setHargaTeks(e.target.value)} required className={kolom} />
         </label>
         <label className="block min-w-0">
-          <span className="mb-1 block text-[11.5px] font-semibold text-muted">Durasi (hari)</span>
+          <span className="mb-1 block t-lm text-muted">Durasi (hari)</span>
           <input name="durasi_hari" aria-label="Durasi (hari)" placeholder="Durasi (hari)" inputMode="numeric" defaultValue={p?.durasi_hari ?? 30} required className={kolom} />
         </label>
         <label className="block min-w-0">
-          <span className="mb-1 block text-[11.5px] font-semibold text-muted">Kuota nomor</span>
+          <span className="mb-1 block t-lm text-muted">Kuota nomor</span>
           <input name="kuota_nomor" aria-label="Kuota nomor" placeholder="Kuota nomor" inputMode="numeric" defaultValue={p?.kuota_nomor} required className={kolom} />
         </label>
         <label className="block min-w-0">
-          <span className="mb-1 block text-[11.5px] font-semibold text-muted">Kuota balasan AI</span>
+          <span className="mb-1 block t-lm text-muted">Kuota balasan AI</span>
           <input name="kuota_balasan" aria-label="Kuota balasan AI" placeholder="Kuota balasan AI" inputMode="numeric" defaultValue={p?.kuota_balasan} required className={kolom} />
         </label>
         <label className="block min-w-0">
-          <span className="mb-1 block text-[11.5px] font-semibold text-muted">Urutan tampil</span>
+          <span className="mb-1 block t-lm text-muted">Urutan tampil</span>
           <input name="urutan" aria-label="Urutan tampil" placeholder="Urutan" inputMode="numeric" defaultValue={p?.urutan ?? 0} className={kolom} />
         </label>
       </div>
       <div className="rounded-xl border border-line bg-surface p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[12.5px] font-semibold">Komisi afiliasi paket ini</span>
-          <div role="radiogroup" aria-label="Jenis komisi afiliasi" className="inline-flex rounded-lg border border-line bg-subtle p-0.5 text-[12px] font-semibold">
+          <span className="t-lk">Komisi afiliasi paket ini</span>
+          <div role="radiogroup" aria-label="Jenis komisi afiliasi" className="inline-flex rounded-lg border border-line bg-subtle p-0.5 t-lm">
             <button
               type="button"
               role="radio"
               aria-checked={jenisKomisi === "persen"}
               onClick={() => setJenisKomisi("persen")}
-              className={`rounded-md px-2.5 py-1.5 transition-colors ${jenisKomisi === "persen" ? "bg-surface text-fg shadow-card" : "text-muted hover:text-fg"}`}
+              className={`rounded-md px-2.5 py-1.5 transition-colors ${jenisKomisi === "persen" ? "bg-surface text-fg" : "text-muted hover:text-fg"}`}
             >
               Persentase (%)
             </button>
@@ -1149,7 +1135,7 @@ export function FormPaket({ paket }: { paket?: PaketForm }) {
               role="radio"
               aria-checked={jenisKomisi === "rupiah"}
               onClick={() => setJenisKomisi("rupiah")}
-              className={`rounded-md px-2.5 py-1.5 transition-colors ${jenisKomisi === "rupiah" ? "bg-surface text-fg shadow-card" : "text-muted hover:text-fg"}`}
+              className={`rounded-md px-2.5 py-1.5 transition-colors ${jenisKomisi === "rupiah" ? "bg-surface text-fg" : "text-muted hover:text-fg"}`}
             >
               Nominal (Rp)
             </button>
@@ -1158,7 +1144,7 @@ export function FormPaket({ paket }: { paket?: PaketForm }) {
         </div>
         <div className="mt-2.5 flex flex-wrap items-center gap-3">
           <div className="relative w-44">
-            {jenisKomisi === "rupiah" && <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[12.5px] font-semibold text-muted">Rp</span>}
+            {jenisKomisi === "rupiah" && <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 t-lk text-muted">Rp</span>}
             <input
               name="komisi_nilai"
               aria-label="Nilai komisi afiliasi"
@@ -1168,9 +1154,9 @@ export function FormPaket({ paket }: { paket?: PaketForm }) {
               required
               className={`${kolom} tabular-nums ${jenisKomisi === "rupiah" ? "pl-8" : "pr-8"}`}
             />
-            {jenisKomisi === "persen" && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[12.5px] font-semibold text-muted">%</span>}
+            {jenisKomisi === "persen" && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 t-lk text-muted">%</span>}
           </div>
-          <span className="text-[12px] text-muted tabular-nums">
+          <span className="t-im text-muted tabular-nums">
             {nilaiAngka <= 0
               ? "0 = paket ini tidak memberi komisi afiliasi."
               : hargaAngka > 0
@@ -1183,7 +1169,7 @@ export function FormPaket({ paket }: { paket?: PaketForm }) {
       </div>
       <input name="deskripsi" aria-label="Deskripsi singkat" placeholder="Deskripsi singkat" defaultValue={p?.deskripsi} maxLength={200} className={kolom} />
       {!p && <input name="kode" aria-label="Kode (opsional)" placeholder="Kode unik (opsional, mis. bisnis-tahunan)" className={kolom} />}
-      <div className="flex flex-wrap items-center gap-4 text-[13px]">
+      <div className="flex flex-wrap items-center gap-4 t-ik">
         <label className="flex items-center gap-2">
           <input type="checkbox" name="aktif" defaultChecked={p?.aktif ?? true} className="centang" /> Dijual
         </label>
@@ -1201,7 +1187,7 @@ export function FormPaket({ paket }: { paket?: PaketForm }) {
             label="Hapus paket"
             tanya={`Hapus paket "${p.nama}"? Pelanggan yang sedang aktif tetap aman.`}
             ya="Ya, hapus"
-            className="btn btn-ghost border border-line text-danger hover:bg-danger-soft"
+            className="btn btn-danger"
             ikon={<Trash2 className="size-4" aria-hidden />}
             aksi={() => adminHapusPaketAction(p.id)}
           />
@@ -1219,7 +1205,7 @@ export function HentikanLangganan({ id }: { id: number }) {
       label="Hentikan langganan"
       tanya="Kembali ke kuota gratis?"
       ya="Hentikan"
-      className="btn btn-ghost border border-line text-danger"
+      className="btn btn-danger"
       aksi={() => adminHentikanLanggananAction(id)}
     />
   );

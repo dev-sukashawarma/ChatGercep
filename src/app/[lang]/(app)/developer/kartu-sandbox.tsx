@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AlertTriangle, CalendarClock, FlaskConical, KeyRound, Loader2, MessageSquareText, Smartphone } from "lucide-react";
+import { AlertTriangle, CalendarClock, FlaskConical, KeyRound, Loader2, MessageSquareText, Smartphone } from "@/components/ikon";
 import { buatSandboxAction, mulaiNomorUjiAction, perpanjangSandboxAction } from "@/app/actions-developer";
 import { useBahasa, useRouterBahasa } from "@/components/bahasa";
 import { TombolSalin } from "@/components/tombol-salin";
@@ -28,12 +28,12 @@ export function TombolKeySandbox({ ada }: { ada: boolean }) {
   return (
     <div className="space-y-3">
       {key && (
-        <div className="rounded-xl border border-warning/40 bg-warning-soft p-3.5 text-[13px]">
-          <p className="flex items-center gap-1.5 font-semibold text-warning">
+        <div className="t-ik rounded-[14px] bg-kunyit-soft px-5 py-4">
+          <p className="t-lk flex items-center gap-1.5 text-kunyit-tua">
             <AlertTriangle className="size-4 shrink-0" aria-hidden /> {t("Salin sekarang: key ini hanya tampil sekali.", "Copy it now: this key is shown only once.")}
           </p>
           <div className="mt-2 flex items-center gap-1.5">
-            <code className="min-w-0 flex-1 rounded-lg bg-surface px-2.5 py-2 font-mono text-[12.5px] break-all select-all">{key}</code>
+            <code className="min-w-0 flex-1 rounded-lg bg-surface px-2.5 py-2 font-mono break-all select-all">{key}</code>
             <TombolSalin teks={key} label={t("Salin key sandbox", "Copy sandbox key")} className="size-9" />
           </div>
           <p className="mt-2 text-muted">
@@ -46,18 +46,18 @@ export function TombolKeySandbox({ ada }: { ada: boolean }) {
       )}
       {!ada ? (
         <button type="button" className="btn btn-primary" disabled={tunggu} onClick={jalankan}>
-          {tunggu ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <FlaskConical className="size-4" aria-hidden />}
+          {tunggu ? <Loader2 className="animate-spin" aria-hidden /> : <FlaskConical aria-hidden />}
           {t("Buat key sandbox", "Create sandbox key")}
         </button>
       ) : !yakin ? (
-        <button type="button" className="btn btn-ghost border border-line" disabled={tunggu} onClick={() => setYakin(true)}>
-          <KeyRound className="size-4" aria-hidden /> {t("Ganti key sandbox", "Replace sandbox key")}
+        <button type="button" className="btn btn-ghost btn-kecil" disabled={tunggu} onClick={() => setYakin(true)}>
+          <KeyRound aria-hidden /> {t("Ganti key sandbox", "Replace sandbox key")}
         </button>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] text-muted">{t("Key lama langsung mati. Lanjut?", "The old key stops working immediately. Continue?")}</span>
+          <span className="t-ik text-muted">{t("Key lama langsung mati. Lanjut?", "The old key stops working immediately. Continue?")}</span>
           <button type="button" className="btn btn-primary" disabled={tunggu} onClick={jalankan}>
-            {tunggu && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {tunggu && <Loader2 className="animate-spin" aria-hidden />}
             {t("Ya, ganti", "Yes, replace")}
           </button>
           <button type="button" className="btn btn-ghost" disabled={tunggu} onClick={() => setYakin(false)}>
@@ -79,7 +79,7 @@ export function TombolPerpanjangSandbox() {
     <div className="space-y-2">
       <button
         type="button"
-        className="btn btn-ghost border border-line"
+        className="btn btn-ghost btn-kecil"
         disabled={tunggu}
         onClick={() =>
           mulai(async () => {
@@ -89,7 +89,7 @@ export function TombolPerpanjangSandbox() {
           })
         }
       >
-        {tunggu ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}
+        {tunggu ? <Loader2 className="animate-spin" aria-hidden /> : <CalendarClock aria-hidden />}
         {t("Perpanjang", "Extend")}
       </button>
       <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
@@ -108,12 +108,12 @@ export function TombolNomorUji({ ada, boleh }: { ada: boolean; boleh: boolean })
   return (
     <div className="space-y-3">
       {kode && (
-        <div className="rounded-xl border border-accent/30 bg-accent-soft p-3.5 text-[13px]">
-          <p className="font-semibold text-fg">
+        <div className="t-ik rounded-[14px] bg-accent-soft px-5 py-4">
+          <p className="t-lk">
             {t("Dari HP yang mau dijadikan nomor penguji, kirim pesan WhatsApp ini ke nomor bot:", "From the phone you want as the tester number, send this WhatsApp message to the bot number:")}
           </p>
           <div className="mt-2 flex items-center gap-1.5">
-            <code className="min-w-0 flex-1 rounded-lg bg-surface px-3 py-2 font-mono text-[18px] font-bold tracking-wider select-all">{pesan}</code>
+            <code className="min-w-0 flex-1 t-g rounded-lg bg-surface px-3 py-2 font-mono select-all">{pesan}</code>
             <TombolSalin teks={pesan} label={t("Salin pesan", "Copy message")} className="size-10" />
           </div>
           <p className="mt-2 text-muted">
@@ -126,7 +126,7 @@ export function TombolNomorUji({ ada, boleh }: { ada: boolean; boleh: boolean })
       )}
       <button
         type="button"
-        className={ada ? "btn btn-ghost border border-line" : "btn btn-primary"}
+        className={ada ? "btn btn-ghost btn-kecil" : "btn btn-primary"}
         disabled={tunggu || !boleh}
         onClick={() =>
           mulai(async () => {
@@ -137,7 +137,7 @@ export function TombolNomorUji({ ada, boleh }: { ada: boolean; boleh: boolean })
           })
         }
       >
-        {tunggu ? <Loader2 className="size-4 animate-spin" aria-hidden /> : ada ? <Smartphone className="size-4" aria-hidden /> : <MessageSquareText className="size-4" aria-hidden />}
+        {tunggu ? <Loader2 className="animate-spin" aria-hidden /> : ada ? <Smartphone aria-hidden /> : <MessageSquareText aria-hidden />}
         {kode ? t("Buat kode baru", "New code") : ada ? t("Ganti nomor penguji", "Change tester number") : t("Daftarkan nomor penguji", "Register tester number")}
       </button>
       <Pesan ok={false}>{galat}</Pesan>

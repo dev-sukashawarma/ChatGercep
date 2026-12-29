@@ -1,11 +1,13 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { Avatar, JudulBagian, kelasButir, kelasSegmen } from "@/components/pola";
 import LinkNiat from "@/components/link-niat";
-import { AlertTriangle, ArrowDown, Bot, CheckCircle2, ChevronRight, Info, Package, Repeat, ShieldCheck, Sparkles, Ticket, UserPlus, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowDown, CheckCircle2, ChevronRight, Info, Repeat } from "@/components/ikon";
 import { angka, tanggal, waktuSingkatWib } from "@/lib/format";
 import { type FilterPengguna, daftarLog, daftarPengguna, hitungPaketPengguna, hitungPengguna } from "@/lib/pengguna";
 import { SaringPaket } from "./pengguna/saring-paket";
 import { kuotaBawaan, pendaftaranDibuka, requireStaf } from "@/lib/session";
-import { FormAi, FormBuatAkun, FormPaket, FormPengaturan, TombolHapusPengguna } from "./form-admin";
+import { FormAi, FormPaket, FormPengaturan, TombolBuatAkun, TombolHapusPengguna } from "./form-admin";
 import { customTampil, hargaAngka, paketCustom } from "@/lib/paket-custom";
 import { labelKomisiPaket } from "@/lib/afiliasi-def";
 import { PembangunCustom } from "./paket-custom";
@@ -40,17 +42,7 @@ const FILTER: { nilai: FilterPengguna; label: string }[] = [
 
 export async function BuatAkun() {
   const pelaku = await requireStaf();
-  return (
-    <section className="card p-4 sm:p-6">
-      <h2 className="flex items-center gap-2 text-[15px] font-bold">
-        <UserPlus className="size-4 text-accent" aria-hidden /> Buat akun
-      </h2>
-      <p className="mt-0.5 text-[13px] text-muted">Untuk klien yang tidak mendaftar sendiri.</p>
-      <div className="mt-4">
-        <FormBuatAkun bolehStaf={pelaku.peran === "admin"} />
-      </div>
-    </section>
-  );
+  return <TombolBuatAkun bolehStaf={pelaku.peran === "admin"} />;
 }
 
 export async function MesinAi() {
@@ -64,22 +56,19 @@ export async function MesinAi() {
   const opsi = [...dasar, ...[atur.model, atur.cadangan].filter((id) => id && !dasar.some((m) => m.id === id)).map((id) => ({ id, nama: id }))].map((m) => opsiModel(m, KURS));
   const total = pakai.reduce((a, p) => ({ n: a.n + p.balasan, usd: a.usd + p.biaya_usd }), { n: 0, usd: 0 });
   return (
-    <section className="card p-4 sm:p-6">
-      <h2 className="flex items-center gap-2 text-[15px] font-bold">
-        <Bot className="size-4 text-accent" aria-hidden /> Mesin AI
-      </h2>
-      <p className="mt-0.5 text-[13px] text-muted">
+    <section>
+      <p className="t-in text-muted">
         Sekarang:{" "}
-        <span className="font-semibold text-fg">
+        <span className="t-lk text-fg">
           {atur.mode === "anthropic" ? `Claude API · ${atur.model}` : atur.mode === "per_paket" ? `Otomatis: gratis Hermes, berbayar Claude API · ${atur.model} (cadangan Hermes)` : "Hermes"}
         </span>
       </p>
-      <p className="mt-1 text-[12.5px] text-muted">Penyedia untuk akun tertentu bisa dipaksa dari halaman Pengguna (Kelola pengguna → Mesin AI akun); pilihan itu menang atas pengaturan di sini.</p>
-      <p className={`mt-1 text-[12.5px] ${kunci && daftarModel === null ? "text-danger" : "text-muted"}`}>
+      <p className="mt-1 t-ik text-muted">Penyedia untuk akun tertentu bisa dipaksa dari halaman Pengguna (Kelola pengguna → Mesin AI akun); pilihan itu menang atas pengaturan di sini.</p>
+      <p className={`mt-1 t-ik ${kunci && daftarModel === null ? "text-danger" : "text-muted"}`}>
         API key Anthropic:{" "}
         {!kunci ? "belum dipasang di server (developer: ANTHROPIC_API_KEY di .env)." : daftarModel === null ? "terpasang di server tapi ditolak/tak terjangkau, hubungi developer." : "terpasang di server ✓"}
       </p>
-      <p className={`mt-1 text-[12.5px] ${sttTerkonfigurasi() ? "text-muted" : "text-warning"}`}>
+      <p className={`mt-1 t-ik ${sttTerkonfigurasi() ? "text-muted" : "text-warning"}`}>
         Transkripsi pesan suara:{" "}
         {sttTerkonfigurasi()
           ? "terpasang di server ✓ (pesan suara pelanggan dibaca AI)"
@@ -92,14 +81,14 @@ export async function MesinAi() {
         <TarifInfo info={tarifI} />
       </div>
       <div className="mt-5 border-t border-line pt-4">
-        <p className="text-[12.5px] font-semibold">7 hari terakhir</p>
-        <p className="mt-0.5 text-[11.5px] text-faint">
+        <p className="t-lk">7 hari terakhir</p>
+        <p className="mt-0.5 t-im text-faint">
           Biaya dalam Rp memakai kurs pasar Rp{angka(KURS)}/USD ({kursI.cadangan ? "perkiraan cadangan" : kursI.sumber}).
         </p>
         {pakai.length === 0 ? (
-          <p className="mt-1 text-[12.5px] text-muted">Belum ada balasan AI tercatat.</p>
+          <p className="mt-1 t-ik text-muted">Belum ada balasan AI tercatat.</p>
         ) : (
-          <ul className="mt-2 space-y-1.5 text-[12.5px]">
+          <ul className="mt-2 space-y-1.5 t-ik">
             {pakai.map((p) => (
               <li key={`${p.penyedia}-${p.model}`} className="flex justify-between gap-3">
                 <span className="truncate text-muted">{p.model ?? p.penyedia}</span>
@@ -109,7 +98,7 @@ export async function MesinAi() {
               </li>
             ))}
             {total.usd > 0 && (
-              <li className="flex justify-between gap-3 border-t border-line pt-1.5 font-semibold">
+              <li className="flex justify-between gap-3 border-t border-line pt-1.5 t-lk">
                 <span>Rata-rata per balasan</span>
                 <span className="tabular-nums">Rp{angka(Math.round((total.usd * KURS) / Math.max(1, pakai.filter((p) => p.biaya_usd > 0).reduce((a, p) => a + p.balasan, 0))))}</span>
               </li>
@@ -125,12 +114,9 @@ export async function Pengaturan() {
   await requireStaf();
   const [buka, kuota, percobaan, kurs] = await Promise.all([pendaftaranDibuka(), kuotaBawaan(), aturanPercobaan(), infoKurs()]);
   return (
-    <section className="card p-4 sm:p-6">
-      <h2 className="flex items-center gap-2 text-[15px] font-bold">
-        <ShieldCheck className="size-4 text-accent" aria-hidden /> Aturan pendaftaran
-      </h2>
-      <p className="mt-0.5 text-[13px] text-muted">Berlaku langsung setelah disimpan, untuk semua akun yang belum berlangganan.</p>
-      <div className="mt-4">
+    <section>
+      <JudulBagian judul="Aturan pendaftaran" teks="Berlaku langsung setelah disimpan, untuk semua akun yang belum berlangganan." />
+      <div className="max-w-xl">
         <FormPengaturan buka={buka} kuota={kuota} percobaan={percobaan} kurs={kurs} />
       </div>
     </section>
@@ -175,74 +161,95 @@ export async function KelolaPaket() {
   await requireStaf();
   const [paket, acuan, nyata, kursI, custom, daftarAcuan, tarifI] = await Promise.all([daftarPaket({ semua: true }), acuanHarga(), pemakaianNyata(), infoKurs(), paketCustom(), modelAcuan(), infoTarif()]);
   return (
-    <section className="card p-4 sm:p-6">
-      <h2 className="flex items-center gap-2 text-[15px] font-bold">
-        <Package className="size-4 text-accent" aria-hidden /> Paket langganan
-      </h2>
-      <p className="mt-0.5 text-[13px] text-muted">Perubahan berlaku untuk pembelian berikutnya; pelanggan yang sedang aktif tetap memakai kuota saat ia membeli.</p>
-      <details className="mt-4 rounded-xl border border-accent/30 bg-accent-soft/30" open>
-        <summary className="cursor-pointer px-4 py-3 text-[13.5px] font-semibold text-accent">Margin keuntungan & simulasi paket (pratinjau langsung)</summary>
-        <div className="border-t border-accent/20 bg-surface p-2 sm:p-4">
-          <SimulasiHarga
-            paket={paket.map((p) => ({
-              id: p.id,
-              nama: p.nama,
-              harga: p.harga,
-              durasi_hari: p.durasi_hari,
-              kuota_nomor: p.kuota_nomor,
-              kuota_balasan: p.kuota_balasan,
-              unggulan: p.unggulan,
-              komisi_jenis: p.komisi_jenis,
-              komisi_nilai: p.komisi_nilai,
-            }))}
-            model={daftarAcuan}
-            acuan={acuan}
-            nyata={nyata}
-            kursInfo={kursI}
-          />
-        </div>
-      </details>
-      <div className="mt-3">
-        <TarifInfo info={tarifI} />
-      </div>
-      <ul className="mt-4 divide-y divide-line rounded-xl border border-line">
+    <section aria-label="Paket langganan">
+      <JudulBagian judul="Paket langganan" teks="Perubahan berlaku untuk pembelian berikutnya; pelanggan yang sedang aktif tetap memakai kuota saat ia membeli." />
+      <ul>
         {paket.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} className="border-b border-line">
             <details className="group">
-              <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px] [&::-webkit-details-marker]:hidden">
-                <span className="font-semibold">
-                  {p.nama} {!p.aktif && <span className="ml-1 rounded-md bg-subtle px-1.5 py-0.5 text-[11px] text-muted">tidak dijual</span>}
-                  {p.unggulan && <span className="ml-1 rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] text-accent">unggulan</span>}
+              <summary className="flex min-h-20 cursor-pointer list-none items-center gap-4 py-3 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 flex-1">
+                  <span className="t-lb flex flex-wrap items-center gap-2">
+                    {p.nama}
+                    {!p.aktif && <span className="t-lm inline-flex h-7 items-center rounded-lg bg-subtle px-2.5 text-muted">tidak dijual</span>}
+                    {p.unggulan && <span className="t-lm inline-flex h-7 items-center rounded-lg bg-accent-soft px-2.5 text-accent-hover">unggulan</span>}
+                  </span>
+                  <span className="t-in block text-muted tabular-nums">
+                    Rp{angka(p.harga)} · {p.durasi_hari} hari · {angka(p.kuota_nomor)} nomor · {angka(p.kuota_balasan)} balasan · komisi {labelKomisiPaket(p.komisi_jenis, p.komisi_nilai, p.harga)}
+                  </span>
                 </span>
-                <span className="text-muted tabular-nums">
-                  Rp{angka(p.harga)} · {p.durasi_hari} hari · {angka(p.kuota_nomor)} nomor · {angka(p.kuota_balasan)} balasan · komisi {labelKomisiPaket(p.komisi_jenis, p.komisi_nilai, p.harga)}
+                <span className="btn btn-ghost btn-kecil shrink-0">
+                  <span className="group-open:hidden">Ubah</span>
+                  <span className="hidden group-open:inline">Tutup</span>
                 </span>
               </summary>
-              <div className="border-t border-line bg-subtle/40 p-4">
+              <div className="max-w-xl pt-1 pb-6">
                 <FormPaket paket={p} />
               </div>
             </details>
           </li>
         ))}
-        <li>
-          <a href="#paket-custom" className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px] transition-colors hover:bg-subtle/50">
-            <span className="font-semibold">
-              {custom.nama} <span className="ml-1 rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] text-accent">custom · {customTampil(custom) ? "tampil" : "tidak tampil"}</span>
-            </span>
-            <span className="flex items-center gap-1.5 text-muted tabular-nums">
+        <li className="flex min-h-20 items-center gap-4 border-b border-line py-3">
+          <div className="min-w-0 flex-1">
+            <p className="t-lb flex flex-wrap items-center gap-2">
+              {custom.nama} <span className="t-lm inline-flex h-7 items-center rounded-lg bg-accent-soft px-2.5 text-accent-hover">custom · {customTampil(custom) ? "tampil" : "tidak tampil"}</span>
+            </p>
+            <p className="t-in text-muted tabular-nums">
               {custom.kurs > 0 ? `Rp${angka(custom.harga)} · ${custom.durasi_hari} hari · ${angka(custom.kuota_nomor)} nomor · ${angka(custom.kuota_balasan)} balasan` : "belum dihitung"}
-              {!hargaAngka(custom) && ` · kartu: "${custom.teks_harga}"`} <ArrowDown className="size-3.5" aria-hidden /> atur di bawah
-            </span>
+              {!hargaAngka(custom) && ` · kartu: "${custom.teks_harga}"`}
+            </p>
+          </div>
+          <a href="#paket-custom" className="btn btn-ghost btn-kecil shrink-0">
+            Atur <ArrowDown aria-hidden />
           </a>
         </li>
       </ul>
-      <details className="mt-4">
-        <summary className="cursor-pointer text-[13px] font-semibold text-accent">+ Buat paket baru</summary>
-        <div className="mt-3">
+      <Lipatan judul="Buat paket baru">
+        <div className="max-w-xl">
           <FormPaket />
         </div>
-      </details>
+      </Lipatan>
+      <Lipatan judul="Margin keuntungan dan simulasi paket" teks="Pratinjau langsung harga, kuota, dan komisi dari data biaya nyata.">
+        <SimulasiHarga
+          paket={paket.map((p) => ({
+            id: p.id,
+            nama: p.nama,
+            harga: p.harga,
+            durasi_hari: p.durasi_hari,
+            kuota_nomor: p.kuota_nomor,
+            kuota_balasan: p.kuota_balasan,
+            unggulan: p.unggulan,
+            komisi_jenis: p.komisi_jenis,
+            komisi_nilai: p.komisi_nilai,
+          }))}
+          model={daftarAcuan}
+          acuan={acuan}
+          nyata={nyata}
+          kursInfo={kursI}
+        />
+        <div className="mt-3">
+          <TarifInfo info={tarifI} />
+        </div>
+      </Lipatan>
     </section>
+  );
+}
+
+/** Bagian yang jarang dipakai: judul bagian yang dibuka saat diperlukan. */
+function Lipatan({ judul, teks, label, children }: { judul: string; teks?: string; label?: ReactNode; children: ReactNode }) {
+  return (
+    // suppressHydrationWarning: tautan #paket-custom membuat peramban membuka lipatan sebelum React hidup.
+    <details suppressHydrationWarning className="group border-b border-line">
+      <summary className="flex min-h-20 cursor-pointer list-none items-center gap-4 py-3 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="t-lb block">{judul}</span>
+          {teks && <span className="t-in block text-muted">{teks}</span>}
+        </span>
+        {label}
+        <ChevronRight className="size-5 shrink-0 text-muted transition-transform group-open:rotate-90" aria-hidden />
+      </summary>
+      <div className="pt-1 pb-6">{children}</div>
+    </details>
   );
 }
 
@@ -257,29 +264,26 @@ export async function KelolaPaketCustom() {
     model.push({ id: custom.model, nama: custom.model, usd: usdTersimpan, masuk: tarifTersimpan.masuk, keluar: tarifTersimpan.keluar });
   const tampil = customTampil(custom);
   return (
-    <section id="paket-custom" className="card scroll-mt-24 p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-2xl">
-          <h2 className="flex items-center gap-2 text-[15px] font-bold">
-            <Sparkles className="size-4 text-accent" aria-hidden /> Paket Custom
-          </h2>
-          <p className="mt-0.5 text-[13px] text-muted">
-            Isi kuota balasan AI, harga dihitung otomatis dari modal nyata + margin pilihanmu, lalu timpa sendiri bila perlu. Kurs USD diambil langsung dari data pasar dan diperbarui otomatis.
-          </p>
+    <section aria-label="Paket Custom">
+      <Lipatan
+        judul="Paket Custom"
+        teks="Isi kuota balasan AI, harga dihitung otomatis dari modal nyata dan margin."
+        label={<span className={`t-lm inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 ${tampil ? "bg-accent-soft text-accent-hover" : "bg-subtle text-muted"}`}>{tampil ? "Tampil di daftar harga" : "Tidak tampil"}</span>}
+      >
+        {/* id di dalam lipatan: tautan #paket-custom membuka lipatannya sendiri. */}
+        <div id="paket-custom" className="scroll-mt-24">
+          <p className="t-ik mb-4 max-w-2xl text-muted">Harga bisa Anda timpa sendiri bila perlu. Kurs USD diambil langsung dari data pasar dan diperbarui otomatis.</p>
+          <PembangunCustom
+            awal={custom}
+            acuan={{ margin: acuan.margin, pemakaian: acuan.pemakaian, metode: acuan.metode, biayaServerNomor: acuan.biayaServerNomor, model: model.some((m) => m.id === acuan.model) ? acuan.model : (model[0]?.id ?? acuan.model) }}
+            model={model}
+            nyata={nyata}
+            kursInfo={kursI}
+            paketLain={paket.filter((p) => p.harga > 0).map((p) => ({ nama: p.nama, harga: p.harga, durasi_hari: p.durasi_hari, kuota_balasan: p.kuota_balasan }))}
+            midtrans={!!midtrans}
+          />
         </div>
-        <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${tampil ? "bg-success-soft text-success" : "bg-subtle text-muted"}`}>{tampil ? "Tampil di daftar harga" : "Tidak tampil"}</span>
-      </div>
-      <div className="mt-5">
-        <PembangunCustom
-          awal={custom}
-          acuan={{ margin: acuan.margin, pemakaian: acuan.pemakaian, metode: acuan.metode, biayaServerNomor: acuan.biayaServerNomor, model: model.some((m) => m.id === acuan.model) ? acuan.model : (model[0]?.id ?? acuan.model) }}
-          model={model}
-          nyata={nyata}
-          kursInfo={kursI}
-          paketLain={paket.filter((p) => p.harga > 0).map((p) => ({ nama: p.nama, harga: p.harga, durasi_hari: p.durasi_hari, kuota_balasan: p.kuota_balasan }))}
-          midtrans={!!midtrans}
-        />
-      </div>
+      </Lipatan>
     </section>
   );
 }
@@ -293,23 +297,19 @@ export async function KelolaVoucher() {
     daftarVoucherAdmin({ batas: 50 }),
   ]);
   return (
-    <section id="voucher-panduan" className="card scroll-mt-24 p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-2xl">
-          <h2 className="flex items-center gap-2 text-[15px] font-bold">
-            <Ticket className="size-4 text-accent" aria-hidden /> Voucher Panduan Produk Digital & Promo
-          </h2>
-          <p className="mt-0.5 text-[13px] text-muted">
+    <section aria-label="Voucher">
+      <Lipatan
+        judul="Voucher Panduan Produk Digital dan Promo"
+        teks="Spesifikasi paket voucher pembeli Panduan, kode manual, dan pantauan klaim."
+        label={<span className={`t-lm inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 ${pengaturan.aktif ? "bg-accent-soft text-accent-hover" : "bg-subtle text-muted"}`}>{pengaturan.aktif ? "Klaim Voucher Aktif" : "Klaim Nonaktif"}</span>}
+      >
+        <div id="voucher-panduan" className="scroll-mt-24">
+          <p className="t-ik mb-4 max-w-2xl text-muted">
             Atur spesifikasi paket dan kuota balasan AI yang didapatkan pembeli Panduan ChatGerCep di akbaralatas.com saat mengklaim voucher, atau buat kode voucher manual untuk kebutuhan promo.
           </p>
+          <PanelVoucherAdmin pengaturanAwal={pengaturan} ringkasanAwal={ringkasan} daftarAwal={daftar} />
         </div>
-        <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${pengaturan.aktif ? "bg-success-soft text-success" : "bg-subtle text-muted"}`}>
-          {pengaturan.aktif ? "Klaim Voucher Aktif" : "Klaim Nonaktif"}
-        </span>
-      </div>
-      <div className="mt-5">
-        <PanelVoucherAdmin pengaturanAwal={pengaturan} ringkasanAwal={ringkasan} daftarAwal={daftar} />
-      </div>
+      </Lipatan>
     </section>
   );
 }
@@ -339,21 +339,17 @@ export async function MetodeBayar() {
     };
   });
   return (
-    <section className="card overflow-hidden">
-      <div className="border-b border-line px-5 py-4">
-        <h2 className="flex items-center gap-2 text-[15px] font-bold">
-          <Wallet className="size-4 text-accent" aria-hidden /> Payment gateway &amp; metode pembayaran
-        </h2>
-        <p className="mt-0.5 text-[13px] text-muted">Pilih lewat mana pembeli membayar. Bisa diganti kapan saja.</p>
-        <div className="mt-3">
-          <FormModeGateway mode={info.mode} opsi={info.daftar} />
-        </div>
-        <ul className="mt-4 space-y-1 rounded-xl bg-subtle px-4 py-3 text-[12.5px] leading-relaxed text-muted [&_b]:font-semibold [&_b]:text-fg">
+    <section aria-label="Payment gateway dan metode pembayaran">
+      <JudulBagian judul="Payment gateway dan metode pembayaran" teks="Pilih lewat mana pembeli membayar. Bisa diganti kapan saja." />
+      <FormModeGateway mode={info.mode} opsi={info.daftar} />
+      <details className="mt-4">
+        <summary className="t-lk cursor-pointer text-accent">Cara kerja pilihan ini</summary>
+        <ul className="t-ik mt-2 max-w-2xl space-y-1.5 text-muted [&_b]:text-fg">
           <li>
             <b>Hanya Midtrans / Hanya iPaymu:</b> semua metode bayar lewat satu provider.
           </li>
           <li>
-            <b>Hybrid:</b> tiap metode lewat provider yang kamu pilih di daftar bawah, misalnya BCA VA, ShopeePay, dan DANA lewat iPaymu, sisanya lewat Midtrans. Metode yang tidak ada di satu provider otomatis lewat provider lainnya.
+            <b>Hybrid:</b> tiap metode lewat provider yang Anda pilih di daftar bawah, misalnya BCA VA, ShopeePay, dan DANA lewat iPaymu, sisanya lewat Midtrans. Metode yang tidak ada di satu provider otomatis lewat provider lainnya.
           </li>
           <li>
             <b>Tagihan lama aman:</b> mengganti pilihan hanya berlaku untuk tagihan baru; tagihan yang sudah dibuat tetap diproses provider asalnya.
@@ -361,51 +357,51 @@ export async function MetodeBayar() {
           <li>
             <b>Uang kembali:</b> pembayaran lewat Midtrans bisa dikembalikan otomatis; lewat iPaymu ditransfer manual oleh admin.
           </li>
+          <li>
+            Status tiap metode dibaca dari dashboard provider (iPaymu &amp; Midtrans, diperbarui tiap 10 menit). Metode yang belum aktif di provider otomatis nonaktif; di mode hybrid, metode itu lewat provider lain yang sudah aktif.
+          </li>
         </ul>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-        <p className="max-w-3xl text-[13px] text-muted">
-          Status tiap metode dibaca dari dashboard provider (iPaymu &amp; Midtrans, diperbarui tiap 10 menit). Metode yang belum aktif di provider otomatis nonaktif; di mode hybrid, metode itu lewat provider lain yang sudah aktif.
-        </p>
-        <TombolPerbaruiStatus />
-      </div>
-      <ul className="space-y-2 border-b border-line px-5 py-3 text-[12.5px] leading-relaxed">
-        {(["ipaymu", "midtrans"] as Gateway[]).map((g) => {
-          const s = sumber[g];
-          const nama = `${GATEWAY[g].label} (${s.produksi ? "production" : "sandbox"})`;
-          const sumberNya = g === "ipaymu" ? "daftar metode di akun iPaymu" : "pengaturan metode bayar di dashboard Midtrans";
-          if (!s.terpasang)
+      </details>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <ul className="t-ik min-w-0 flex-1 space-y-2">
+          {(["ipaymu", "midtrans"] as Gateway[]).map((g) => {
+            const s = sumber[g];
+            const nama = `${GATEWAY[g].label} (${s.produksi ? "production" : "sandbox"})`;
+            const sumberNya = g === "ipaymu" ? "daftar metode di akun iPaymu" : "pengaturan metode bayar di dashboard Midtrans";
+            if (!s.terpasang)
+              return (
+                <li key={g} className="flex gap-2 text-muted">
+                  <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>
+                    <b className="t-lk text-fg">{GATEWAY[g].label}</b> belum dipasang di server ({g === "ipaymu" ? "IPAYMU_VA & IPAYMU_API_KEY" : "MIDTRANS_SERVER_KEY"} di .env), jadi metodenya tidak dipakai.
+                  </span>
+                </li>
+              );
+            if (s.galat)
+              return (
+                <li key={g} className="flex gap-2 rounded-[14px] bg-kunyit-soft px-4 py-3">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-kunyit-tua" aria-hidden />
+                  <span>
+                    <b className="t-lk">{nama}: status GAGAL dibaca.</b> {s.galat}{" "}
+                    {s.dibaca ? `Terakhir berhasil dibaca pukul ${jam(s.dibaca)} WIB. ` : ""}
+                    Sampai terbaca, metode {GATEWAY[g].label} tetap ditawarkan dan baru ketahuan aktif atau tidak saat pembeli membuat tagihan.
+                  </span>
+                </li>
+              );
             return (
               <li key={g} className="flex gap-2 text-muted">
-                <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
                 <span>
-                  <b className="font-semibold text-fg">{GATEWAY[g].label}</b> belum dipasang di server ({g === "ipaymu" ? "IPAYMU_VA & IPAYMU_API_KEY" : "MIDTRANS_SERVER_KEY"} di .env), jadi metodenya tidak dipakai.
+                  <b className="t-lk text-fg">{nama}:</b> status dibaca langsung dari {sumberNya}
+                  {s.dibaca ? ` pukul ${jam(s.dibaca)} WIB` : ""}.
                 </span>
               </li>
             );
-          if (s.galat)
-            return (
-              <li key={g} className="flex gap-2 rounded-lg bg-warning/10 px-3 py-2 text-fg">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-                <span>
-                  <b className="font-semibold">{nama}: status GAGAL dibaca.</b> {s.galat}{" "}
-                  {s.dibaca ? `Terakhir berhasil dibaca pukul ${jam(s.dibaca)} WIB. ` : ""}
-                  Sampai terbaca, metode {GATEWAY[g].label} tetap ditawarkan dan baru ketahuan aktif atau tidak saat pembeli membuat tagihan.
-                </span>
-              </li>
-            );
-          return (
-            <li key={g} className="flex gap-2 text-muted">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-              <span>
-                <b className="font-semibold text-fg">{nama}:</b> status dibaca langsung dari {sumberNya}
-                {s.dibaca ? ` pukul ${jam(s.dibaca)} WIB` : ""}.
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <ul className="divide-y divide-line">
+          })}
+        </ul>
+        <TombolPerbaruiStatus />
+      </div>
+      <ul>
         {baris.map((d) => (
           <BarisKanal key={`${info.mode}-${d.kanal}-${d.penyedia}`} d={d} mode={info.mode} />
         ))}
@@ -443,24 +439,11 @@ export async function TabelPengguna({ searchParams }: { searchParams: Promise<Re
     return s ? `/admin/pengguna?${s}` : "/admin/pengguna";
   };
 
+  const grid = "lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_132px_auto] lg:items-center lg:gap-4";
   return (
-    <section className="card min-w-0 overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-line p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex w-full flex-col gap-2 sm:flex-row xl:max-w-xl">
-        <form action="/admin/pengguna" className="flex w-full gap-2 sm:max-w-sm">
-          {filter !== "semua" && <input type="hidden" name="f" value={filter} />}
-          {paket && <input type="hidden" name="p" value={paket} />}
-          <label htmlFor="cari-pengguna" className="sr-only">
-            Cari pengguna
-          </label>
-          <input id="cari-pengguna" name="q" defaultValue={cari} placeholder="Cari nama atau email…" className="field" />
-          <button type="submit" className="btn btn-ghost min-h-[2.75rem] border border-line">
-            Cari
-          </button>
-        </form>
-        <SaringPaket nilai={paket} opsi={opsiPaket} param={Object.fromEntries(Object.entries({ q: cari, f: filter === "semua" ? "" : filter }).filter(([, v]) => v))} />
-        </div>
-        <nav aria-label="Saring pengguna" className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-subtle p-1">
+    <section aria-label="Daftar pengguna" className="min-w-0">
+      <div className="flex flex-col gap-3 pb-5">
+        <nav aria-label="Saring pengguna" className={`${kelasSegmen} self-start`}>
           {FILTER.map((f) => (
             <Link
               key={f.nilai}
@@ -468,172 +451,104 @@ export async function TabelPengguna({ searchParams }: { searchParams: Promise<Re
               prefetch={false}
               href={tautan({ f: f.nilai === "semua" ? undefined : f.nilai })}
               aria-current={filter === f.nilai ? "page" : undefined}
-              className={`inline-flex min-h-9 shrink-0 items-center rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${filter === f.nilai ? "bg-surface text-fg shadow-card" : "text-muted hover:text-fg"}`}
+              className={kelasButir(filter === f.nilai)}
             >
               {f.label}
-              <span className={`ml-1.5 tabular-nums ${filter === f.nilai ? "text-accent" : "text-faint"}`}>{jumlah[f.nilai].toLocaleString("id-ID")}</span>
+              <span className="tabular-nums">{jumlah[f.nilai].toLocaleString("id-ID")}</span>
             </Link>
           ))}
         </nav>
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <form action="/admin/pengguna" className="flex w-full gap-2.5 sm:max-w-md">
+            {filter !== "semua" && <input type="hidden" name="f" value={filter} />}
+            {paket && <input type="hidden" name="p" value={paket} />}
+            <label htmlFor="cari-pengguna" className="sr-only">
+              Cari pengguna
+            </label>
+            <input id="cari-pengguna" name="q" defaultValue={cari} placeholder="Cari nama atau email…" className="field" />
+            <button type="submit" className="btn btn-ghost shrink-0">
+              Cari
+            </button>
+          </form>
+          <SaringPaket nilai={paket} opsi={opsiPaket} param={Object.fromEntries(Object.entries({ q: cari, f: filter === "semua" ? "" : filter }).filter(([, v]) => v))} />
+        </div>
       </div>
-      {/* HP: daftar kartu (tabel lebar memaksa geser ke samping & tombol aksi tersembunyi di kanan). */}
-      <ul data-analitik-privat className="divide-y divide-line sm:hidden">
+      <div aria-hidden className={`t-ik hidden border-b border-line pb-2 text-muted ${grid}`}>
+        <span>Pengguna</span>
+        <span>Paket</span>
+        <span>Nomor</span>
+        <span>Login terakhir</span>
+        <span className="w-[136px]" />
+      </div>
+      <ul data-analitik-privat>
         {daftar.map((u) => (
-          <li key={u.id} className="flex items-center gap-2 px-4 py-3">
-            <LinkNiat href={`/admin/pengguna/${u.id}`} data-analitik="Buka pengguna" className="flex min-w-0 flex-1 items-center gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-[13px] font-bold text-ink-signal uppercase">{(u.nama || u.email).charAt(0)}</span>
+          <li key={u.id} className={`flex min-h-20 items-center gap-3 border-b border-line py-3 ${grid}`}>
+            <LinkNiat href={`/admin/pengguna/${u.id}`} data-analitik="Buka pengguna" className="group flex min-w-0 flex-1 items-center gap-3">
+              <Avatar nama={u.nama || u.email} />
               <span className="min-w-0 flex-1">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate text-[14px] font-semibold">{u.nama || "(tanpa nama)"}</span>
-                  {staf(u.peran) && <span className="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-bold text-accent uppercase">{labelPeran(u.peran)}</span>}
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="t-lb truncate group-hover:underline">{u.nama || "(tanpa nama)"}</span>
+                  {staf(u.peran) && <span className="t-lm inline-flex h-6 shrink-0 items-center rounded-lg bg-accent-soft px-2 text-accent-hover">{labelPeran(u.peran)}</span>}
+                  {u.ai_penyedia && <span className="t-lm inline-flex h-6 shrink-0 items-center rounded-lg bg-subtle px-2 text-muted">{u.ai_penyedia === "anthropic" ? "Claude API" : "Hermes"}</span>}
                 </span>
-                <span className="block truncate text-[12.5px] text-muted">{u.email}</span>
-                <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-muted">
-                  <span className={`rounded-full px-2 py-0.5 font-semibold ${u.status === "aktif" ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>
-                    {u.status === "aktif" ? "Aktif" : "Diblokir"}
-                  </span>
-                  {u.paket_nama && <LencanaPaket tingkat={tingkatPaket(u.paket_kode, u.paket_nama)} nama={u.paket_nama} ukuran="sm" />}
-                  {u.jumlah_order >= 2 ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent tabular-nums">
-                      <Repeat className="size-3 shrink-0" aria-hidden />
-                      Re-order {u.jumlah_order - 1}x ({u.jumlah_order}x order)
-                    </span>
-                  ) : u.jumlah_order === 1 ? (
-                    <span className="rounded-full bg-subtle px-2 py-0.5 font-medium text-muted tabular-nums">1x order</span>
-                  ) : null}
-                  <span className="tabular-nums">
-                    {u.jumlah_nomor} / {staf(u.peran) ? "∞" : (u.kuota_nomor ?? "bawaan")} nomor
-                  </span>
-                  <span>{u.login_terakhir ? waktuSingkatWib(u.login_terakhir) : `Daftar ${tanggal(u.created_at)}`}</span>
+                <span className="t-ik block truncate text-muted">{u.email}</span>
+                {/* HP & tablet: keterangan kolom lain diringkas di bawah nama. */}
+                <span className="t-im block text-muted lg:hidden">
+                  {u.paket_nama ?? (staf(u.peran) ? "Staf" : "Gratis")} · {u.jumlah_nomor} / {staf(u.peran) ? "∞" : (u.kuota_nomor ?? "bawaan")} nomor · {u.login_terakhir ? waktuSingkatWib(u.login_terakhir) : `Daftar ${tanggal(u.created_at)}`}
+                  {u.jumlah_order >= 2 && ` · Re-order ${u.jumlah_order - 1}x`}
+                  {u.status !== "aktif" && <span className="t-lm text-danger"> · Diblokir</span>}
                 </span>
               </span>
-              <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
             </LinkNiat>
-            {u.id !== admin.id && !(u.peran === "admin" && admin.peran !== "admin") && <TombolHapusPengguna id={u.id} nama={u.nama} email={u.email} jumlahNomor={u.jumlah_nomor} mode="baris" />}
+            <div className="hidden min-w-0 flex-col items-start gap-1 lg:flex">
+              <span className="flex flex-wrap items-center gap-2">
+                {u.paket_nama ? <LencanaPaket tingkat={tingkatPaket(u.paket_kode, u.paket_nama)} nama={u.paket_nama} ukuran="sm" /> : <span className="t-ik text-muted">{staf(u.peran) ? "Staf" : "Gratis"}</span>}
+                {u.paket_nama && u.paket_sampai && <span className="t-im text-muted">s.d. {tanggal(u.paket_sampai)}</span>}
+              </span>
+              {u.jumlah_order > 0 && (
+                <Link href={`/admin/transaksi?q=${u.id}&s=lunas`} prefetch={false} data-analitik="Lihat transaksi pengguna" className="t-im inline-flex items-center gap-1 text-muted tabular-nums hover:underline">
+                  {u.jumlah_order >= 2 ? (
+                    <>
+                      <Repeat className="size-3.5 shrink-0 text-accent" aria-hidden /> Re-order {u.jumlah_order - 1}x · total {u.jumlah_order}x order
+                    </>
+                  ) : (
+                    "1x order"
+                  )}
+                </Link>
+              )}
+            </div>
+            <span className="t-ik hidden tabular-nums lg:block">
+              {u.jumlah_nomor}
+              <span className="text-muted"> / {staf(u.peran) ? "∞" : (u.kuota_nomor ?? "bawaan")}</span>
+            </span>
+            <span className="t-ik hidden lg:block">
+              <span className="block text-muted">{u.login_terakhir ? waktuSingkatWib(u.login_terakhir) : `Daftar ${tanggal(u.created_at)}`}</span>
+              <span className={u.status === "aktif" ? "t-im text-accent" : "t-lm text-danger"}>{u.status === "aktif" ? "Aktif" : "Diblokir"}</span>
+            </span>
+            <div className="flex w-auto shrink-0 items-center justify-end gap-2 lg:w-[136px]">
+              {u.id !== admin.id && !(u.peran === "admin" && admin.peran !== "admin") && <TombolHapusPengguna id={u.id} nama={u.nama} email={u.email} jumlahNomor={u.jumlah_nomor} mode="baris" />}
+              <LinkNiat href={`/admin/pengguna/${u.id}`} data-analitik="Kelola pengguna" aria-label={`Kelola ${u.email}`} className="btn btn-ghost btn-kecil max-sm:hidden">
+                Kelola
+              </LinkNiat>
+            </div>
           </li>
         ))}
-        {daftar.length === 0 && <li className="px-4 py-10 text-center text-muted">Tidak ada pengguna yang cocok.</li>}
+        {daftar.length === 0 && <li className="t-in border-b border-line py-7 text-muted">Tidak ada pengguna yang cocok.</li>}
       </ul>
-      <div className="hidden overflow-x-auto sm:block">
-        <table className="w-full min-w-[820px] text-left text-[13px]">
-          <thead className="bg-subtle/60 text-[11.5px] font-semibold tracking-wide text-muted uppercase">
-            <tr>
-              <th className="px-5 py-3">Pengguna</th>
-              <th className="px-3 py-3">Status</th>
-              <th className="px-3 py-3">Paket</th>
-              <th className="px-3 py-3">Order</th>
-              <th className="px-3 py-3 text-right">Nomor</th>
-              <th className="px-3 py-3">Login terakhir</th>
-              <th className="px-5 py-3 text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody data-analitik-privat className="divide-y divide-line">
-            {daftar.map((u) => (
-              <tr key={u.id} className="group transition-colors hover:bg-subtle/50">
-                <td className="px-5 py-3">
-                  <LinkNiat href={`/admin/pengguna/${u.id}`} data-analitik="Buka pengguna" className="flex items-center gap-3">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink text-[12px] font-bold text-ink-signal uppercase">{(u.nama || u.email).charAt(0)}</span>
-                    <span className="min-w-0">
-                      <span className="block truncate font-semibold">
-                        {u.nama || "(tanpa nama)"}
-                        {staf(u.peran) && <span className="ml-2 rounded-md bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-bold text-accent uppercase">{labelPeran(u.peran)}</span>}
-                        {u.ai_penyedia && (
-                          <span className="ml-2 rounded-md bg-subtle px-1.5 py-0.5 text-[10.5px] font-bold text-muted uppercase">{u.ai_penyedia === "anthropic" ? "Claude API" : "Hermes"}</span>
-                        )}
-                      </span>
-                      <span className="block truncate text-muted">{u.email}</span>
-                    </span>
-                  </LinkNiat>
-                </td>
-                <td className="px-3 py-3">
-                  {u.status === "aktif" ? (
-                    <span className="rounded-full bg-success-soft px-2.5 py-1 text-[11.5px] font-semibold text-success">Aktif</span>
-                  ) : (
-                    <span className="rounded-full bg-danger-soft px-2.5 py-1 text-[11.5px] font-semibold text-danger">Diblokir</span>
-                  )}
-                </td>
-                <td className="px-3 py-3">
-                  {u.paket_nama ? (
-                    <span className="flex flex-col items-start gap-1">
-                      <LencanaPaket tingkat={tingkatPaket(u.paket_kode, u.paket_nama)} nama={u.paket_nama} ukuran="sm" />
-                      {u.paket_sampai && <span className="text-[11.5px] text-faint">s.d. {tanggal(u.paket_sampai)}</span>}
-                    </span>
-                  ) : (
-                    <span className="text-[12px] text-faint">{staf(u.peran) ? "—" : "Gratis"}</span>
-                  )}
-                </td>
-                <td className="px-3 py-3">
-                  {u.jumlah_order >= 2 ? (
-                    <Link
-                      href={`/admin/transaksi?q=${u.id}&s=lunas`}
-                      prefetch={false}
-                      data-analitik="Lihat transaksi pengguna"
-                      className="inline-flex flex-col items-start gap-0.5 transition-opacity hover:opacity-80"
-                    >
-                      <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap text-accent tabular-nums">
-                        <Repeat className="size-3 shrink-0" aria-hidden />
-                        Re-order {u.jumlah_order - 1}x
-                      </span>
-                      <span className="pl-1 text-[11px] whitespace-nowrap text-muted tabular-nums">Total {u.jumlah_order}x order</span>
-                    </Link>
-                  ) : u.jumlah_order === 1 ? (
-                    <Link
-                      href={`/admin/transaksi?q=${u.id}&s=lunas`}
-                      prefetch={false}
-                      data-analitik="Lihat transaksi pengguna"
-                      className="inline-flex items-center rounded-full bg-subtle px-2.5 py-0.5 text-[11.5px] font-medium whitespace-nowrap text-muted tabular-nums transition-colors hover:text-fg"
-                    >
-                      1x order
-                    </Link>
-                  ) : (
-                    <span className="text-[12px] text-faint">—</span>
-                  )}
-                </td>
-                <td className="px-3 py-3 text-right tabular-nums">
-                  {u.jumlah_nomor}
-                  <span className="text-muted"> / {staf(u.peran) ? "∞" : (u.kuota_nomor ?? "bawaan")}</span>
-                </td>
-                <td className="px-3 py-3 text-muted">{u.login_terakhir ? waktuSingkatWib(u.login_terakhir) : `Daftar ${tanggal(u.created_at)}`}</td>
-                <td className="px-5 py-3 text-right">
-                  <div className="inline-flex items-center justify-end gap-1.5">
-                    {u.id !== admin.id && !(u.peran === "admin" && admin.peran !== "admin") && <TombolHapusPengguna id={u.id} nama={u.nama} email={u.email} jumlahNomor={u.jumlah_nomor} mode="baris" />}
-                    <LinkNiat
-                      href={`/admin/pengguna/${u.id}`}
-                      data-analitik="Kelola pengguna"
-                      aria-label={`Kelola ${u.email}`}
-                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-[12px] font-semibold text-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-fg"
-                    >
-                      <span>Kelola</span>
-                      <ChevronRight className="size-3.5" aria-hidden />
-                    </LinkNiat>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {daftar.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-5 py-10 text-center text-muted">
-                  Tidak ada pengguna yang cocok.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
-        <p className="text-[12.5px] text-muted">
-          Menampilkan <b className="font-semibold text-fg tabular-nums">{daftar.length.toLocaleString("id-ID")}</b> dari{" "}
-          <b className="font-semibold text-fg tabular-nums">{jumlah[filter].toLocaleString("id-ID")}</b> pengguna
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+        <p className="t-ik text-muted">
+          Menampilkan <b className="t-lk text-fg tabular-nums">{daftar.length.toLocaleString("id-ID")}</b> dari{" "}
+          <b className="t-lk text-fg tabular-nums">{jumlah[filter].toLocaleString("id-ID")}</b> pengguna
           {cari ? ` yang cocok dengan "${cari}"` : ""}
           {paket ? ` · paket: ${opsiPaket.find((o) => o.id === paket)?.label ?? paket.slice(2)}` : ""}
         </p>
         {(adaLagi || sp.sebelum) && (
           <div className="flex gap-2">
-            <Link prefetch={false} href={tautan({})} className="btn btn-ghost border border-line">
+            <Link prefetch={false} href={tautan({})} className="btn btn-ghost btn-kecil">
               Ke awal
             </Link>
             {adaLagi && (
-              <Link prefetch={false} href={tautan({ sebelum: String(daftar[daftar.length - 1].id) })} className="btn btn-ghost border border-line">
+              <Link prefetch={false} href={tautan({ sebelum: String(daftar[daftar.length - 1].id) })} className="btn btn-ghost btn-kecil">
                 Berikutnya
               </Link>
             )}
@@ -648,22 +563,21 @@ export async function Log({ batas = 25 }: { batas?: number } = {}) {
   await requireStaf();
   const log = await daftarLog(batas);
   return (
-    <section className="card p-4 sm:p-6">
-      <h2 className="text-[15px] font-bold">Jejak tindakan admin</h2>
-      <ol data-analitik-privat className="mt-4 space-y-3">
+    <section>
+      <ol data-analitik-privat>
         {log.map((l) => (
-          <li key={l.id} className="text-[12.5px]">
-            <p>
-              <span className="font-semibold">{l.admin}</span> <span className="text-muted">{l.aksi}</span>
-              {l.sasaran && <span className="font-semibold"> {l.sasaran}</span>}
+          <li key={l.id} className="border-b border-line py-3">
+            <p className="t-in">
+              <span className="t-ln">{l.admin}</span> <span className="text-muted">{l.aksi}</span>
+              {l.sasaran && <span className="t-ln"> {l.sasaran}</span>}
             </p>
-            <p className="text-faint">
+            <p className="t-ik text-muted">
               {waktuSingkatWib(l.waktu)}
               {l.detail && ` · ${l.detail}`}
             </p>
           </li>
         ))}
-        {log.length === 0 && <li className="text-[13px] text-muted">Belum ada tindakan.</li>}
+        {log.length === 0 && <li className="t-in border-y border-line py-7 text-muted">Belum ada tindakan.</li>}
       </ol>
     </section>
   );

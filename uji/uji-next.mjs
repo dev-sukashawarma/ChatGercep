@@ -152,7 +152,7 @@ try {
   assert.match(halUserAf.teks, /Program Afiliasi &amp; Komisi/);
   const halAdminAf = await minta("GET", "/admin/afiliasi", { headers: { "accept-encoding": "identity" } });
   assert.equal(halAdminAf.status, 200);
-  assert.match(halAdminAf.teks, /Afiliasi &amp; Pencairan Komisi/);
+  assert.match(halAdminAf.teks, /Proses pencairan komisi dan kelola mitra afiliator/);
   const halAdminPx = await minta("GET", "/admin/pixel", { headers: { "accept-encoding": "identity" } });
   assert.equal(halAdminPx.status, 200);
   assert.match(halAdminPx.teks, /Meta Ads Pixel/);
@@ -162,7 +162,7 @@ try {
   const halTrx = await minta("GET", "/admin/transaksi?q=WA-1", { headers: { "accept-encoding": "identity" } });
   assert.equal(halTrx.status, 200);
   assert.match(halTrx.teks, /Riwayat transaksi/);
-  assert.match(halTrx.teks, /Total pendapatan/);
+  assert.match(halTrx.teks, /Per paket \(lunas\)/);
   const csv = await minta("GET", "/api/admin/transaksi?s=lunas", { headers: { "accept-encoding": "identity" } });
   assert.equal(csv.status, 200);
   assert.match(csv.teks, /^﻿id_pembelian,status,jumlah_rp,paket/);
@@ -185,7 +185,7 @@ try {
   const enLanding = await minta("GET", "/eng", { headers: { cookie: "", ...identitas } });
   assert.equal(enLanding.status, 200);
   assert.match(enLanding.teks, /<html lang="en"/);
-  assert.match(enLanding.teks, /AI WhatsApp Marketing, From First Chat to Repeat Order/);
+  assert.match(enLanding.teks, /The WhatsApp Closing Robot, From First Chat to Payment/);
   assert.match(enLanding.teks, /"@type":"FAQPage"/, "beranda membawa data terstruktur FAQPage");
   assert.match(enLanding.teks, /hrefLang="id"|hreflang="id"/i);
   assert.match((await minta("GET", "/", { headers: { cookie: "", ...identitas } })).teks, /<html lang="id"/);
@@ -198,7 +198,7 @@ try {
   const enDash = await minta("GET", "/eng/dashboard", { headers: identitas });
   assert.equal(enDash.status, 200);
   assert.match(enDash.teks, /Overview/);
-  assert.match(enDash.teks, /href="\/eng\/nomor\/\d+"/, "tautan di versi Inggris harus berawalan /eng");
+  assert.match(enDash.teks, /href="\/eng\/nomor\/\d+#percakapan"/, "tautan di versi Inggris harus berawalan /eng");
   const enNomor = await minta("GET", "/eng/nomor/7", { headers: identitas });
   assert.equal(enNomor.status, 200);
   assert.match(enNomor.teks, /Nomor uji 7/);

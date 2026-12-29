@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import Link from "@/components/link";
 import { useRouter } from "next/navigation";
-import { Check, Clock, Copy, Download, ExternalLink, Loader2, RefreshCw } from "lucide-react";
+import { Check, Clock, Copy, Download, ExternalLink, Loader2, RefreshCw } from "@/components/ikon";
 import { batalBayarAction } from "@/app/actions";
 import { LogoKanal } from "@/components/logo-kanal";
 import { Pill, TombolKonfirmasi } from "@/components/ui";

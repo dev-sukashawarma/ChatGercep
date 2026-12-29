@@ -12,7 +12,7 @@ export const TUR_DASHBOARD: IsiTur = (t) => [
       <>
         <p>
           {t(
-            "Di sini kamu punya asisten AI yang membalas chat WhatsApp pelanggan secara otomatis, 24 jam.",
+            "Di sini Anda punya asisten AI yang membalas chat WhatsApp pelanggan secara otomatis, 24 jam.",
             "This is your AI assistant that replies to your customers' WhatsApp chats automatically, 24/7."
           )}
         </p>
@@ -31,7 +31,7 @@ export const TUR_DASHBOARD: IsiTur = (t) => [
     isi: (
       <p>
         {t(
-          'Klik di sini, beri nama (mis. "CS Toko"), lalu scan kode QR yang muncul dari HP kamu, sama seperti membuka WhatsApp Web. Nomor tetap bisa kamu pakai seperti biasa di HP.',
+          'Klik di sini, beri nama (mis. "CS Toko"), lalu scan kode QR yang muncul dari HP Anda, sama seperti membuka WhatsApp Web. Nomor tetap bisa Anda pakai seperti biasa di HP.',
           'Click here, give it a name (e.g. "Store CS"), then scan the QR code that appears with your phone, just like opening WhatsApp Web. You can keep using the number on your phone as usual.'
         )}
       </p>
@@ -43,20 +43,20 @@ export const TUR_DASHBOARD: IsiTur = (t) => [
     isi: (
       <p>
         {t(
-          "Jumlah pesan masuk, berapa yang sudah dibalas AI, dan nomor yang tersambung terlihat di halaman ini setiap hari.",
-          "Incoming messages, how many the AI has replied to, and which numbers are connected show up on this page every day."
+          "Berapa chat yang masuk hari ini, berapa yang sudah dijawab, dan siapa yang siap beli terlihat di sini. Di bawahnya ada chat yang menunggu jawaban Anda.",
+          "See how many chats came in today, how many were answered, and who is ready to buy. Chats waiting for your reply are listed below."
         )}
       </p>
     ),
   },
   {
     sasaran: "nav-nomor",
-    judul: t("2. Atur tiap nomor", "2. Set up each number"),
+    judul: t("2. Pilih nomor", "2. Choose a number"),
     isi: (
       <p>
         {t(
-          "Klik nama nomor di daftar ini untuk mengisi Informasi Usaha, mencoba AI, dan mengatur kapan AI membalas.",
-          "Click a number's name in this list to fill in the AI's Business Info, try the AI out, and choose when the AI replies."
+          "Semua menu mengikuti nomor yang dipilih di sini. Klik untuk berganti nomor atau menambah nomor baru.",
+          "Every menu follows the number chosen here. Click to switch numbers or add a new one."
         )}
       </p>
     ),
@@ -76,7 +76,7 @@ export const TUR_DASHBOARD: IsiTur = (t) => [
   {
     sasaran: "nav-panduan",
     judul: t("Butuh penjelasan lagi?", "Need a refresher?"),
-    isi: <p>{t('Klik "Panduan" kapan saja untuk melihat penjelasan ini lagi.', 'Click "Guide" any time to see this walkthrough again.')}</p>,
+    isi: <p>{t('Klik "Bantuan" kapan saja untuk melihat penjelasan ini lagi.', 'Click "Help" any time to see this walkthrough again.')}</p>,
   },
 ];
 
@@ -107,20 +107,20 @@ export const TUR_NOMOR: IsiTur = (t) => [
           {t(". Informasi Usaha adalah ", ". Business Info is the ")}
           <b className="text-fg">{t("buku catatan", "notebook")}</b>
           {t(
-            " yang kamu berikan kepadanya: siapa usahamu, apa yang dijual, harganya, jam buka, alamat, dan cara pesan.",
+            " yang Anda berikan kepadanya: siapa usaha Anda, apa yang dijual, harganya, jam buka, alamat, dan cara pesan.",
             " you hand them: who your business is, what you sell, prices, opening hours, address, and how to order."
           )}
         </p>
         <p>
           {t(
-            "AI hanya menjawab dari catatan ini dan tidak mengarang. Yang tidak tertulis, ia akan bilang belum tahu dan menyerahkannya ke kamu.",
+            "AI hanya menjawab dari catatan ini dan tidak mengarang. Yang tidak tertulis, ia akan bilang belum tahu dan menyerahkannya ke Anda.",
             "The AI only answers from these notes and never makes things up. If something isn't written down, it says it doesn't know yet and hands the chat over to you."
           )}
         </p>
         <p>
           {t(
-            'Tidak perlu rapi: pilih jenis usaha, tulis atau tempel info usahamu dengan bahasa sendiri, lalu klik "Rapikan dengan AI". Periksa hasilnya, lalu simpan.',
-            'It doesn\'t need to be neat: pick your business type, write or paste your business info in your own words, then click "Tidy up with AI". Check the result, then save.'
+            'Yang bertanda kuning belum diisi: klik "Isi" dan tulis dengan bahasa sendiri. Sudah punya berkas? Klik "Unggah berkas".',
+            'Items marked yellow are still empty: click "Add" and write in your own words. Already have a file? Click "Upload files".'
           )}
         </p>
       </>
@@ -144,7 +144,7 @@ export const TUR_NOMOR: IsiTur = (t) => [
     isi: (
       <p>
         {t(
-          "Saklar ini menghidupkan atau mematikan balasan AI di nomor ini. Kalau mati, semua chat kamu balas sendiri.",
+          "Saklar ini menghidupkan atau mematikan balasan AI di nomor ini. Kalau mati, semua chat Anda balas sendiri.",
           "This switch turns AI replies on or off for this number. When it's off, you reply to every chat yourself."
         )}
       </p>
@@ -152,11 +152,11 @@ export const TUR_NOMOR: IsiTur = (t) => [
   },
   {
     sasaran: "pengaturan",
-    judul: t("Kamu tetap pegang kendali", "You stay in control"),
+    judul: t("Anda tetap pegang kendali", "You stay in control"),
     isi: (
       <p>
         {t(
-          "AI menunggu beberapa detik dulu sebelum membalas, memberi kamu kesempatan menjawab sendiri. Begitu kamu membalas dari HP, AI otomatis diam di chat itu. Lama waktunya bisa diatur di sini.",
+          "AI menunggu beberapa detik dulu sebelum membalas, memberi Anda kesempatan menjawab sendiri. Begitu Anda membalas dari HP, AI otomatis diam di chat itu. Lama waktunya bisa diatur di sini.",
           "The AI waits a few seconds before replying, giving you a chance to answer yourself. As soon as you reply from your phone, the AI goes quiet in that chat. You can set how long it waits here."
         )}
       </p>
@@ -168,7 +168,7 @@ export const TUR_NOMOR: IsiTur = (t) => [
     isi: (
       <p>
         {t(
-          `Semua chat ${UMUR_HISTORI_HARI} hari terakhir tercatat di sini: mana yang dibalas AI dan mana yang kamu balas sendiri. Yang lebih lama terhapus otomatis.`,
+          `Semua chat ${UMUR_HISTORI_HARI} hari terakhir tercatat di sini: mana yang dibalas AI dan mana yang Anda balas sendiri. Yang lebih lama terhapus otomatis.`,
           `Every chat from the last ${UMUR_HISTORI_HARI} days is recorded here: which ones the AI answered and which you answered yourself. Older chats are deleted automatically.`
         )}
       </p>
@@ -176,13 +176,67 @@ export const TUR_NOMOR: IsiTur = (t) => [
   },
 ];
 
-/** Tur panel admin (bahasa Indonesia saja, seperti panel admin). */
+/** Tur sorotan tampilan baru untuk pengguna lama (pengumuman "tampilan-baru"), diputar di Beranda. */
+export const TUR_TAMPILAN: IsiTur = (t) => [
+  {
+    sasaran: "nav-nomor",
+    judul: t("1. Pilih nomor sekali saja", "1. Pick your number once"),
+    isi: <p>{t("Punya beberapa nomor WhatsApp? Ganti di sini, lalu semua menu ikut menampilkan nomor itu.", "Have several WhatsApp numbers? Switch here and every menu shows that number.")}</p>,
+  },
+  {
+    sasaran: "ringkasan",
+    judul: t("2. Kabar hari ini", "2. Today at a glance"),
+    isi: <p>{t("Berapa chat yang masuk, berapa yang sudah dijawab, dan siapa yang panas, hangat, atau dingin.", "How many chats came in, how many were answered, and who is hot, warm, or cold.")}</p>,
+  },
+  {
+    sasaran: "menunggu",
+    judul: t("3. Yang menunggu Anda", "3. Waiting for you"),
+    isi: <p>{t("Chat yang belum dijawab siapa pun terkumpul di sini. Tekan Balas untuk membukanya di WhatsApp.", "Chats nobody has answered yet are collected here. Press Reply to open them in WhatsApp.")}</p>,
+  },
+  {
+    sasaran: "knowledge",
+    judul: t("4. Semua soal AI di Ajari AI", "4. Everything about the AI is in Teach the AI"),
+    isi: (
+      <p>
+        {t(
+          "Informasi Usaha, katalog, sapaan pertama, dan cara menjawab sekarang jadi satu menu. Isi yang sudah Anda buat tetap ada.",
+          "Business Info, catalog, first greeting, and how the AI answers now live in one menu. Everything you already added is still there."
+        )}
+      </p>
+    ),
+  },
+  {
+    sasaran: "saklar-bot",
+    judul: t("5. Nyalakan atau matikan AI", "5. Turn the AI on or off"),
+    isi: <p>{t("Saklar balasan AI untuk nomor yang dipilih ada di sini.", "The AI reply switch for the chosen number is right here.")}</p>,
+  },
+];
+
+/** Tur Ringkasan admin (bahasa Indonesia saja, seperti panel admin). */
 export const TUR_ADMIN: IsiTur = () => [
+  {
+    judul: "Selamat datang di panel admin 👋",
+    isi: <p>Menu di kiri dikelompokkan: Pelanggan, Uang, Pemasaran, dan Sistem. Semua angka di sini dihitung langsung dari data asli.</p>,
+  },
+  {
+    sasaran: "admin-kpi",
+    judul: "Angka kunci",
+    isi: <p>Pendapatan, pelanggan berbayar, dan pendaftar baru untuk periode yang dipilih di atas. Klik kartunya untuk melihat rinciannya.</p>,
+  },
+  {
+    sasaran: "admin-perhatian",
+    judul: "Perlu ditindak",
+    isi: <p>Yang sebaiknya dibereskan hari ini: pengembalian dana, nomor terputus, paket yang mau habis, dan tagihan yang belum dibayar.</p>,
+  },
+];
+
+/** Tur halaman Angka lengkap (/admin/rincian). */
+export const TUR_ADMIN_RINCIAN: IsiTur = () => [
   {
     judul: "Halo, saya GerCep 👋",
     isi: (
       <>
-        <p>Saya akan menemani Anda keliling panel admin. Semua angka di sini dihitung langsung dari data 30 hari terakhir.</p>
+        <p>Ini semua angka usaha dalam satu halaman, mengikuti periode yang dipilih di atas.</p>
         <p>Setelah tur, saya tetap berjaga di pojok kanan bawah: ketuk saya kapan saja untuk ringkasan, hal yang perlu ditindak, atau biaya AI.</p>
       </>
     ),
@@ -190,7 +244,7 @@ export const TUR_ADMIN: IsiTur = () => [
   {
     sasaran: "admin-kpi",
     judul: "Angka kunci",
-    isi: <p>Pendapatan, pelanggan berbayar, balasan AI, dan laba kotor, masing-masing dibanding 30 hari sebelumnya.</p>,
+    isi: <p>Pendapatan, pelanggan berbayar, balasan AI, dan laba kotor, masing-masing dibanding periode sebelumnya.</p>,
   },
   {
     sasaran: "admin-pendukung",
@@ -297,8 +351,8 @@ export const TUR_PERIODE: IsiTur = (t) => [
     isi: (
       <p>
         {t(
-          "Lihat angka hari ini, kemarin, 7 hari, 30 hari, bulan ini, atau pilih tanggal sendiri lewat Custom.",
-          "See today, yesterday, 7 days, 30 days, this month, or pick your own dates with Custom."
+          "Lihat angka hari ini, kemarin, 7 hari, 30 hari, bulan ini, atau pilih tanggal sendiri.",
+          "See today, yesterday, 7 days, 30 days, this month, or pick your own dates."
         )}
       </p>
     ),

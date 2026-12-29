@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState, useTransition } from "react";
-import { CheckCheck, Flame, Loader2, Lock, Pencil, RefreshCw, Repeat, ShieldCheck, Square, Sun } from "lucide-react";
+import { ApiIsi, CheckCheck, ChevronDown, Loader2, MatahariIsi, Pencil, RefreshCw, Repeat, Square, WhatsAppIsi } from "@/components/ikon";
 import {
   hentikanFollowupNomorAction,
   lepasRemFollowupNomorAction,
@@ -20,8 +20,9 @@ import {
   type StatusUsaha,
 } from "@/lib/followup-def";
 import { useBahasa } from "./bahasa";
-import { IkonWhatsApp } from "./ikon-whatsapp";
+import { Cincin, KartuGrafik } from "./kartu-grafik";
 import Link from "./link";
+import { Avatar, JudulBagian, kelasButir, kelasSegmen } from "./pola";
 import { Pesan, Saklar, SubmitButton } from "./ui";
 
 type T = ReturnType<typeof useBahasa>["t"];
@@ -53,16 +54,16 @@ export function PanelFollowup({
   const nyala = s.aktif || s.ulangAktif;
   const kuotaHabis = status.sisaKuota !== null && status.sisaKuota <= 0;
   const keadaan = !status.boleh
-    ? { label: t("Perlu langganan", "Needs a plan"), nada: "text-muted" }
+    ? { label: t("Perlu langganan", "Needs a plan"), nada: "bg-subtle text-muted" }
     : !nyala
-      ? { label: t("Mati", "Off"), nada: "text-muted" }
+      ? { label: t("Mati", "Off"), nada: "bg-subtle text-muted" }
       : status.rem
-        ? { label: t("Direm otomatis", "Auto-paused"), nada: "text-danger" }
+        ? { label: t("Direm otomatis", "Auto-paused"), nada: "bg-danger-soft text-danger" }
         : kuotaHabis
-          ? { label: t("Kuota AI habis", "AI quota used up"), nada: "text-warning" }
+          ? { label: t("Kuota AI habis", "AI quota used up"), nada: "bg-kunyit-soft text-kunyit-tua" }
           : !status.terhubung || status.tahan || status.sebabBatas === "baru"
-            ? { label: t("Tertahan", "On hold"), nada: "text-warning" }
-            : { label: t("Berjalan", "Running"), nada: "text-success" };
+            ? { label: t("Tertahan", "On hold"), nada: "bg-kunyit-soft text-kunyit-tua" }
+            : { label: t("Berjalan", "Running"), nada: "bg-accent-soft text-accent-hover" };
   const sebab =
     status.tahan === "bahaya"
       ? t("Ditahan: WhatsApp memberi tanda pembatasan pada nomor ini", "Held: WhatsApp signalled a restriction on this number")
@@ -75,64 +76,83 @@ export function PanelFollowup({
       : status.sebabBatas === "rasio"
         ? t("Menyesuaikan jumlah balasan biasa nomor ini", "Matched to this number's normal reply volume")
         : t("Sesuai batas harian di pengaturan", "Your daily limit");
-  const persen = status.terkirim ? `${Math.round((status.dibalas / status.terkirim) * 100)}%` : "–";
+  const persenBalas = status.terkirim ? Math.round((status.dibalas / status.terkirim) * 100) : null;
+  const persenKirim = status.batasHariIni > 0 ? Math.round((status.kirimHariIni / status.batasHariIni) * 100) : null;
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="min-w-0 space-y-6">
-        {status.kunci === "izin" && <KartuMintaAktivasi urlMinta={urlMinta} urlSaklar={urlSaklar} />}
-        {status.kunci === "paket" && (
-          <div className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <Lock className="mt-0.5 size-5 shrink-0 text-faint" aria-hidden />
-              <div>
-                <p className="text-[14px] font-bold">{t("Follow-up otomatis untuk akun berlangganan", "Automatic follow-up is for paid plans")}</p>
-                <p className="mt-0.5 text-[13px] text-muted">
-                  {t(
-                    "Aktifkan paket supaya pelanggan yang tanya lalu diam, dan pembeli lama, disapa lagi otomatis dengan aman.",
-                    "Activate a plan so customers who asked then went quiet, and past buyers, are followed up automatically and safely.",
-                  )}
-                </p>
-              </div>
+    <div className="space-y-10">
+      {status.kunci === "izin" && <KartuMintaAktivasi urlMinta={urlMinta} urlSaklar={urlSaklar} />}
+      {status.kunci === "paket" && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[14px] bg-santan px-5 py-4">
+          <div className="min-w-[16rem] flex-1">
+            <p className="t-lb">{t("Follow-up otomatis untuk akun berlangganan", "Automatic follow-up is for paid plans")}</p>
+            <p className="t-ik mt-0.5 text-muted">
+              {t(
+                "Aktifkan paket supaya pelanggan yang tanya lalu diam, dan pembeli lama, disapa lagi otomatis dengan aman.",
+                "Activate a plan so customers who asked then went quiet, and past buyers, are followed up automatically and safely.",
+              )}
+            </p>
+          </div>
+          <Link href="/langganan" className="btn btn-primary shrink-0">
+            {t("Lihat paket", "See plans")}
+          </Link>
+        </div>
+      )}
+      {status.rem && status.kunci !== "izin" && <BannerRem numberId={numberId} alasan={status.rem.alasan} pada={status.rem.pada} kini={kini} />}
+
+      {status.kunci !== "izin" && (
+        <>
+          <section aria-label={t("Status follow-up", "Follow-up status")}>
+            <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="t-ln">{t("Status", "Status")}</span>
+              <span className={`t-lm inline-flex h-7 items-center rounded-lg px-2.5 ${keadaan.nada}`}>{keadaan.label}</span>
+              <span className="t-ik text-muted">{status.terhubung ? t("WhatsApp terhubung", "WhatsApp connected") : t("WhatsApp belum terhubung", "WhatsApp not connected")}</span>
+            </p>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <KartuGrafik
+                judul={t("Terkirim hari ini", "Sent today")}
+                nilai={angka(status.kirimHariIni, b)}
+                ket={t(`dari batas ${angka(status.batasHariIni)} pesan`, `of a ${angka(status.batasHariIni, b)} message limit`)}
+                kanan={<Cincin persen={persenKirim} label={t("Porsi batas harian yang terpakai", "Share of the daily limit used")} />}
+              >
+                <p className="t-ik pt-3 text-muted">{sebab}</p>
+              </KartuGrafik>
+              <KartuGrafik
+                latar="hijau"
+                judul={t("Dibalas", "Replied")}
+                nilai={angka(status.dibalas, b)}
+                warnaNilai="text-accent-hover"
+                ket={t(`dari ${angka(status.terkirim)} chat`, `of ${angka(status.terkirim, b)} chats`)}
+                kanan={<Cincin persen={persenBalas} label={t("Persentase chat follow-up yang dibalas", "Share of followed-up chats that replied")} />}
+              />
+              <KartuGrafik
+                latar="putih"
+                className="md:max-xl:col-span-2"
+                judul={t("Sisa kuota AI", "AI quota left")}
+                nilai={status.sisaKuota === null ? t("Tanpa batas", "Unlimited") : angka(status.sisaKuota, b)}
+                warnaNilai={kuotaHabis ? "text-kunyit-tua" : ""}
+              >
+                <p className="t-ik text-muted">{t("1 pesan follow-up AI = 1 balasan", "1 AI follow-up message = 1 reply")}</p>
+              </KartuGrafik>
             </div>
-            <Link href="/langganan" className="btn btn-primary shrink-0">
-              {t("Lihat paket", "See plans")}
-            </Link>
-          </div>
-        )}
-        {status.rem && status.kunci !== "izin" && <BannerRem numberId={numberId} alasan={status.rem.alasan} pada={status.rem.pada} kini={kini} />}
+          </section>
 
-        {status.kunci !== "izin" && (<>
-        <section aria-label={t("Status follow-up", "Follow-up status")} className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <Kotak judul={t("Status", "Status")} isi={keadaan.label} nada={keadaan.nada} catatan={status.terhubung ? t("WhatsApp terhubung", "WhatsApp connected") : t("WhatsApp belum terhubung", "WhatsApp not connected")} />
-          <Kotak judul={t("Terkirim hari ini", "Sent today")} isi={`${angka(status.kirimHariIni, b)} / ${angka(status.batasHariIni, b)}`} catatan={sebab} />
-          <Kotak judul={t("Dibalas", "Replied")} isi={persen} catatan={t(`${angka(status.dibalas)} dari ${angka(status.terkirim)} chat`, `${angka(status.dibalas, b)} of ${angka(status.terkirim, b)} chats`)} />
-          <Kotak
-            judul={t("Sisa kuota AI", "AI quota left")}
-            isi={status.sisaKuota === null ? t("Tanpa batas", "Unlimited") : angka(status.sisaKuota, b)}
-            nada={kuotaHabis ? "text-warning" : undefined}
-            catatan={t("1 pesan follow-up AI = 1 balasan", "1 AI follow-up message = 1 reply")}
-          />
-        </section>
+          <FormFollowup numberId={numberId} awal={s} boleh={status.boleh} />
+        </>
+      )}
 
-        <section className="card p-5 sm:p-6">
-          <h2 className="text-[15px] font-bold">{t("Pengaturan", "Settings")}</h2>
-          <div className="mt-4">
-            <FormFollowup numberId={numberId} awal={s} boleh={status.boleh} />
-          </div>
-        </section>
-        </>)}
+      {(status.kunci !== "izin" || daftar.length > 0) && <Daftar numberId={numberId} daftar={daftar} kini={kini} />}
 
-        {(status.kunci !== "izin" || daftar.length > 0) && <Daftar numberId={numberId} daftar={daftar} kini={kini} />}
-      </div>
-
-      <aside className="space-y-6">
-        <section className="card p-5 sm:p-6">
-          <h2 className="text-[15px] font-bold">{t("Cara kerjanya", "How it works")}</h2>
-          <ul className="mt-3.5 space-y-3 text-[12.5px]">
+      <div>
+        <details className="group border-b border-line">
+          <summary className="t-lb flex min-h-[76px] cursor-pointer list-none items-center justify-between gap-4 select-none [&::-webkit-details-marker]:hidden">
+            {t("Cara kerjanya", "How it works")}
+            <ChevronDown className="size-5 shrink-0 text-faint transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <ul className="max-w-2xl space-y-3 pb-4">
             <li>
-              <p className="font-semibold text-fg">{t("Pelanggan yang tanya lalu diam", "Customers who asked then went quiet")}</p>
-              <p className="text-muted">
+              <p className="t-lk">{t("Pelanggan yang tanya lalu diam", "Customers who asked then went quiet")}</p>
+              <p className="t-ik text-muted">
                 {t(
                   "Pelanggan yang tadi tanya harga atau siap pesan tapi berhenti membalas dikirimi paling banyak 3 pesan: lanjutan, manfaat, lalu pamit. Berhenti begitu ia membalas.",
                   "Customers who asked about prices or were ready to order but stopped replying get at most 3 messages: a follow-up, the value, then a goodbye. It stops as soon as they reply.",
@@ -140,8 +160,8 @@ export function PanelFollowup({
               </p>
             </li>
             <li>
-              <p className="font-semibold text-fg">{t("Pengingat order ulang", "Reorder reminder")}</p>
-              <p className="text-muted">
+              <p className="t-lk">{t("Pengingat order ulang", "Reorder reminder")}</p>
+              <p className="t-ik text-muted">
                 {t(
                   "Pembeli yang sudah bayar atau menerima pesanan disapa sekali setelah siklus yang Anda pilih, misalnya laundry 7 hari. Satu pesan per pembelian.",
                   "Buyers who paid or received their order get one message after the cycle you choose, e.g. 7 days for a laundry. One message per purchase.",
@@ -149,16 +169,17 @@ export function PanelFollowup({
               </p>
             </li>
             <li>
-              <p className="font-semibold text-fg">{t("Ditulis dari chat-nya", "Written from their chat")}</p>
-              <p className="text-muted">{t("Tiap pesan ditulis AI dari isi chat pelanggan itu dan Informasi Usaha Anda. Anda bisa membaca dan mengedit pesannya sebelum terkirim.", "Each message is written by AI from that customer's chat and your Business Info. You can read and edit it before it is sent.")}</p>
+              <p className="t-lk">{t("Ditulis dari chat-nya", "Written from their chat")}</p>
+              <p className="t-ik text-muted">{t("Tiap pesan ditulis AI dari isi chat pelanggan itu dan Informasi Usaha Anda. Anda bisa membaca dan mengedit pesannya sebelum terkirim.", "Each message is written by AI from that customer's chat and your Business Info. You can read and edit it before it is sent.")}</p>
             </li>
           </ul>
-        </section>
-        <section className="card p-5 sm:p-6">
-          <h2 className="flex items-center gap-2 text-[15px] font-bold">
-            <ShieldCheck className="size-4 text-accent" aria-hidden /> {t("Aturan anti-blokir", "Anti-block rules")}
-          </h2>
-          <ul className="mt-3.5 space-y-2.5 text-[12.5px] text-muted">
+        </details>
+        <details className="group border-b border-line">
+          <summary className="t-lb flex min-h-[76px] cursor-pointer list-none items-center justify-between gap-4 select-none [&::-webkit-details-marker]:hidden">
+            {t("Aturan anti-blokir", "Anti-block rules")}
+            <ChevronDown className="size-5 shrink-0 text-faint transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <ul className="t-ik max-w-2xl space-y-2.5 pb-4 text-muted">
             {[
               t("Hanya ke pelanggan yang chat duluan. Tidak pernah membuka chat baru atau broadcast.", "Only customers who messaged you first. Never starts new chats or broadcasts."),
               t("Ritme seperti manusia: mengetik dulu, jeda acak 3–10 menit antarpesan, hanya di jam kirim.", "Human-like pace: typing first, a random 3–10 minute gap between messages, only during sending hours."),
@@ -174,8 +195,8 @@ export function PanelFollowup({
               </li>
             ))}
           </ul>
-        </section>
-      </aside>
+        </details>
+      </div>
     </div>
   );
 }
@@ -189,56 +210,39 @@ function KartuMintaAktivasi({ urlMinta, urlSaklar }: { urlMinta: string; urlSakl
     t("Anda dapat notifikasi, lalu nyalakan saklarnya di tab ini.", "You get a notification, then turn it on in this tab."),
   ];
   return (
-    <section aria-labelledby="fu-minta-judul" className="card p-5 sm:p-6">
-      <div className="flex items-start gap-3.5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-subtle text-muted">
-          <Lock className="size-5" aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <h2 id="fu-minta-judul" className="text-[16px] font-bold">
-            {t("Follow-up otomatis belum aktif", "Automatic follow-up isn't enabled yet")}
-          </h2>
-          <p className="mt-1 text-[13px] text-muted">
-            {t(
-              "Fitur ini menyapa lagi pelanggan yang diam secara otomatis. Kami mengaktifkannya per akun sesuai permintaan, dan tidak ada pesan follow-up yang dikirim sebelum itu.",
-              "This feature automatically messages customers who went quiet. We enable it per account on request, and no follow-up messages are sent before that.",
-            )}
-          </p>
-        </div>
-      </div>
-      <ol className="mt-5 grid gap-3 sm:grid-cols-3">
-        {langkah.map((l, i) => (
-          <li key={l} className="flex gap-2.5 text-[13px] sm:block">
-            <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-[12px] font-bold text-accent tabular-nums">
-              {i + 1}
-            </span>
-            <span className="sm:mt-2 sm:block">{l}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+    <section aria-labelledby="fu-minta-judul">
+      <h2 id="fu-minta-judul" className="t-g">
+        {t("Follow-up otomatis belum aktif", "Automatic follow-up isn't enabled yet")}
+      </h2>
+      <p className="t-in mt-1 max-w-2xl text-muted">
+        {t(
+          "Fitur ini menyapa lagi pelanggan yang diam secara otomatis. Kami mengaktifkannya per akun sesuai permintaan, dan tidak ada pesan follow-up yang dikirim sebelum itu.",
+          "This feature automatically messages customers who went quiet. We enable it per account on request, and no follow-up messages are sent before that.",
+        )}
+      </p>
+      <div className="mt-5">
         {urlSaklar ? (
           <Link href={urlSaklar} className="btn btn-primary">
             {t("Buka saklar akun ini", "Open this account's switch")}
           </Link>
         ) : (
           <a href={urlMinta} target="_blank" rel="noopener noreferrer" data-analitik="Follow-up nomor: minta aktivasi" className="btn btn-primary">
-            <IkonWhatsApp className="size-4" />
+            <WhatsAppIsi aria-hidden />
             {t("Minta aktivasi lewat WhatsApp", "Request activation on WhatsApp")}
           </a>
         )}
       </div>
+      <ol className="mt-6">
+        {langkah.map((l, i) => (
+          <li key={l} className="flex min-h-[76px] items-center gap-4 border-b border-line py-3">
+            <span aria-hidden className="t-lk grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-hover">
+              {i + 1}
+            </span>
+            <span className="t-in">{l}</span>
+          </li>
+        ))}
+      </ol>
     </section>
-  );
-}
-
-function Kotak({ judul, isi, catatan, nada }: { judul: string; isi: string; catatan: string; nada?: string }) {
-  return (
-    <div className="card min-w-0 p-4">
-      <p className="text-[12px] font-semibold text-muted">{judul}</p>
-      <p className={`mt-1 text-lg font-bold tabular-nums sm:text-xl ${nada ?? ""}`}>{isi}</p>
-      <p className="mt-0.5 text-[12px] leading-snug text-muted">{catatan}</p>
-    </div>
   );
 }
 
@@ -247,12 +251,12 @@ function BannerRem({ numberId, alasan, pada, kini }: { numberId: number; alasan:
   const [hasil, setHasil] = useState<{ ok: boolean; pesan?: string } | null>(null);
   const [tunggu, mulai] = useTransition();
   return (
-    <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-4 sm:p-5">
-      <p className="text-[14px] font-bold text-danger">{t("Follow-up dihentikan otomatis", "Follow-up paused automatically")}</p>
-      <p className="mt-1 text-[13px] text-fg">
+    <div role="alert" className="rounded-[14px] bg-danger-soft px-5 py-4">
+      <p className="t-ln text-danger">{t("Follow-up dihentikan otomatis", "Follow-up paused automatically")}</p>
+      <p className="t-ik mt-1">
         {alasan} <span className="text-muted">({waktuSingkatWib(pada, kini, b)})</span>
       </p>
-      <p className="mt-1 text-[12.5px] text-muted">
+      <p className="t-ik mt-1 text-muted">
         {t(
           "Ini tanda nomor mulai diblokir atau dilaporkan. Cek nomornya di HP (bisa kirim & terima pesan biasa?) sebelum melanjutkan.",
           "This can mean the number is being blocked or reported. Check the phone (can it send and receive normal messages?) before resuming.",
@@ -262,11 +266,11 @@ function BannerRem({ numberId, alasan, pada, kini }: { numberId: number; alasan:
         <button
           type="button"
           data-analitik="Follow-up nomor: lanjutkan setelah rem"
-          className="btn btn-ghost border border-line bg-surface"
+          className="btn btn-ghost btn-kecil"
           disabled={tunggu}
           onClick={() => mulai(async () => setHasil(await lepasRemFollowupNomorAction(numberId)))}
         >
-          {tunggu && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {tunggu && <Loader2 className="animate-spin" aria-hidden />}
           {t("Nomor aman, lanjutkan", "Number is fine, resume")}
         </button>
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
@@ -294,12 +298,13 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
   const ubah = () => setBerubah(true);
   const jam = (n: number) => `${String(n).padStart(2, "0")}.00`;
   return (
-    <form action={aksi} onChange={ubah} onSubmit={() => setBerubah(false)} className="space-y-5">
+    <form action={aksi} onChange={ubah} onSubmit={() => setBerubah(false)} className="space-y-10">
       <input type="hidden" name="number_id" value={numberId} />
       {aktif && <input type="hidden" name="aktif" value="on" />}
       {ulang && <input type="hidden" name="ulang_aktif" value="on" />}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <KartuSaklar
+      <section>
+        <JudulBagian judul={t("Yang disapa lagi", "Who gets a follow-up")} teks={t("Tekan Simpan di bawah setelah mengubah.", "Press Save below after changing.")} className="pb-1" />
+        <BarisSaklar
           judul={t("Pelanggan yang tanya lalu diam", "Customers who went quiet")}
           isi={aktif ? t("Menyala: maks 3 pesan per pelanggan, berhenti begitu dibalas.", "On: max 3 messages per customer, stops once they reply.") : t("Mati: tidak ada pesan yang dikirim.", "Off: no messages are sent.")}
           aktif={aktif}
@@ -309,7 +314,7 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
             ubah();
           }}
         />
-        <KartuSaklar
+        <BarisSaklar
           judul={t("Pengingat order ulang", "Reorder reminder")}
           isi={ulang ? t(`Menyala: 1 pesan ke pembeli lama setelah ${siklus} hari.`, `On: 1 message to past buyers after ${siklus} days.`) : t("Mati: pembeli lama tidak disapa.", "Off: past buyers are not contacted.")}
           aktif={ulang}
@@ -319,8 +324,10 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
             ubah();
           }}
         />
-      </div>
+      </section>
 
+      <section className="max-w-3xl space-y-5">
+        <JudulBagian judul={t("Kapan dan seberapa sering", "When and how often")} className="" />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <div>
           <label htmlFor="fu-jam-mulai" className="label">
@@ -351,15 +358,14 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
             {t("Batas pesan per hari", "Messages per day")}
           </label>
           <input id="fu-batas" name="batas_harian" type="number" required min={BATAS_SETELAN_USAHA.batasHarian[0]} max={BATAS_SETELAN_USAHA.batasHarian[1]} defaultValue={awal.batasHarian} className="field tabular-nums" />
-          <p className="mt-1 text-[12px] text-muted">{t("Bisa lebih kecil otomatis untuk nomor baru / sepi.", "May be lowered automatically for new / quiet numbers.")}</p>
+          <p className="t-im mt-1 text-muted">{t("Bisa lebih kecil otomatis untuk nomor baru / sepi.", "May be lowered automatically for new / quiet numbers.")}</p>
         </div>
       </div>
 
       <fieldset>
         <legend className="label">{t("Ritme pesan", "Message pace")}</legend>
-        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("Ritme pesan", "Message pace")}>
+        <div className={kelasSegmen} role="radiogroup" aria-label={t("Ritme pesan", "Message pace")}>
           {(["cepat", "normal", "santai"] as const).map((k) => {
-            const r = RITME_USAHA[k];
             const pilih = ritme === k;
             return (
               <button
@@ -369,20 +375,21 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
                 aria-checked={pilih}
                 data-analitik={`Follow-up nomor: ritme ${k}`}
                 onClick={() => {
-                  setJeda({ ...r });
+                  setJeda({ ...RITME_USAHA[k] });
                   ubah();
                 }}
-                className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${pilih ? "border-accent bg-accent-soft" : "border-line hover:bg-subtle"}`}
+                className={kelasButir(pilih)}
               >
-                <span className={`block text-[13px] font-bold ${pilih ? "text-accent" : ""}`}>{k === "cepat" ? t("Cepat", "Fast") : k === "normal" ? t("Normal", "Normal") : t("Santai", "Relaxed")}</span>
-                <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">
-                  {t(`Pesan 1 setelah ${r.jedaHangatJam} jam`, `1st message after ${r.jedaHangatJam}h`)}
-                </span>
+                {k === "cepat" ? t("Cepat", "Fast") : k === "normal" ? t("Normal", "Normal") : t("Santai", "Relaxed")}
               </button>
             );
           })}
         </div>
-        {ritme === "khusus" && <p className="mt-1.5 text-[12px] text-muted">{t("Memakai angka khusus di Pengaturan lanjutan.", "Using custom numbers from Advanced settings.")}</p>}
+        <p className="t-ik mt-1.5 text-muted">
+          {ritme === "khusus"
+            ? t("Memakai angka khusus di Pengaturan lanjutan.", "Using custom numbers from Advanced settings.")
+            : t(`Pesan 1 setelah ${RITME_USAHA[ritme].jedaHangatJam} jam.`, `1st message after ${RITME_USAHA[ritme].jedaHangatJam}h.`)}
+        </p>
       </fieldset>
 
       <div>
@@ -409,18 +416,19 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
                 setSiklus(h);
                 ubah();
               }}
-              className={`rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold ${siklus === h ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-subtle"}`}
+              aria-pressed={siklus === h}
+              className={`t-lk h-10 rounded-lg px-3 ${siklus === h ? "bg-accent-soft text-accent-hover" : "bg-subtle text-muted hover:text-fg"}`}
             >
               {h} {t("hari", "days")}
             </button>
           ))}
         </div>
-        <p className="mt-1 text-[12px] text-muted">{t("Contoh: laundry 7, kuliner 14, skincare 30. Pembeli yang diam lebih dari 90 hari tidak disapa.", "E.g. laundry 7, food 14, skincare 30. Buyers quiet for more than 90 days are not contacted.")}</p>
+        <p className="t-ik mt-1 text-muted">{t("Contoh: laundry 7, kuliner 14, skincare 30. Pembeli yang diam lebih dari 90 hari tidak disapa.", "E.g. laundry 7, food 14, skincare 30. Buyers quiet for more than 90 days are not contacted.")}</p>
       </div>
 
-      <details className="rounded-xl border border-line bg-subtle/40 px-3.5 py-2">
-        <summary className="flex min-h-9 cursor-pointer items-center text-[12.5px] font-semibold text-accent select-none">{t("Pengaturan lanjutan", "Advanced settings")}</summary>
-        <div className="grid grid-cols-1 gap-4 pt-2 pb-2 sm:grid-cols-2">
+      <details className="border-y border-line">
+        <summary className="t-lk flex min-h-14 cursor-pointer items-center text-accent select-none">{t("Pengaturan lanjutan", "Advanced settings")}</summary>
+        <div className="grid grid-cols-1 gap-5 pt-2 pb-5 sm:grid-cols-2">
           <Isian id="fu-panas" nama="jeda_panas_jam" label={t("Pesan 1 untuk pelanggan siap pesan (jam diam)", "1st message, ready-to-buy (hours quiet)")} nilai={jeda.jedaPanasJam} batas={BATAS_SETELAN_USAHA.jedaPanasJam} onUbah={(v) => setJeda((j) => ({ ...j, jedaPanasJam: v }))} />
           <Isian id="fu-hangat" nama="jeda_hangat_jam" label={t("Pesan 1 untuk pelanggan yang menimbang (jam diam)", "1st message, considering (hours quiet)")} nilai={jeda.jedaHangatJam} batas={BATAS_SETELAN_USAHA.jedaHangatJam} onUbah={(v) => setJeda((j) => ({ ...j, jedaHangatJam: v }))} />
           <Isian id="fu-t2" nama="tahap2_jam" label={t("Pesan 2 setelah pesan 1 (jam)", "2nd message after the 1st (hours)")} nilai={jeda.tahap2Jam} batas={BATAS_SETELAN_USAHA.tahap2Jam} onUbah={(v) => setJeda((j) => ({ ...j, tahap2Jam: v }))} />
@@ -430,25 +438,26 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
               {t("Jumlah pesan per pelanggan", "Messages per customer")}
             </label>
             <input id="fu-maks" name="maks_tahap" type="number" required min={1} max={3} defaultValue={awal.maksTahap} className="field tabular-nums" />
-            <p className="mt-1 text-[12px] text-muted">{t("1–3. Berhenti begitu dibalas.", "1–3. Stops once they reply.")}</p>
+            <p className="t-im mt-1 text-muted">{t("1–3. Berhenti begitu dibalas.", "1–3. Stops once they reply.")}</p>
           </div>
         </div>
       </details>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <SubmitButton>{t("Simpan", "Save")}</SubmitButton>
-        {berubah ? <span className="text-[12.5px] font-semibold text-warning">{t("Belum disimpan", "Not saved yet")}</span> : <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>}
+        {berubah ? <span className="t-lk text-kunyit-tua">{t("Belum disimpan", "Not saved yet")}</span> : <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>}
       </div>
+      </section>
     </form>
   );
 }
 
-function KartuSaklar({ judul, isi, aktif, disabled, onUbah }: { judul: string; isi: string; aktif: boolean; disabled: boolean; onUbah: (v: boolean) => void }) {
+function BarisSaklar({ judul, isi, aktif, disabled, onUbah }: { judul: string; isi: string; aktif: boolean; disabled: boolean; onUbah: (v: boolean) => void }) {
   return (
-    <div className={`flex items-start justify-between gap-4 rounded-2xl border p-4 ${aktif ? "border-accent/40 bg-accent-soft/40" : "border-line bg-subtle/50"}`}>
-      <div className="min-w-0">
-        <p className="text-[14px] font-bold">{judul}</p>
-        <p className="mt-0.5 text-[12.5px] text-muted">{isi}</p>
+    <div className="flex min-h-20 items-center gap-4 border-b border-line py-3">
+      <div className="min-w-0 flex-1">
+        <p className="t-lb">{judul}</p>
+        <p className="t-in text-muted">{isi}</p>
       </div>
       <Saklar aktif={aktif} onUbah={onUbah} label={judul} disabled={disabled} />
     </div>
@@ -469,12 +478,12 @@ function Isian({ id, nama, label, nilai, batas, onUbah }: { id: string; nama: st
 // ---------- Daftar chat ----------
 
 const NADA: Record<string, string> = {
-  jalan: "bg-accent-soft text-accent",
-  terkirim: "bg-accent-soft text-accent",
-  dibalas: "bg-success-soft text-success",
+  jalan: "bg-accent-soft text-accent-hover",
+  terkirim: "bg-accent-soft text-accent-hover",
+  dibalas: "bg-accent-soft text-accent-hover",
   selesai: "bg-subtle text-muted",
-  batal: "bg-subtle text-faint",
-  stop: "bg-warning-soft text-warning",
+  batal: "bg-subtle text-muted",
+  stop: "bg-kunyit-soft text-kunyit-tua",
   gagal: "bg-danger-soft text-danger",
 };
 
@@ -516,34 +525,26 @@ function Daftar({ numberId, daftar, kini }: { numberId: number; daftar: BarisUsa
     { id: "selesai", label: t("Selesai & lainnya", "Finished & other") },
   ];
   return (
-    <section className="card overflow-hidden">
-      <div className="space-y-3 border-b border-line p-4 sm:p-5">
-        <div>
-          <h2 className="text-[15px] font-bold">{t("Pelanggan yang di-follow-up", "Followed-up customers")}</h2>
-          <p className="text-[13px] text-muted">{t("50 terbaru. Buka \"Pesan\" untuk membaca, mengedit, atau menghentikan pesan berikutnya sebelum terkirim.", "Latest 50. Open \"Messages\" to read, edit, or stop the next message before it is sent.")}</p>
-        </div>
-        <nav aria-label={t("Saring status", "Filter by status")} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
-          {pilihan.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={saring === p.id}
-              onClick={() => setSaring(p.id)}
-              className={`shrink-0 rounded-lg border px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-colors ${saring === p.id ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-subtle hover:text-fg"}`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </nav>
-      </div>
+    <section>
+      <JudulBagian
+        judul={t("Pelanggan yang di-follow-up", "Followed-up customers")}
+        teks={t("50 terbaru. Buka \"Pesan\" untuk membaca, mengedit, atau menghentikan pesan berikutnya sebelum terkirim.", "Latest 50. Open \"Messages\" to read, edit, or stop the next message before it is sent.")}
+      />
+      <nav aria-label={t("Saring status", "Filter by status")} className={kelasSegmen}>
+        {pilihan.map((p) => (
+          <button key={p.id} type="button" aria-pressed={saring === p.id} onClick={() => setSaring(p.id)} className={kelasButir(saring === p.id)}>
+            {p.label}
+          </button>
+        ))}
+      </nav>
       {tampil.length === 0 ? (
-        <p className="px-5 py-10 text-center text-[13px] text-muted">
+        <p className="t-in mt-3 border-y border-line py-7 text-muted">
           {daftar.length
             ? t("Tidak ada yang cocok dengan saringan ini.", "Nothing matches this filter.")
             : t("Belum ada pelanggan yang di-follow-up. Pelanggan yang tanya lalu diam, dan pembeli lama, akan muncul di sini.", "No customers followed up yet. Customers who asked then went quiet, and past buyers, will show up here.")}
         </p>
       ) : (
-        <ul data-analitik-privat className="divide-y divide-line">
+        <ul data-analitik-privat>
           {tampil.map((x) => (
             <Baris key={`${x.jenis}-${x.kunci}`} numberId={numberId} x={x} kini={kini} />
           ))}
@@ -556,54 +557,57 @@ function Daftar({ numberId, daftar, kini }: { numberId: number; daftar: BarisUsa
 function Baris({ numberId, x, kini }: { numberId: number; x: BarisUsaha; kini: number }) {
   const { t, b } = useBahasa();
   const berjalan = x.status === "jalan";
+  const nama = x.nama || t("(tanpa nama)", "(no name)");
+  const lencana = "t-lm inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5";
   return (
-    <li className="space-y-2.5 px-4 py-4 sm:px-5">
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold">
-            <span className="truncate">{x.nama || t("(tanpa nama)", "(no name)")}</span>
+    <li className="space-y-2 border-b border-line py-3">
+      <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2">
+        <Avatar nama={x.nama || x.tujuan || "?"} />
+        <div className="min-w-0 flex-1">
+          <p className="t-lb flex flex-wrap items-center gap-2">
+            <span className="truncate">{nama}</span>
             {x.jenis === "ulang" ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-subtle px-1.5 py-0.5 text-[11px] font-semibold text-muted">
-                <Repeat className="size-3" aria-hidden /> {t("Order ulang", "Reorder")}
+              <span className={`${lencana} bg-subtle text-muted`}>
+                <Repeat className="size-4" aria-hidden /> {t("Order ulang", "Reorder")}
               </span>
             ) : (x.minat ?? 0) >= 2 ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-danger-soft px-1.5 py-0.5 text-[11px] font-semibold text-danger">
-                <Flame className="size-3" aria-hidden /> {t("Panas", "Hot")}
+              <span className={`${lencana} bg-danger-soft text-danger`}>
+                <ApiIsi className="size-4" aria-hidden /> {t("Panas", "Hot")}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-md bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning">
-                <Sun className="size-3" aria-hidden /> {t("Hangat", "Warm")}
+              <span className={`${lencana} bg-kunyit-soft text-kunyit-tua`}>
+                <MatahariIsi className="size-4" aria-hidden /> {t("Hangat", "Warm")}
               </span>
             )}
           </p>
-          <p className="text-[12.5px] text-muted tabular-nums">{x.tujuan ? formatNomor(x.tujuan) : t("nomor tersembunyi", "hidden number")}</p>
+          <p className="t-ik text-muted tabular-nums">{x.tujuan ? formatNomor(x.tujuan) : t("nomor tersembunyi", "hidden number")}</p>
         </div>
-        <div className="text-right">
-          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ${NADA[x.status] ?? NADA.selesai}`}>{labelStatus(x.status, x.jenis, t)}</span>
+        <div className="text-right max-sm:w-full max-sm:pl-[60px] max-sm:text-left">
+          <span className={`${lencana} whitespace-nowrap ${NADA[x.status] ?? NADA.selesai}`}>{labelStatus(x.status, x.jenis, t)}</span>
           {berjalan && (
-            <span className="mt-1 block text-[11.5px] text-muted">
+            <span className="t-im mt-1 block text-muted">
               {x.jenis === "ulang" ? t("pesan", "message") : t(`pesan ${x.tahap + 1}`, `message ${x.tahap + 1}`)} {x.jadwal > kini ? waktuSingkatWib(x.jadwal, kini, b) : t("segera", "soon")}
             </span>
           )}
-          {x.dibalas && <span className="mt-1 block text-[11.5px] text-success">{t("dibalas", "replied")} {waktuSingkatWib(x.dibalas, kini, b)}</span>}
+          {x.dibalas && <span className="t-im mt-1 block text-accent">{t("dibalas", "replied")} {waktuSingkatWib(x.dibalas, kini, b)}</span>}
         </div>
       </div>
       {x.pesan.length > 0 && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
+        <p className="t-im flex flex-wrap gap-x-4 gap-y-1 text-muted sm:pl-[60px]">
           {x.pesan.map((p, i) => (
             <span key={i} className="inline-flex items-center gap-1.5" title={p.ack >= 4 ? t("Dibaca", "Read") : p.ack >= 3 ? t("Sampai di HP", "Delivered") : t("Belum sampai di HP", "Not delivered yet")}>
               {x.jenis === "ulang" ? t("Pesan", "Message") : t(`Pesan ${i + 1}`, `Message ${i + 1}`)}
-              <CheckCheck className={`size-3.5 ${p.ack >= 4 ? "text-sky-500" : p.ack >= 3 ? "text-muted" : "text-faint"}`} aria-hidden />
+              <CheckCheck className={`size-3.5 ${p.ack >= 4 ? "text-nila" : p.ack >= 3 ? "text-muted" : "text-faint"}`} aria-hidden />
               <span className="tabular-nums">{waktuSingkatWib(p.pada, kini, b)}</span>
             </span>
           ))}
         </p>
       )}
-      {x.alasan && <p className="text-[12px] text-muted">{x.alasan}</p>}
-      <details className="rounded-xl border border-line bg-subtle/40 px-3.5 py-2" open={berjalan && !!x.draf}>
-        <summary data-analitik="Follow-up nomor: lihat pesan" className="flex min-h-9 cursor-pointer items-center text-[12.5px] font-semibold text-accent select-none">
+      {x.alasan && <p className="t-im text-muted sm:pl-[60px]">{x.alasan}</p>}
+      <details className="sm:pl-[60px]" open={berjalan && !!x.draf}>
+        <summary data-analitik="Follow-up nomor: lihat pesan" className="t-lk flex min-h-11 cursor-pointer items-center text-accent select-none">
           {t("Pesan", "Messages")}
-          {berjalan && !x.draf && <span className="ml-1 font-normal text-muted">· {t("draf belum disiapkan", "draft not prepared yet")}</span>}
+          {berjalan && !x.draf && <span className="t-ik ml-1 text-muted">· {t("draf belum disiapkan", "draft not prepared yet")}</span>}
         </summary>
         <div className="pt-2 pb-1">
           <Pratinjau numberId={numberId} x={x} />
@@ -616,8 +620,8 @@ function Baris({ numberId, x, kini }: { numberId: number; x: BarisUsaha; kini: n
 function Gelembung({ teks, label }: { teks: string; label: string }) {
   return (
     <div>
-      <p className="mb-1 text-[11px] font-semibold tracking-[0.06em] text-muted uppercase">{label}</p>
-      <div className="max-w-xl rounded-2xl rounded-tl-sm border border-line bg-success-soft/40 px-3.5 py-2.5 text-[13px] leading-relaxed break-words whitespace-pre-wrap text-fg [overflow-wrap:anywhere]">{teks}</div>
+      <p className="t-lm mb-1 text-muted">{label}</p>
+      <div className="t-ik max-w-xl rounded-[14px] bg-accent-soft px-4 py-3 break-words whitespace-pre-wrap [overflow-wrap:anywhere]">{teks}</div>
     </div>
   );
 }
@@ -663,7 +667,7 @@ function Pratinjau({ numberId, x }: { numberId: number; x: BarisUsaha }) {
         <div className="space-y-2">
           {sunting ? (
             <div className="max-w-xl space-y-2">
-              <label htmlFor={`fu-pesan-${x.kunci}`} className="text-[11px] font-semibold tracking-[0.06em] text-muted uppercase">
+              <label htmlFor={`fu-pesan-${x.kunci}`} className="label block">
                 {t("Edit pesan", "Edit message")}
                 {urutan} · {nama(x.tahap)}
               </label>
@@ -673,27 +677,27 @@ function Pratinjau({ numberId, x }: { numberId: number; x: BarisUsaha }) {
                 onChange={(e) => setTeks(e.target.value)}
                 rows={Math.min(14, Math.max(4, teks.split("\n").length + 1))}
                 maxLength={BATAS_PESAN[1]}
-                className="field w-full font-[inherit] text-[13px] leading-relaxed"
+                className="field w-full font-[inherit]"
               />
-              <p className="text-[11.5px] text-muted">
+              <p className="t-im text-muted">
                 {teks.trim().length} / {BATAS_PESAN[1]} {t("karakter. Tanpa tautan, tanpa promo atau batas waktu yang tidak benar.", "characters. No links, no untrue promos or deadlines.")}
               </p>
             </div>
           ) : tersimpan ? (
             <Gelembung label={`${t("Pesan", "Message")}${urutan} · ${nama(x.tahap)} · ${t("akan dikirim", "to be sent")}`} teks={tersimpan} />
           ) : (
-            <p className="text-[12.5px] text-muted">{t("Draf disiapkan otomatis paling lambat 3 jam sebelum jadwal. Bisa juga dibuat sekarang (dihitung 1 balasan AI).", "The draft is prepared automatically up to 3 hours before it is due. You can also create it now (counts as 1 AI reply).")}</p>
+            <p className="t-ik text-muted">{t("Draf disiapkan otomatis paling lambat 3 jam sebelum jadwal. Bisa juga dibuat sekarang (dihitung 1 balasan AI).", "The draft is prepared automatically up to 3 hours before it is due. You can also create it now (counts as 1 AI reply).")}</p>
           )}
           <div className="flex flex-wrap items-center gap-2">
             {sunting ? (
               <>
-                <button type="button" data-analitik="Follow-up nomor: simpan pesan" className="btn btn-primary" disabled={tunggu} onClick={simpan}>
-                  {tunggu && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                <button type="button" data-analitik="Follow-up nomor: simpan pesan" className="btn btn-primary btn-kecil" disabled={tunggu} onClick={simpan}>
+                  {tunggu && <Loader2 className="animate-spin" aria-hidden />}
                   {t("Simpan", "Save")}
                 </button>
                 <button
                   type="button"
-                  className="btn btn-ghost"
+                  className="btn btn-ghost btn-kecil"
                   disabled={tunggu}
                   onClick={() => {
                     setTeks(tersimpan ?? "");
@@ -705,17 +709,17 @@ function Pratinjau({ numberId, x }: { numberId: number; x: BarisUsaha }) {
               </>
             ) : (
               <>
-                <button type="button" data-analitik="Follow-up nomor: tulis ulang (AI)" className="btn btn-ghost border border-line" disabled={tunggu} onClick={tulisUlang}>
-                  {tunggu ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <RefreshCw className="size-4" aria-hidden />}
+                <button type="button" data-analitik="Follow-up nomor: tulis ulang (AI)" className="btn btn-ghost btn-kecil" disabled={tunggu} onClick={tulisUlang}>
+                  {tunggu ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />}
                   {tersimpan ? t("Tulis ulang (AI)", "Rewrite (AI)") : t("Buat pratinjau", "Create preview")}
                 </button>
                 {tersimpan && (
-                  <button type="button" data-analitik="Follow-up nomor: edit pesan" className="btn btn-ghost border border-line" disabled={tunggu} onClick={() => setSunting(true)}>
-                    <Pencil className="size-4" aria-hidden /> {t("Edit", "Edit")}
+                  <button type="button" data-analitik="Follow-up nomor: edit pesan" className="btn btn-ghost btn-kecil" disabled={tunggu} onClick={() => setSunting(true)}>
+                    <Pencil aria-hidden /> {t("Edit", "Edit")}
                   </button>
                 )}
-                <button type="button" data-analitik="Follow-up nomor: hentikan" className="btn btn-ghost border border-line text-danger" disabled={tunggu} onClick={hentikan}>
-                  <Square className="size-3.5" aria-hidden /> {t("Hentikan", "Stop")}
+                <button type="button" data-analitik="Follow-up nomor: hentikan" className="btn btn-danger btn-kecil" disabled={tunggu} onClick={hentikan}>
+                  <Square aria-hidden /> {t("Hentikan", "Stop")}
                 </button>
               </>
             )}
@@ -723,7 +727,7 @@ function Pratinjau({ numberId, x }: { numberId: number; x: BarisUsaha }) {
           </div>
         </div>
       )}
-      {!berjalan && !x.pesan.length && <p className="text-[12.5px] text-muted">{t("Tidak ada pesan yang dikirim untuk chat ini.", "No message was sent for this chat.")}</p>}
+      {!berjalan && !x.pesan.length && <p className="t-ik text-muted">{t("Tidak ada pesan yang dikirim untuk chat ini.", "No message was sent for this chat.")}</p>}
     </div>
   );
 }

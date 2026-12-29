@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { type DataMaskot } from "@/components/maskot/pesan";
 import { Maskot } from "@/components/maskot/maskot";
 import type { IsiTur } from "@/components/tur";
+import { kelasButir, kelasSegmen } from "@/components/pola";
 import { PILIHAN_PERIODE, bacaPeriode, type Periode } from "@/lib/periode";
 
 /**
@@ -20,11 +21,11 @@ export function usePeriode(): Periode {
 export function PilihPeriode() {
   const aktif = usePeriode();
   return (
-    <nav aria-label="Periode angka" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-      <ul className="inline-flex gap-1 rounded-xl border border-line bg-surface p-1">
+    <nav aria-label="Periode angka">
+      <ul className={kelasSegmen}>
         {PILIHAN_PERIODE.map((p) => {
           const ya = p.id === aktif;
-          const href = p.id === "semua" ? "/admin" : `/admin?periode=${p.id}`;
+          const href = p.id === "semua" ? "/admin/rincian" : `/admin/rincian?periode=${p.id}`;
           return (
             <li key={p.id}>
               <a
@@ -39,9 +40,7 @@ export function PilihPeriode() {
                 }}
                 aria-current={ya ? "true" : undefined}
                 data-analitik={`Periode ${p.label}`}
-                className={`block rounded-[10px] px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap transition-colors ${
-                  ya ? "bg-ink text-ink-signal" : "text-muted hover:bg-subtle hover:text-fg"
-                }`}
+                className={kelasButir(ya)}
               >
                 {p.label}
               </a>
@@ -65,4 +64,48 @@ export function PanelPeriode({ id, sebaris, children }: { id: Periode; sebaris?:
 /** Maskot dengan data periode yang sedang dipilih. */
 export function MaskotPeriode({ data, tur }: { data: Record<Periode, DataMaskot>; tur?: { nama: string; langkah: IsiTur } }) {
   return <Maskot data={data[usePeriode()]} tur={tur} />;
+}
+
+/** Tiga periode di Ringkasan (bawaan 30 hari); pilihan lain ada di halaman Angka lengkap. */
+export const PERIODE_RINGKAS = [
+  { id: "7", label: "7 hari" },
+  { id: "30", label: "30 hari" },
+  { id: "tahun", label: "Tahun ini" },
+] as const;
+export type PeriodeRingkas = (typeof PERIODE_RINGKAS)[number]["id"];
+
+export function RingkasanPeriode({ judul, isi }: { judul: ReactNode; /** Isi tiap periode, sudah dirender server; berpindah tanpa permintaan baru. */ isi: Record<PeriodeRingkas, ReactNode> }) {
+  const dari = useSearchParams().get("periode");
+  const aktif: PeriodeRingkas = dari === "7" || dari === "tahun" ? dari : "30";
+  return (
+    <>
+      <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        {judul}
+        <div role="group" aria-label="Periode angka" className={kelasSegmen}>
+          {PERIODE_RINGKAS.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              aria-pressed={x.id === aktif}
+              data-analitik={`Periode ${x.label}`}
+              onClick={() => {
+                const u = new URL(window.location.href);
+                if (x.id === "30") u.searchParams.delete("periode");
+                else u.searchParams.set("periode", x.id);
+                window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+              }}
+              className={kelasButir(x.id === aktif)}
+            >
+              {x.label}
+            </button>
+          ))}
+        </div>
+      </header>
+      {PERIODE_RINGKAS.map((x) => (
+        <div key={x.id} hidden={x.id !== aktif}>
+          {isi[x.id]}
+        </div>
+      ))}
+    </>
+  );
 }

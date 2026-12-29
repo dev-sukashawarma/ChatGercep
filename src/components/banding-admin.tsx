@@ -47,7 +47,7 @@ export function KalkulatorAdmin({
   nilai,
   ubah,
   kurs,
-  anda = false,
+  dasbor = false,
   catatanChat,
   aksi,
 }: {
@@ -55,8 +55,8 @@ export function KalkulatorAdmin({
   nilai: NilaiKalkulator;
   ubah: (v: NilaiKalkulator) => void;
   kurs?: number;
-  /** Sapaan "Anda" (landing) atau "kamu" (halaman akun). */
-  anda?: boolean;
+  /** true = di dalam dashboard (/trial-habis): panel hasil hijau muda gaya FigCraft, tanpa ikon; false = panel gelap landing. */
+  dasbor?: boolean;
   catatanChat?: ReactNode;
   /** Tombol ajakan di bawah hasil (mis. "Daftar sekarang"). */
   aksi?: ReactNode;
@@ -70,11 +70,13 @@ export function KalkulatorAdmin({
   const cocok = rekomendasi(paket, chat);
   const harga30 = cocok ? (cocok.harga / cocok.durasi_hari) * 30 : 0;
   const hemat = Math.max(0, biayaAdmin - harga30);
+  const redup = dasbor ? "text-muted" : "text-ink-muted";
+  const garis = dasbor ? "border-line" : "border-ink-line";
   const persen = biayaAdmin > 0 && cocok ? (harga30 / biayaAdmin) * 100 : 0;
 
   return (
-    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-3xl border border-line bg-line lg:grid-cols-2">
-      <div className="space-y-5 bg-surface p-5 sm:p-7">
+    <div className={dasbor ? "grid grid-cols-1 gap-4 lg:grid-cols-2" : "grid grid-cols-1 gap-px overflow-hidden rounded-3xl border border-line bg-line lg:grid-cols-2"}>
+      <div className={dasbor ? "space-y-6 rounded-[20px] border-[1.5px] border-line bg-surface p-[20.5px]" : "space-y-5 bg-surface p-5 sm:p-7"}>
         <div>
           <label htmlFor="ba-chat" className="flex items-baseline justify-between gap-3">
             <span className="text-[13.5px] font-semibold">{t("Chat pelanggan per hari", "Customer chats per day")}</span>
@@ -120,26 +122,26 @@ export function KalkulatorAdmin({
         </div>
       </div>
 
-      <div className="flex flex-col justify-between gap-5 bg-ink p-5 text-ink-fg sm:p-7">
+      <div className={`flex flex-col justify-between gap-5 ${dasbor ? "rounded-[20px] bg-accent-soft p-[22px]" : "bg-ink p-5 text-ink-fg sm:p-7"}`}>
         <dl className="space-y-3 text-[13.5px]">
-          <div className="flex items-center justify-between gap-3 border-b border-ink-line pb-3">
-            <dt className="flex items-center gap-2 text-ink-muted"><Clock className="size-4 shrink-0" aria-hidden />{t("Waktu membalas manual / bulan", "Manual reply time / month")}</dt>
+          <div className={`flex items-center justify-between gap-3 border-b pb-3 ${garis}`}>
+            <dt className={`flex items-center gap-2 ${redup}`}>{!dasbor && <Clock className="size-4 shrink-0" aria-hidden />}{t("Waktu membalas manual / bulan", "Manual reply time / month")}</dt>
             <dd className="font-bold tabular-nums">± {angka(jamManual, b)} {t("jam", "h")}</dd>
           </div>
-          <div className="flex items-center justify-between gap-3 border-b border-ink-line pb-3">
-            <dt className="flex items-center gap-2 text-ink-muted"><Users className="size-4 shrink-0" aria-hidden />{t(`Biaya ${admin} admin / bulan`, `Cost of ${admin} admin${admin > 1 ? "s" : ""} / month`)}</dt>
+          <div className={`flex items-center justify-between gap-3 border-b pb-3 ${garis}`}>
+            <dt className={`flex items-center gap-2 ${redup}`}>{!dasbor && <Users className="size-4 shrink-0" aria-hidden />}{t(`Biaya ${admin} admin / bulan`, `Cost of ${admin} admin${admin > 1 ? "s" : ""} / month`)}</dt>
             <dd className="font-bold text-danger tabular-nums line-through decoration-2">{rp(biayaAdmin)}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <dt className="flex items-center gap-2 text-ink-muted"><Wallet className="size-4 shrink-0" aria-hidden />{t("ChatGerCep yang cocok", "Matching ChatGerCep plan")}</dt>
+            <dt className={`flex items-center gap-2 ${redup}`}>{!dasbor && <Wallet className="size-4 shrink-0" aria-hidden />}{t("ChatGerCep yang cocok", "Matching ChatGerCep plan")}</dt>
             <dd className="text-right font-bold tabular-nums">{cocok ? `${cocok.nama} · ${rp(cocok.harga)}` : "-"}</dd>
           </div>
         </dl>
         <div>
-          <p className="text-[13px] text-ink-muted">{anda ? t("Anda hemat per bulan", "You save per month") : t("Kamu hemat per bulan", "You save per month")}</p>
-          <p className="text-3xl font-extrabold text-ink-signal tabular-nums sm:text-4xl">{rp(hemat)}</p>
+          <p className={`text-[13px] ${redup}`}>{t("Anda hemat per bulan", "You save per month")}</p>
+          <p className={dasbor ? "t-ab text-accent-hover tabular-nums" : "text-3xl font-extrabold text-ink-signal tabular-nums sm:text-4xl"}>{rp(hemat)}</p>
           {cocok && (
-            <p className="mt-1 text-[12.5px] text-ink-muted">
+            <p className={`mt-1 text-[12.5px] ${redup}`}>
               {t(
                 `ChatGerCep cuma ${persen.toLocaleString("id-ID", { maximumFractionDigits: 1 })}% dari biaya admin, dan membalas 24 jam.`,
                 `ChatGerCep is only ${persen.toLocaleString("en-US", { maximumFractionDigits: 1 })}% of the admin cost, and replies 24/7.`,
@@ -147,7 +149,7 @@ export function KalkulatorAdmin({
             </p>
           )}
           {aksi && <div className="mt-4">{aksi}</div>}
-          <p className="mt-3 text-[11.5px] text-ink-muted/80">
+          <p className={`mt-3 text-[11.5px] ${dasbor ? "text-muted" : "text-ink-muted/80"}`}>
             {t(
               `Perkiraan: ${MENIT_PER_BALASAN.toLocaleString("id-ID")} menit per balasan manual, ±${BAGIAN_AI * 100}% chat dijawab AI, satu admin ±${CHAT_PER_ADMIN_SHIFT} chat per shift.`,
               `Estimate: ${MENIT_PER_BALASAN} min per manual reply, ±${BAGIAN_AI * 100}% of chats answered by AI, one admin handles ±${CHAT_PER_ADMIN_SHIFT} chats per shift.`,
@@ -193,7 +195,7 @@ export function KartuVs({ termurah, kurs }: { termurah: PaketBanding | undefined
       </div>
       <div className="rounded-3xl border-2 border-accent bg-accent-soft/50 p-6">
         <p className="text-[13px] font-bold tracking-wide text-accent uppercase">ChatGerCep</p>
-        <p className="mt-2 text-3xl font-extrabold text-accent tabular-nums">{termurah ? `${t("mulai", "from")} ${rp(termurah.harga)}` : t("Uji bot gratis", "Free bot test")}</p>
+        <p className="mt-2 text-3xl font-extrabold text-accent tabular-nums">{termurah ? `${t("mulai", "from")} ${rp(termurah.harga)}` : t("Coba tanya AI gratis", "Free bot test")}</p>
         <p className="text-[13px] text-muted">
           {termurah
             ? t(`per ${termurah.durasi_hari} hari, ± ${rp(termurah.harga / termurah.durasi_hari)} per hari`, `per ${termurah.durasi_hari} days, ± ${rp(termurah.harga / termurah.durasi_hari)} a day`)
@@ -224,7 +226,6 @@ export function BandingAdminLanding({ paket, kurs }: { paket: PaketBanding[]; ku
         nilai={nilai}
         ubah={setNilai}
         kurs={kurs}
-        anda
         aksi={
           <Link href="/daftar" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-signal px-5 text-[14px] font-bold text-ink transition-transform hover:-translate-y-0.5">
             {t("Daftar sekarang", "Sign up now")} <ArrowRight className="size-4" aria-hidden />

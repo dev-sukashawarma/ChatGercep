@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, KeyRound, Loader2, LogOut, QrCode, RefreshCw, Smartphone } from "lucide-react";
+import { Check, Copy, KeyRound, Loader2, LogOut, QrCode, RefreshCw } from "@/components/ikon";
 import { hubungkanWaAction, kodePairingWaAction, logoutWaAction } from "@/app/actions";
 import type { T } from "@/lib/bahasa";
 import { alasanWa } from "@/lib/alasan-wa";
@@ -11,7 +11,8 @@ import { type QrPixel, WARNA_QR, jalurQrPixel } from "@/lib/qr";
 import type { QrWa, StatusSesiWa } from "@/lib/types";
 import { useBahasa } from "./bahasa";
 import { PATH_TANDA } from "./logo";
-import { Pill, TombolKonfirmasi } from "./ui";
+import { JudulBagian, kelasButir, kelasSegmen } from "./pola";
+import { TombolKonfirmasi } from "./ui";
 import { useSesiNomor, useWaStatus } from "./wa-status";
 
 // Label versi Inggris mengikuti teks resmi WhatsApp: Linked devices, Link a device, Link with phone number instead.
@@ -39,16 +40,31 @@ const langkahKode = (t: T) => [
 export function LencanaSesi({ status }: { status: StatusSesiWa | undefined }) {
   const { t } = useBahasa();
   if (!status) return null;
-  if (status === "WORKING")
-    return (
-      <Pill nada="hijau">
-        <span className="size-1.5 rounded-full bg-success" /> {t("Terhubung", "Connected")}
-      </Pill>
-    );
-  if (status === "SCAN_QR_CODE") return <Pill nada="kuning">{t("Menunggu ditautkan", "Waiting to link")}</Pill>;
-  if (status === "STARTING") return <Pill nada="kuning">{t("Menyiapkan", "Starting")}</Pill>;
-  if (status === "FAILED") return <Pill nada="kuning">{t("Perlu dimulai ulang", "Needs restart")}</Pill>;
-  return <Pill nada="abu">{t("Belum terhubung", "Not connected")}</Pill>;
+  const [kelas, teks] =
+    status === "WORKING"
+      ? ["bg-accent-soft text-accent-hover", t("Terhubung", "Connected")]
+      : status === "SCAN_QR_CODE"
+        ? ["bg-kunyit-soft text-kunyit-tua", t("Menunggu ditautkan", "Waiting to link")]
+        : status === "STARTING"
+          ? ["bg-kunyit-soft text-kunyit-tua", t("Menyiapkan", "Starting")]
+          : status === "FAILED"
+            ? ["bg-kunyit-soft text-kunyit-tua", t("Perlu dimulai ulang", "Needs restart")]
+            : ["bg-subtle text-muted", t("Belum terhubung", "Not connected")];
+  return <span className={`t-lm inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 whitespace-nowrap ${kelas}`}>{teks}</span>;
+}
+
+/** Tiga langkah bernomor di samping kode QR / kode 8 karakter. */
+function Langkah({ daftar }: { daftar: string[] }) {
+  return (
+    <ol className="mt-4 space-y-4">
+      {daftar.map((l, i) => (
+        <li key={l} className="flex gap-3.5">
+          <span className="t-lk grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-hover">{i + 1}</span>
+          <span className="t-in pt-1">{l}</span>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 /** Bingkai berundak ala piksel 8-bit pada kotak (x, y, s) dengan takik sudut `c`. */
@@ -187,116 +203,104 @@ export function ConnectionCard({ id }: { id: number }) {
 
   const tampilPanelTaut = sesi?.status === "SCAN_QR_CODE" || bukaFormKode;
 
+  const tersambung = sesi?.status === "WORKING" && !!sesi.waId;
+
   return (
-    <section className="card overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
-        <div>
-          <h2 className="text-[15px] font-bold tracking-tight">{t("Koneksi WhatsApp", "WhatsApp connection")}</h2>
-          <p className="hint mt-0.5">
+    <section>
+      {tersambung ? (
+        <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3">
+          <div data-analitik-privat className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="t-lb tabular-nums">{formatNomor(sesi.waId!)}</span>
+              <LencanaSesi status={sesi.status} />
+            </p>
+            <p className="t-in mt-0.5 text-muted">{sesi.nama || t("Nomor terhubung", "Number connected")}</p>
+          </div>
+          <TombolKonfirmasi
+            label={t("Logout nomor", "Log out number")}
+            tanya={t("Putuskan nomor ini dari bot?", "Disconnect this number from the bot?")}
+            ya={t("Ya, logout", "Yes, log out")}
+            aksi={logout}
+            className="btn btn-ghost btn-kecil"
+            ikon={<LogOut aria-hidden />}
+          />
+          <p className="t-ik w-full text-muted">
             {t(
               "Nomor ini bisa di-logout dan diganti nomor lain kapan saja; Informasi Usaha-nya tetap.",
               "You can log out this number and link a different one at any time; its Business Info stays.",
             )}
           </p>
         </div>
-        <LencanaSesi status={sesi?.status} />
-      </div>
+      ) : (
+        <>
+          <JudulBagian
+            judul={t("Koneksi WhatsApp", "WhatsApp connection")}
+            teks={t(
+              "Nomor ini bisa di-logout dan diganti nomor lain kapan saja; Informasi Usaha-nya tetap.",
+              "You can log out this number and link a different one at any time; its Business Info stays.",
+            )}
+            aksi={<LencanaSesi status={sesi?.status} />}
+          />
+          {!sesi ? (
+            <p className="t-in flex min-h-20 items-center gap-3 border-b border-line text-muted">
+              <Loader2 className="size-5 animate-spin" aria-hidden /> {t("Memeriksa koneksi…", "Checking connection…")}
+            </p>
+          ) : sesi.status === "STARTING" && !bukaFormKode ? (
+            <p className="t-in flex min-h-20 items-center gap-3 border-b border-line text-muted">
+              <Loader2 className="size-5 animate-spin" aria-hidden /> {t("Menyambungkan ke WhatsApp…", "Connecting to WhatsApp…")}
+            </p>
+          ) : tampilPanelTaut ? (
+            <div className="space-y-6 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div role="tablist" aria-label={t("Metode penautan WhatsApp", "WhatsApp linking method")} className={kelasSegmen}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={metode === "qr"}
+                    onClick={() => {
+                      setGalat("");
+                      setBukaFormKode(false);
+                      setMetode("qr");
+                      if (sesi.status !== "SCAN_QR_CODE" && sesi.status !== "STARTING") hubungkan("qr");
+                    }}
+                    className={kelasButir(metode === "qr")}
+                  >
+                    <QrCode className="size-4 shrink-0" aria-hidden />
+                    <span className="sm:hidden">{t("Kode QR", "QR code")}</span>
+                    <span className="max-sm:hidden">{t("Pindai Kode QR", "Scan QR code")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={metode === "kode"}
+                    onClick={() => {
+                      setGalat("");
+                      setMetode("kode");
+                    }}
+                    className={kelasButir(metode === "kode")}
+                  >
+                    <KeyRound className="size-4 shrink-0" aria-hidden />
+                    <span className="sm:hidden">{t("Nomor HP", "Phone number")}</span>
+                    <span className="max-sm:hidden">{t("Pakai Nomor Telepon", "Use phone number")}</span>
+                  </button>
+                </div>
 
-      <div className="px-5 py-6 sm:px-6">
-        {!sesi ? (
-          <div className="flex items-center gap-3 text-muted">
-            <Loader2 className="size-4 animate-spin" aria-hidden /> {t("Memeriksa koneksi…", "Checking connection…")}
-          </div>
-        ) : sesi.status === "WORKING" && sesi.waId ? (
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
-                <Smartphone className="size-6" aria-hidden />
-              </span>
-              <div data-analitik-privat>
-                <p className="text-lg font-bold tracking-tight tabular-nums">{formatNomor(sesi.waId)}</p>
-                <p className="text-[13px] text-muted">{sesi.nama || t("Nomor terhubung", "Number connected")}</p>
-              </div>
-            </div>
-            <TombolKonfirmasi
-              label={t("Logout nomor", "Log out number")}
-              tanya={t("Putuskan nomor ini dari bot?", "Disconnect this number from the bot?")}
-              ya={t("Ya, logout", "Yes, log out")}
-              aksi={logout}
-              className="btn btn-ghost"
-              ikon={<LogOut className="size-4" aria-hidden />}
-            />
-          </div>
-        ) : sesi.status === "STARTING" && !bukaFormKode ? (
-          <div className="flex items-center gap-3 text-muted">
-            <Loader2 className="size-4 animate-spin" aria-hidden /> {t("Menyambungkan ke WhatsApp…", "Connecting to WhatsApp…")}
-          </div>
-        ) : tampilPanelTaut ? (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-              <div role="tablist" aria-label={t("Metode penautan WhatsApp", "WhatsApp linking method")} className="grid w-full grid-cols-2 rounded-xl border border-line bg-subtle p-1 sm:inline-flex sm:w-auto">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={metode === "qr"}
-                  onClick={() => {
-                    setGalat("");
-                    setBukaFormKode(false);
-                    setMetode("qr");
-                    if (sesi.status !== "SCAN_QR_CODE" && sesi.status !== "STARTING") hubungkan("qr");
-                  }}
-                  className={`inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-colors sm:px-3.5 ${
-                    metode === "qr" ? "bg-surface text-fg shadow-card" : "text-muted hover:text-fg"
-                  }`}
-                >
-                  <QrCode className="size-4 shrink-0" aria-hidden />
-                  <span className="sm:hidden">{t("Kode QR", "QR code")}</span>
-                  <span className="max-sm:hidden">{t("Pindai Kode QR", "Scan QR code")}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={metode === "kode"}
-                  onClick={() => {
-                    setGalat("");
-                    setMetode("kode");
-                  }}
-                  className={`inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-colors sm:px-3.5 ${
-                    metode === "kode" ? "bg-surface text-fg shadow-card" : "text-muted hover:text-fg"
-                  }`}
-                >
-                  <KeyRound className="size-4 shrink-0" aria-hidden />
-                  <span className="sm:hidden">{t("Nomor HP", "Phone number")}</span>
-                  <span className="max-sm:hidden">{t("Pakai Nomor Telepon", "Use phone number")}</span>
-                </button>
+                {metode === "qr" && (
+                  <button type="button" onClick={() => setMetode("kode")} className="t-lk inline-flex items-center gap-1.5 text-accent hover:underline max-sm:hidden">
+                    <KeyRound className="size-4" aria-hidden />
+                    {t("Tautkan dengan nomor telepon saja", "Link with phone number instead")}
+                  </button>
+                )}
               </div>
 
-              {metode === "qr" && (
-                <button
-                  type="button"
-                  onClick={() => setMetode("kode")}
-                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent hover:underline max-sm:hidden"
-                >
-                  <KeyRound className="size-3.5" aria-hidden />
-                  {t("Tautkan dengan nomor telepon saja", "Link with phone number instead")}
-                </button>
-              )}
-            </div>
-
-            {metode === "qr" ? (
-              <div className="flex flex-col items-center gap-7 sm:flex-row sm:items-start">
-                <div className="relative grid size-[256px] shrink-0 place-items-center rounded-2xl border-2 border-line-strong bg-white p-3 shadow-card">
-                  {/* Siku bidik piksel di 4 sudut kartu QR */}
-                  <span aria-hidden className="pointer-events-none absolute top-2 left-2 size-3 border-t-2 border-l-2 border-accent" />
-                  <span aria-hidden className="pointer-events-none absolute top-2 right-2 size-3 border-t-2 border-r-2 border-accent" />
-                  <span aria-hidden className="pointer-events-none absolute bottom-2 left-2 size-3 border-b-2 border-l-2 border-accent" />
-                  <span aria-hidden className="pointer-events-none absolute right-2 bottom-2 size-3 border-r-2 border-b-2 border-accent" />
-
+              {metode === "qr" ? (
+                <div className="flex flex-col items-center gap-8 md:flex-row md:items-start">
+                  <div className="relative grid aspect-square w-full max-w-[320px] shrink-0 place-items-center rounded-[20px] border-[1.5px] border-line bg-white p-5">
                   {qr ? (
                     <svg
                       viewBox={`0 0 ${qr.n} ${qr.n}`}
-                      width={232}
-                      height={232}
+                      width="100%"
+                      height="100%"
                       shapeRendering="geometricPrecision"
                       role="img"
                       aria-label={t(
@@ -330,175 +334,142 @@ export function ConnectionCard({ id }: { id: number }) {
                       </svg>
                     </svg>
                   ) : (
-                    <Loader2 className="size-6 animate-spin text-faint" aria-hidden />
+                    <Loader2 className="size-8 animate-spin text-faint" aria-hidden />
                   )}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="t-k">{t("Pindai kode QR dari aplikasi WhatsApp", "Scan the QR code from the WhatsApp app")}</h3>
+                    <Langkah daftar={langkahQr(t)} />
+                    <p className="t-ik mt-5 flex items-start gap-2 text-muted">
+                      <span className="mt-1.5 size-2 shrink-0 animate-denyut rounded-full bg-accent" />
+                      {t(
+                        "Kode QR diperbarui otomatis. Halaman akan terhubung sendiri begitu selesai dipindai.",
+                        "The QR code refreshes automatically. This page connects on its own once it's scanned.",
+                      )}
+                    </p>
+                  </div>
                 </div>
-                <div className="pt-1">
-                  <h3 className="text-[15px] font-bold">{t("Pindai kode QR dari aplikasi WhatsApp", "Scan the QR code from the WhatsApp app")}</h3>
-                  <ol className="mt-3 space-y-2.5">
-                    {langkahQr(t).map((l, i) => (
-                      <li key={l} className="flex gap-3 text-[13.5px] text-muted">
-                        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-subtle text-[11px] font-bold text-fg">{i + 1}</span>
-                        <span>{l}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="hint mt-4 flex items-center gap-1.5">
-                    <span className="size-1.5 animate-denyut rounded-full bg-accent" />{" "}
-                    {t(
-                      "Kode QR diperbarui otomatis. Halaman akan terhubung sendiri begitu selesai dipindai.",
-                      "The QR code refreshes automatically. This page connects on its own once it's scanned.",
-                    )}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-7 lg:flex-row lg:items-start">
-                <div className="w-full max-w-md shrink-0 rounded-2xl border border-line bg-subtle/60 p-4 sm:p-5">
-                  {kodeAktif ? (
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold tracking-wide text-muted uppercase">{t("Kode Tautan 8 Karakter", "8-character link code")}</span>
-                        <button
-                          type="button"
-                          onClick={salinKode}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs font-semibold text-fg transition-colors hover:bg-subtle"
-                        >
-                          {disalin ? <Check className="size-3.5 text-success" aria-hidden /> : <Copy className="size-3.5 text-muted" aria-hidden />}
-                          {disalin ? t("Tersalin", "Copied") : t("Salin kode", "Copy code")}
-                        </button>
-                      </div>
+              ) : (
+                <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+                  <div className="w-full max-w-md shrink-0">
+                    {kodeAktif ? (
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="t-lk">{t("Kode Tautan 8 Karakter", "8-character link code")}</span>
+                          <button type="button" onClick={salinKode} className="btn btn-ghost btn-kecil">
+                            {disalin ? <Check aria-hidden /> : <Copy aria-hidden />}
+                            {disalin ? t("Tersalin", "Copied") : t("Salin kode", "Copy code")}
+                          </button>
+                        </div>
 
-                      <div data-analitik-privat className="flex items-center justify-center gap-1 sm:gap-2" aria-label={`${t("Kode tautan", "Link code")} ${kodeAktif.slice(0, 4)} ${kodeAktif.slice(4, 8)}`}>
-                        {kodeAktif
-                          .slice(0, 4)
-                          .split("")
-                          .map((kar, i) => (
-                            <span
-                              key={`a-${i}`}
-                              className="grid h-11 max-w-10 min-w-0 flex-1 place-items-center rounded-xl border border-line-strong bg-surface font-mono text-lg font-bold text-fg shadow-card sm:h-12 sm:w-10 sm:flex-none sm:text-xl sm:tracking-wider"
-                            >
-                              {kar}
+                        <div data-analitik-privat className="flex items-center justify-center gap-1 sm:gap-2" aria-label={`${t("Kode tautan", "Link code")} ${kodeAktif.slice(0, 4)} ${kodeAktif.slice(4, 8)}`}>
+                          {[kodeAktif.slice(0, 4), kodeAktif.slice(4, 8)].map((grup, g) => (
+                            <span key={g} className="contents">
+                              {g === 1 && (
+                                <span className="t-k px-0.5 font-mono text-muted" aria-hidden>
+                                  -
+                                </span>
+                              )}
+                              {grup.split("").map((kar, i) => (
+                                <span key={`${g}-${i}`} className="t-g grid h-12 min-w-0 max-w-10 flex-1 place-items-center rounded-xl bg-santan font-mono">
+                                  {kar}
+                                </span>
+                              ))}
                             </span>
                           ))}
-                        <span className="px-0.5 font-mono text-lg font-bold text-muted" aria-hidden>
-                          -
-                        </span>
-                        {kodeAktif
-                          .slice(4, 8)
-                          .split("")
-                          .map((kar, i) => (
-                            <span
-                              key={`b-${i}`}
-                              className="grid h-11 max-w-10 min-w-0 flex-1 place-items-center rounded-xl border border-line-strong bg-surface font-mono text-lg font-bold text-fg shadow-card sm:h-12 sm:w-10 sm:flex-none sm:text-xl sm:tracking-wider"
-                            >
-                              {kar}
-                            </span>
-                          ))}
-                      </div>
+                        </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setKodeLokal(null);
-                            setBukaFormKode(true);
-                          }}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-fg"
-                        >
-                          <RefreshCw className="size-3.5" aria-hidden />
-                          {t("Ganti nomor atau minta kode baru", "Change number or get a new code")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBukaFormKode(false);
-                            setMetode("qr");
-                          }}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
-                        >
-                          <QrCode className="size-3.5" aria-hidden />
-                          {t("Kembali ke kode QR", "Back to QR code")}
-                        </button>
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setKodeLokal(null);
+                              setBukaFormKode(true);
+                            }}
+                            className="t-lk inline-flex items-center gap-1.5 text-muted hover:text-fg"
+                          >
+                            <RefreshCw className="size-4" aria-hidden />
+                            {t("Ganti nomor atau minta kode baru", "Change number or get a new code")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBukaFormKode(false);
+                              setMetode("qr");
+                            }}
+                            className="t-lk inline-flex items-center gap-1.5 text-accent hover:underline"
+                          >
+                            <QrCode className="size-4" aria-hidden />
+                            {t("Kembali ke kode QR", "Back to QR code")}
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    <form onSubmit={mintaKode} className="space-y-3.5">
-                      <div>
-                        <label htmlFor={`tel-pairing-${id}`} className="label">
-                          {t("Nomor WhatsApp yang akan ditautkan", "WhatsApp number to link")}
-                        </label>
-                        <input
-                          id={`tel-pairing-${id}`}
-                          type="tel"
-                          inputMode="tel"
-                          autoComplete="tel"
-                          placeholder={t("Contoh: 0812-3456-7890 atau 62812...", "E.g. +1 415 555 0123 or +62812...")}
-                          value={telepon}
-                          onChange={(e) => setTelepon(e.target.value)}
-                          disabled={tungguKode}
-                          className="field tabular-nums"
-                        />
-                        <p className="hint mt-1.5">
-                          {t(
-                            "Gunakan nomor WhatsApp aktif yang terpasang di HP Anda (bisa diawali 08 atau kode negara seperti 628).",
-                            "Use the active WhatsApp number on your phone, including the country code (e.g. +1 or +62).",
-                          )}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <button type="submit" disabled={tungguKode || !telepon.trim()} className="btn btn-primary">
-                          {tungguKode ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <KeyRound className="size-4" aria-hidden />}
-                          {t("Dapatkan kode 8 digit", "Get 8-character code")}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={tungguKode}
-                          onClick={() => {
-                            setBukaFormKode(false);
-                            setMetode("qr");
-                            if (sesi.status !== "SCAN_QR_CODE") hubungkan("qr");
-                          }}
-                          className="btn btn-ghost"
-                        >
-                          <QrCode className="size-4" aria-hidden />
-                          {t("Pakai QR saja", "Use QR instead")}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-
-                <div className="pt-1">
-                  <h3 className="text-[15px] font-bold">{t("Tautkan dengan nomor telepon", "Link with phone number")}</h3>
-                  <ol className="mt-3 space-y-2.5">
-                    {langkahKode(t).map((l, i) => (
-                      <li key={l} className="flex gap-3 text-[13.5px] text-muted">
-                        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-subtle text-[11px] font-bold text-fg">{i + 1}</span>
-                        <span>{l}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="hint mt-4 flex items-center gap-1.5">
-                    <span className="size-1.5 animate-denyut rounded-full bg-accent" />{" "}
-                    {t(
-                      "Cocok bila Anda membuka halaman ini dari HP yang sama atau kamera HP tidak bisa memindai QR.",
-                      "Handy if you opened this page on the same phone or your camera can't scan the QR code.",
+                    ) : (
+                      <form onSubmit={mintaKode} className="space-y-5">
+                        <div>
+                          <label htmlFor={`tel-pairing-${id}`} className="label">
+                            {t("Nomor WhatsApp yang akan ditautkan", "WhatsApp number to link")}
+                          </label>
+                          <input
+                            id={`tel-pairing-${id}`}
+                            type="tel"
+                            inputMode="tel"
+                            autoComplete="tel"
+                            placeholder={t("Contoh: 0812-3456-7890 atau 62812...", "E.g. +1 415 555 0123 or +62812...")}
+                            value={telepon}
+                            onChange={(e) => setTelepon(e.target.value)}
+                            disabled={tungguKode}
+                            className="field tabular-nums"
+                          />
+                          <p className="hint mt-1.5">
+                            {t(
+                              "Gunakan nomor WhatsApp aktif yang terpasang di HP Anda (bisa diawali 08 atau kode negara seperti 628).",
+                              "Use the active WhatsApp number on your phone, including the country code (e.g. +1 or +62).",
+                            )}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <button type="submit" disabled={tungguKode || !telepon.trim()} className="btn btn-primary">
+                            {tungguKode ? <Loader2 className="animate-spin" aria-hidden /> : <KeyRound aria-hidden />}
+                            {t("Dapatkan kode 8 digit", "Get 8-character code")}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={tungguKode}
+                            onClick={() => {
+                              setBukaFormKode(false);
+                              setMetode("qr");
+                              if (sesi.status !== "SCAN_QR_CODE") hubungkan("qr");
+                            }}
+                            className="btn btn-ghost"
+                          >
+                            <QrCode aria-hidden />
+                            {t("Pakai QR saja", "Use QR instead")}
+                          </button>
+                        </div>
+                      </form>
                     )}
-                  </p>
+                  </div>
+
+                  <div className="min-w-0">
+                    <h3 className="t-k">{t("Tautkan dengan nomor telepon", "Link with phone number")}</h3>
+                    <Langkah daftar={langkahKode(t)} />
+                    <p className="t-ik mt-5 flex items-start gap-2 text-muted">
+                      <span className="mt-1.5 size-2 shrink-0 animate-denyut rounded-full bg-accent" />
+                      {t(
+                        "Cocok bila Anda membuka halaman ini dari HP yang sama atau kamera HP tidak bisa memindai QR.",
+                        "Handy if you opened this page on the same phone or your camera can't scan the QR code.",
+                      )}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <span className="grid size-12 place-items-center rounded-2xl bg-subtle text-muted">
-                <QrCode className="size-6" aria-hidden />
-              </span>
-              <div>
-                <p className="text-[15px] font-bold">{sesi.status === "FAILED" ? t("Sesi berhenti", "Session stopped") : t("Belum terhubung", "Not connected")}</p>
-                <p className="text-[13px] text-muted">
+              )}
+            </div>
+          ) : (
+            <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3">
+              <div className="min-w-[16rem] flex-1">
+                <p className="t-lb">{sesi.status === "FAILED" ? t("Sesi berhenti", "Session stopped") : t("Belum terhubung", "Not connected")}</p>
+                <p className="t-in text-muted">
                   {(sesi.alasan && alasanWa(sesi.alasan, b)) ??
                     (sesi.status === "FAILED"
                       ? t("Koneksi ke WhatsApp terputus. Hubungkan ulang untuk melanjutkan.", "The connection to WhatsApp dropped. Reconnect to continue.")
@@ -508,31 +479,31 @@ export function ConnectionCard({ id }: { id: number }) {
                         ))}
                 </p>
               </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={tunggu}
+                  onClick={() => {
+                    setGalat("");
+                    setMetode("kode");
+                    setBukaFormKode(true);
+                    hubungkan("kode");
+                  }}
+                >
+                  <KeyRound aria-hidden />
+                  {t("Pakai kode nomor", "Use phone number code")}
+                </button>
+                <button type="button" className="btn btn-primary" disabled={tunggu} onClick={() => hubungkan("qr")}>
+                  {tunggu ? <Loader2 className="animate-spin" aria-hidden /> : <QrCode aria-hidden />}
+                  {sesi.status === "FAILED" ? t("Hubungkan ulang (QR)", "Reconnect (QR)") : t("Tampilkan QR", "Show QR code")}
+                </button>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                disabled={tunggu}
-                onClick={() => {
-                  setGalat("");
-                  setMetode("kode");
-                  setBukaFormKode(true);
-                  hubungkan("kode");
-                }}
-              >
-                <KeyRound className="size-4" aria-hidden />
-                {t("Pakai kode nomor", "Use phone number code")}
-              </button>
-              <button type="button" className="btn btn-primary" disabled={tunggu} onClick={() => hubungkan("qr")}>
-                {tunggu ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <QrCode className="size-4" aria-hidden />}
-                {sesi.status === "FAILED" ? t("Hubungkan ulang (QR)", "Reconnect (QR)") : t("Tampilkan QR", "Show QR code")}
-              </button>
-            </div>
-          </div>
-        )}
-        {galat && <p className="mt-3 text-[13px] text-danger">{galat}</p>}
-      </div>
+          )}
+        </>
+      )}
+      {galat && <p className="t-ik mt-3 text-danger">{galat}</p>}
     </section>
   );
 }

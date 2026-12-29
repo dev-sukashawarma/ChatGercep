@@ -30,6 +30,8 @@ export interface StatusWa {
   nomor: Record<number, SesiNomor>;
   /** Jumlah notifikasi in-app yang belum dibaca (lonceng). */
   notif: number;
+  /** Chat yang menunggu jawaban pemilik, per nomor milik akun ini (lib/menunggu.ts). */
+  menunggu: Record<number, number>;
   /** Detak aktivitas nomor-nomor ini sejak proses jalan (lib/aktivitas.ts), untuk maskot dashboard. */
   aktivitas: RingkasAktivitas;
 }

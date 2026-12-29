@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/ikon";
 import { simpanKebijakanJalurAction } from "@/app/actions-jalur";
 import { Pesan } from "@/components/ui";
 import { KEBIJAKAN_JALUR, type KebijakanJalur } from "@/lib/wa-resmi-def";
@@ -13,17 +13,17 @@ export function FormKebijakan({ awal }: { awal: KebijakanJalur }) {
   const [tunggu, mulai] = useTransition();
   return (
     <div className="space-y-4">
-      <fieldset className="space-y-2.5">
+      <fieldset>
         <legend className="sr-only">Kebijakan jalur WhatsApp</legend>
         {KEBIJAKAN_JALUR.map((k) => (
           <label
             key={k.kode}
-            className={`flex cursor-pointer gap-3 rounded-2xl border p-4 transition-colors ${nilai === k.kode ? "border-accent bg-accent-soft/40" : "border-line hover:bg-subtle/60"}`}
+            className="flex min-h-20 cursor-pointer items-center gap-3.5 border-b border-line py-3"
           >
-            <input type="radio" name="kebijakan" value={k.kode} checked={nilai === k.kode} onChange={() => setNilai(k.kode)} className="mt-1 accent-[var(--color-accent)]" />
+            <input type="radio" name="kebijakan" value={k.kode} checked={nilai === k.kode} onChange={() => setNilai(k.kode)} className="size-5 shrink-0 accent-[var(--c-accent)]" />
             <span>
-              <span className="block text-[14px] font-bold">{k.label}</span>
-              <span className="mt-0.5 block text-[12.5px] text-muted">{k.keterangan}</span>
+              <span className="t-lb block">{k.label}</span>
+              <span className="t-in block text-muted">{k.keterangan}</span>
             </span>
           </label>
         ))}

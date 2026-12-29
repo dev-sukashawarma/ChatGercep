@@ -1,6 +1,7 @@
 import "server-only";
 import { type Sql, db, sekarang } from "./db";
-import { LURUH_MINAT_DTK, buangTandaSistem } from "./prospek-def";
+import { JEDA_MENUNGGU_DTK, UMUR_MENUNGGU_DTK } from "./menunggu";
+import { LURUH_MINAT_DTK, buangTandaSistem, tidakPerluJawab } from "./prospek-def";
 import { UMUR_HISTORI_HARI } from "./format";
 import { pancarkan } from "./peristiwa";
 
@@ -28,7 +29,8 @@ const kolomMinat = (sql: Sql) =>
 export type PeranPesan = 0 | 1 | 2;
 
 /** "lead" = lead serius: prospek dengan minat hangat/panas (setelah luruh), lewat percakapan_lead_idx. */
-export type FilterPercakapan = "semua" | "bot" | "manusia" | "lead";
+/** "menunggu" = pesan terakhir dari pelanggan dan belum dijawab siapa pun (aturan yang sama dengan menunggu.ts). */
+export type FilterPercakapan = "semua" | "bot" | "manusia" | "lead" | "menunggu";
 
 export interface ItemPercakapan {
   id: number;
@@ -207,7 +209,9 @@ export async function daftarPercakapan(
        WHERE p.number_id = ${numberId}
          AND (${filter === "semua"} OR (${filter === "bot"} AND p.bot_n > 0) OR (${filter === "manusia"} AND p.manusia_n > 0)
               OR (${filter === "lead"} AND p.prospek = 1 AND p.minat >= 1
-                  AND p.minat - (${sekarang()} - p.minat_pada) / ${LURUH_MINAT_DTK} >= 1))
+                  AND p.minat - (${sekarang()} - p.minat_pada) / ${LURUH_MINAT_DTK} >= 1)
+              OR (${filter === "menunggu"} AND p.pengirim_akhir = 0 AND p.spam <> 1 AND p.prospek NOT IN (2, 3)))
+         AND (${filter !== "menunggu"} OR p.terakhir_pada BETWEEN ${sekarang() - UMUR_MENUNGGU_DTK} AND ${sekarang() - JEDA_MENUNGGU_DTK})
          AND (${pola === null} OR p.nama ILIKE ${pola ?? ""} OR p.telepon LIKE ${polaDigit ?? ""} OR p.cuplikan ILIKE ${pola ?? ""})
          AND (${!adaKursor} OR (p.terakhir_pada, p.id) < (${sWaktu}, ${sId}))
        ORDER BY p.terakhir_pada DESC, p.id DESC
@@ -215,7 +219,8 @@ export async function daftarPercakapan(
   }
 
   const adaLagi = baris.length > batas;
-  return { daftar: (adaLagi ? baris.slice(0, batas) : [...baris]).map(rapikanItemPercakapan), adaLagi };
+  const potong = adaLagi ? baris.slice(0, batas) : [...baris];
+  return { daftar: (filter === "menunggu" ? potong.filter((p) => !tidakPerluJawab(p.cuplikan)) : potong).map(rapikanItemPercakapan), adaLagi };
 }
 
 const rapikanItemPercakapan = (p: ItemPercakapan): ItemPercakapan =>

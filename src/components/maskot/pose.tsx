@@ -119,13 +119,13 @@ export function EfekPose({ pose }: { pose: Pose }) {
       );
     case "kaget":
       return (
-        <span aria-hidden className="maskot-pop pointer-events-none absolute top-[4%] right-[10%] grid size-6 place-items-center rounded-full bg-danger text-[15px] font-black text-white shadow">
+        <span aria-hidden className="maskot-pop pointer-events-none absolute top-[4%] right-[10%] grid size-6 place-items-center rounded-full bg-danger text-[17px] font-black text-white shadow">
           !
         </span>
       );
     case "bingung":
       return (
-        <span aria-hidden className="maskot-pop pointer-events-none absolute top-[2%] right-[12%] grid size-6 place-items-center rounded-full bg-warning text-[14px] font-black text-white shadow">
+        <span aria-hidden className="maskot-pop pointer-events-none absolute top-[2%] right-[12%] grid size-6 place-items-center rounded-full bg-warning text-[15px] font-black text-white shadow">
           ?
         </span>
       );

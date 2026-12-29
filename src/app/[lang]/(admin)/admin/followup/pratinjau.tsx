@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Loader2, Pencil, RefreshCw } from "lucide-react";
+import { Loader2, Pencil, RefreshCw } from "@/components/ikon";
 import { adminSimpanPesanFollowupAction, adminTulisUlangPesanFollowupAction } from "@/app/actions";
 import { Pesan } from "@/components/ui";
 import { BATAS_PESAN } from "@/lib/followup-def";
@@ -11,8 +11,8 @@ export function Gelembung({ teks, label }: { teks: string; label: string }) {
   const baris = teks.split(/(\*[^*\n]+\*|_[^_\n]+_)/g);
   return (
     <div>
-      <p className="mb-1 text-[11px] font-semibold tracking-[0.06em] text-muted uppercase">{label}</p>
-      <div className="max-w-xl rounded-2xl rounded-tl-sm border border-line bg-success-soft/40 px-3.5 py-2.5 text-[13px] leading-relaxed break-words whitespace-pre-wrap text-fg [overflow-wrap:anywhere]">
+      <p className="t-lm mb-1 text-muted">{label}</p>
+      <div className="t-ik max-w-xl rounded-2xl rounded-br-md bg-accent-soft px-4 py-3 break-words whitespace-pre-wrap text-fg [overflow-wrap:anywhere]">
         {baris.map((b, i) =>
           /^\*[^*\n]+\*$/.test(b) ? <strong key={i}>{b.slice(1, -1)}</strong> : /^_[^_\n]+_$/.test(b) ? <em key={i}>{b.slice(1, -1)}</em> : <span key={i}>{b}</span>,
         )}
@@ -74,7 +74,7 @@ export function PratinjauPesan({
         <div className="space-y-2">
           {sunting ? (
             <div className="max-w-xl space-y-2">
-              <label htmlFor={`fu-pesan-${userId}`} className="text-[11px] font-semibold tracking-[0.06em] text-muted uppercase">
+              <label htmlFor={`fu-pesan-${userId}`} className="label">
                 Edit {ubah === 1 ? "sapaan" : "pengingat"}
               </label>
               <textarea
@@ -83,28 +83,28 @@ export function PratinjauPesan({
                 onChange={(e) => setTeks(e.target.value)}
                 rows={Math.min(14, Math.max(4, teks.split("\n").length + 1))}
                 maxLength={BATAS_PESAN[1]}
-                className="field w-full font-[inherit] text-[13px] leading-relaxed"
+                className="field w-full font-[inherit]"
               />
-              <p className="text-[11.5px] text-muted">
+              <p className="t-im text-muted">
                 {teks.trim().length} / {BATAS_PESAN[1]} karakter. Hindari tautan di sapaan pertama supaya nomor CS tetap aman.
               </p>
             </div>
           ) : tersimpan ? (
             <Gelembung label={`${ubah === 1 ? "Sapaan" : "Pengingat"} yang akan dikirim`} teks={tersimpan} />
           ) : (
-            <p className="text-[12.5px] text-muted">Draf {ubah === 1 ? "sapaan" : "pengingat"} disiapkan otomatis paling lambat 24 jam sebelum jadwal. Bisa juga dibuat sekarang.</p>
+            <p className="t-ik text-muted">Draf {ubah === 1 ? "sapaan" : "pengingat"} disiapkan otomatis paling lambat 24 jam sebelum jadwal. Bisa juga dibuat sekarang.</p>
           )}
           <div className="flex flex-wrap items-center gap-2">
             {sunting ? (
               <>
-                <button type="button" data-analitik="Follow-up: simpan pesan" className="btn btn-primary" disabled={tunggu} onClick={simpan}>
+                <button type="button" data-analitik="Follow-up: simpan pesan" className="btn btn-primary btn-kecil" disabled={tunggu} onClick={simpan}>
                   {tunggu && <Loader2 className="size-4 animate-spin" aria-hidden />}
                   Simpan
                 </button>
                 <button
                   type="button"
                   data-analitik="Follow-up: batal edit"
-                  className="btn btn-ghost"
+                  className="btn btn-ghost btn-kecil"
                   disabled={tunggu}
                   onClick={() => {
                     setTeks(tersimpan ?? "");
@@ -116,12 +116,12 @@ export function PratinjauPesan({
               </>
             ) : (
               <>
-                <button type="button" data-analitik="Follow-up: tulis ulang (AI)" className="btn btn-ghost border border-line" disabled={tunggu} onClick={tulisUlang}>
+                <button type="button" data-analitik="Follow-up: tulis ulang (AI)" className="btn btn-ghost btn-kecil" disabled={tunggu} onClick={tulisUlang}>
                   {tunggu ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <RefreshCw className="size-4" aria-hidden />}
                   {tersimpan ? "Tulis ulang (AI)" : "Buat pratinjau"}
                 </button>
                 {tersimpan && (
-                  <button type="button" data-analitik="Follow-up: edit pesan" className="btn btn-ghost border border-line" disabled={tunggu} onClick={() => setSunting(true)}>
+                  <button type="button" data-analitik="Follow-up: edit pesan" className="btn btn-ghost btn-kecil" disabled={tunggu} onClick={() => setSunting(true)}>
                     <Pencil className="size-4" aria-hidden /> Edit
                   </button>
                 )}
@@ -131,7 +131,7 @@ export function PratinjauPesan({
           </div>
         </div>
       )}
-      {!ubah && !pesan1 && <p className="text-[12.5px] text-muted">Tidak ada pesan yang dikirim untuk akun ini.</p>}
+      {!ubah && !pesan1 && <p className="t-ik text-muted">Tidak ada pesan yang dikirim untuk akun ini.</p>}
     </div>
   );
 }

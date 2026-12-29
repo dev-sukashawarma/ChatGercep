@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { ArrowRight, BarChart3, ChevronLeft, ChevronRight, ClipboardList, Compass, Cpu, Lightbulb, Minus, Stethoscope, X } from "lucide-react";
+import { ArrowRight, BarChart3, ChevronLeft, ChevronRight, ClipboardList, Compass, Cpu, Lightbulb, Minus, Stethoscope, X } from "@/components/ikon";
 import Link from "@/components/link";
 import { useBahasa } from "@/components/bahasa";
 import { type IsiTur, useTurOpsional } from "@/components/tur";
@@ -436,7 +436,7 @@ export function Maskot({ data, tur }: { data: DataMaskot; tur?: { nama: string; 
       )}
 
       {membalas && (
-        <div aria-hidden className="pointer-events-none mr-2 mb-1 flex animate-masuk items-center gap-2 rounded-full rounded-br-sm bg-surface px-3 py-1.5 text-[12px] font-semibold text-fg shadow-pop ring-1 ring-line">
+        <div aria-hidden className="pointer-events-none mr-2 mb-1 flex animate-masuk items-center gap-2 rounded-full rounded-br-sm bg-surface px-3 py-1.5 text-[13px] font-semibold text-fg shadow-pop ring-1 ring-line">
           <span className="flex gap-0.5">
             {[0, 0.15, 0.3].map((d) => (
               <span key={d} className="maskot-titik block size-1.5 rounded-full bg-accent" style={{ animationDelay: `${d}s` }} />
@@ -447,7 +447,7 @@ export function Maskot({ data, tur }: { data: DataMaskot; tur?: { nama: string; 
       )}
 
       {!buka && !membalas && arah && (
-        <div aria-hidden className="pointer-events-none mr-2 mb-1 animate-masuk rounded-full bg-ink px-3 py-1 text-[11.5px] font-semibold text-ink-fg shadow-pop">
+        <div aria-hidden className="pointer-events-none mr-2 mb-1 animate-masuk rounded-full bg-ink px-3 py-1 text-[13px] font-semibold text-ink-fg shadow-pop">
           {kini.label} · {t("ketuk saya", "tap me")}
         </div>
       )}
@@ -510,7 +510,7 @@ function TitikStatus({ nada, className = "" }: { nada: Nada; className?: string 
 
 function Lencana({ n }: { n: number }) {
   return (
-    <span aria-hidden className="maskot-pop absolute top-7 left-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[11px] font-bold text-white shadow ring-2 ring-white lg:top-9 lg:left-2" style={{ animationIterationCount: 1, animationFillMode: "forwards" }}>
+    <span aria-hidden className="maskot-pop absolute top-7 left-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[13px] font-bold text-white shadow ring-2 ring-white lg:top-9 lg:left-2" style={{ animationIterationCount: 1, animationFillMode: "forwards" }}>
       {n > 9 ? "9+" : n}
     </span>
   );
@@ -548,10 +548,10 @@ function Gelembung(p: {
     >
       <span aria-hidden className={`block h-1 w-full ${pesan ? WARNA_NADA[pesan.nada] : "bg-accent"} transition-colors`} />
       <div className="flex items-center gap-2 px-4 pt-3">
-        <p className="text-[13px] font-extrabold tracking-tight">
+        <p className="text-[14px] font-extrabold">
           Ger<span className="text-accent">Cep</span>
         </p>
-        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-subtle px-2 py-0.5 text-[11px] font-semibold text-muted">
+        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-subtle px-2 py-0.5 text-[13px] font-semibold text-muted">
           <span className={`size-1.5 shrink-0 rounded-full ${WARNA_NADA[p.status.nada]}`} />
           <span className="truncate">{p.status.label}</span>
         </span>
@@ -577,7 +577,7 @@ function Gelembung(p: {
             ))}
           </p>
         ) : (
-          <p aria-hidden className={`min-h-[42px] text-[13.5px] leading-relaxed ${selesai ? "" : "maskot-kursor"}`}>
+          <p aria-hidden className={`min-h-[42px] text-[15px] leading-relaxed ${selesai ? "" : "maskot-kursor"}`}>
             {teks}
           </p>
         )}
@@ -585,11 +585,11 @@ function Gelembung(p: {
         {!pikir && pesan?.aksi && selesai && (
           <div className="mt-2.5 animate-masuk">
             {"href" in pesan.aksi ? (
-              <Link href={pesan.aksi.href} className="btn btn-primary h-9 px-3.5 text-[12.5px]">
+              <Link href={pesan.aksi.href} className="btn btn-primary h-9 px-3.5 text-[14px]">
                 {pesan.aksi.label} <ArrowRight className="size-3.5" aria-hidden />
               </Link>
             ) : (
-              <button type="button" onClick={() => p.onAksi(pesan.aksi!)} className="btn btn-primary h-9 px-3.5 text-[12.5px]">
+              <button type="button" onClick={() => p.onAksi(pesan.aksi!)} className="btn btn-primary h-9 px-3.5 text-[14px]">
                 {pesan.aksi.label} <ArrowRight className="size-3.5" aria-hidden />
               </button>
             )}
@@ -633,7 +633,7 @@ function Gelembung(p: {
               key={tb.label}
               type="button"
               onClick={() => p.onTanya(tb)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1.5 text-[12px] font-semibold text-fg transition-colors hover:border-accent hover:text-accent active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1.5 text-[13px] font-semibold text-fg transition-colors hover:border-accent hover:text-accent active:scale-95"
             >
               <span className="text-accent">{tb.ikon}</span>
               {tb.label}
@@ -641,7 +641,7 @@ function Gelembung(p: {
           ))}
         </div>
       ) : (
-        <button type="button" onClick={p.onPenuh} className="flex w-full items-center justify-between border-t border-line bg-subtle/60 px-4 py-2 text-[12px] font-semibold text-accent hover:bg-subtle">
+        <button type="button" onClick={p.onPenuh} className="flex w-full items-center justify-between border-t border-line bg-subtle/60 px-4 py-2 text-[13px] font-semibold text-accent hover:bg-subtle">
           {t("Tanya saya sesuatu", "Ask me something")}
           <ArrowRight className="size-3.5" aria-hidden />
         </button>

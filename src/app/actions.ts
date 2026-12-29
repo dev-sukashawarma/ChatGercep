@@ -1120,7 +1120,7 @@ export async function developerPengirimAction(id: number, nyala: boolean): Promi
     [developer.id, "developer.pengirim_izin"],
     async () => {
       await setIzinPengirim(developer, id, nyala);
-      return nyala ? "Diaktifkan. Kartu kuncinya sekarang tampil di tab Koneksi tiap nomor akun ini." : "Dimatikan. Kuncinya langsung ditolak dan kartunya disembunyikan.";
+      return nyala ? "Diaktifkan. Kartu kuncinya sekarang tampil di menu Pengaturan tiap nomor akun ini." : "Dimatikan. Kuncinya langsung ditolak dan kartunya disembunyikan.";
     },
     `/admin/pengguna/${id}`,
   );
@@ -1319,7 +1319,7 @@ export async function adminAiAction(_lalu: Hasil | null, form: FormData): Promis
 
 // ---------- Tur panduan ----------
 
-const TUR_SAH = new Set(["dashboard", "nomor", "admin", "kontak", "katalog-pintar", "salin-katalog", "funnel", "periode"]);
+const TUR_SAH = new Set(["dashboard", "nomor", "admin", "kontak", "katalog-pintar", "salin-katalog", "funnel", "periode", "tampilan", "admin-rincian"]);
 
 /** Pengumuman fitur baru sudah dilihat (dibuka atau ditutup): tidak ditampilkan lagi di perangkat mana pun. */
 export async function tandaiFiturBaruAction(kode: string): Promise<void> {
@@ -1333,7 +1333,7 @@ export async function selesaiTurAction(nama: string): Promise<void> {
   if (!TUR_SAH.has(nama)) return;
   await tandaiTurSelesai(user.id, nama);
   // Tur panel admin tidak masuk analitik fitur (analitik mengukur perilaku pengguna, bukan admin).
-  if (nama !== "admin") catatFitur(user.id, nama === "nomor" ? "tur.selesai_nomor" : nama === "kontak" ? "tur.selesai_kontak" : "tur.selesai_dashboard");
+  if (!nama.startsWith("admin")) catatFitur(user.id, nama === "nomor" ? "tur.selesai_nomor" : nama === "kontak" ? "tur.selesai_kontak" : "tur.selesai_dashboard");
 }
 
 // ---------- Langganan & pembayaran ----------

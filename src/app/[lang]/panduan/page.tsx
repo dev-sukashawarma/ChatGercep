@@ -58,7 +58,7 @@ const LABEL_PENDEK: Record<string, { id: string; en: string }> = {
   "sambung-qr": { id: "Sambung WA (QR)", en: "Connect (QR)" },
   "sambung-kode": { id: "Sambung WA (1 HP)", en: "Connect (phone only)" },
   knowledge: { id: "Informasi Usaha", en: "Business Info" },
-  "uji-bot": { id: "Uji bot", en: "Test bot" },
+  "uji-bot": { id: "Coba tanya AI", en: "Try the AI" },
   bayar: { id: "Bayar", en: "Pay" },
   nyalakan: { id: "Nyalakan AI", en: "Turn on AI" },
 };
@@ -293,7 +293,7 @@ export default async function HalamanPanduan() {
             {t("Sudah kebayang? Sekarang giliran Anda.", "Got the idea? Now it's your turn.")}
           </h2>
           <p className="relative mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-ink-muted sm:text-[16px]">
-            {t("Daftar gratis, sambungkan nomor, dan coba Uji bot sepuasnya. AI mulai membalas pelanggan sungguhan setelah berlangganan, mulai ", "Sign up free, connect your number, and try Test bot as much as you like. The AI starts replying to real customers once you subscribe, from ")}
+            {t("Daftar gratis, sambungkan nomor, dan coba tanya AI sepuasnya. AI mulai membalas pelanggan sungguhan setelah berlangganan, mulai ", "Sign up free, connect your number, and try the AI as much as you like. The AI starts replying to real customers once you subscribe, from ")}
             <b className="font-bold text-ink-fg">{hargaMulai}</b>
             {t(`. Tidak cocok? Uang kembali 100% dalam ${MASA_ID}.*`, `. Not a fit? 100% money back within ${MASA_EN}.*`)}
           </p>

@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { KeyRound, Unplug } from "lucide-react";
+import { KeyRound, Unplug } from "@/components/ikon";
 import { cabutKunciAction, lepasInstalasiStafAction, setujuiAction, simpanPengaturanApiAction, tolakAction, ubahAplikasiAction, ubahStatusAction } from "@/app/actions-developer";
 import { PilihOpsi } from "@/components/pilih-opsi";
 import { Pesan, SubmitButton, TombolKonfirmasi } from "@/components/ui";
+import { kelasButir, kelasSegmen } from "@/components/pola";
 import { BATAS_ANTI_BLOKIR, BATAS_BAWAAN, type BatasApi, type BiayaAplikasi, type BiayaEfektif, type FiturApi, RENTANG_BATAS, TANPA_BATAS, fiturPerGrup, tanpaBatas } from "@/lib/api-def";
 
 const PILIHAN_BIAYA = [
@@ -18,26 +19,26 @@ function CentangFitur({ dipilih, diminta, global }: { dipilih: FiturApi[]; dimin
   return (
     <fieldset>
       <legend className="label">Fitur yang dibuka</legend>
-      <div className="mt-1 space-y-3">
+      <div className="mt-1 space-y-5">
         {fiturPerGrup().map((g) => (
           <div key={g.kode}>
-            <p className="mb-1.5 text-[11.5px] font-bold tracking-wide text-faint uppercase">{g.label}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <p className="t-k">{g.label}</p>
+            <div className="grid gap-x-6 sm:grid-cols-2">
               {g.fitur.map((f) => {
                 const boleh = global.includes(f.kode);
                 return (
                   <label
                     key={f.kode}
-                    className={`flex items-start gap-2.5 rounded-xl border border-line bg-surface px-3 py-2.5 has-checked:border-accent has-checked:bg-accent-soft ${boleh ? "cursor-pointer hover:bg-subtle" : "opacity-50"}`}
+                    className={`flex items-start gap-3 border-b border-line py-3 ${boleh ? "cursor-pointer" : "opacity-50"}`}
                   >
                     <input type="checkbox" name="fitur" value={f.kode} defaultChecked={boleh && dipilih.includes(f.kode)} disabled={!boleh} className="centang mt-0.5" />
                     <span className="min-w-0">
-                      <span className="flex flex-wrap items-center gap-1.5 text-[13.5px] font-semibold">
+                      <span className="t-ln flex flex-wrap items-center gap-1.5">
                         {f.label}
-                        {diminta?.includes(f.kode) && <span className="rounded bg-subtle px-1.5 py-px text-[10.5px] font-bold text-muted uppercase">diminta</span>}
-                        {!boleh && <span className="rounded bg-subtle px-1.5 py-px text-[10.5px] font-bold text-muted uppercase">tidak dibagikan</span>}
+                        {diminta?.includes(f.kode) && <span className="t-lm rounded-lg bg-subtle px-2 py-0.5 text-muted">diminta</span>}
+                        {!boleh && <span className="t-lm rounded-lg bg-subtle px-2 py-0.5 text-muted">tidak dibagikan</span>}
                       </span>
-                      <span className="block text-[12px] leading-snug text-muted">{f.keterangan}</span>
+                      <span className="t-im block text-muted">{f.keterangan}</span>
                     </span>
                   </label>
                 );
@@ -79,14 +80,14 @@ export function FormKeputusan({
   const [pilihBiaya, setPilihBiaya] = useState<string>(biaya);
   const efektif = pilihBiaya === "ikut_umum" ? umum.biaya : pilihBiaya;
   return (
-    <form action={aksi} className="space-y-5">
+    <form action={aksi} className="space-y-6">
       <input type="hidden" name="id" value={id} />
       <CentangFitur dipilih={mode === "setujui" && !fitur.includes("dashboard") ? [...fitur, "dashboard"] : fitur} diminta={diminta} global={global} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="max-w-xl space-y-5">
         <div>
           <label className="label">Biaya</label>
           <PilihOpsi name="biaya" nilai={pilihBiaya} onUbah={setPilihBiaya} opsi={PILIHAN_BIAYA} label="Biaya" />
-          <p className="mt-1 text-[12px] text-muted">
+          <p className="t-im mt-1 text-muted">
             {pilihBiaya === "ikut_umum" ? `Sekarang: ${umum.biaya === "gratis" ? "gratis" : `berbayar Rp${umum.harga.toLocaleString("id-ID")}/bulan`}.` : efektif === "gratis" ? "Tanpa tagihan." : "Developer membayar per 30 hari lewat payment gateway."}
           </p>
         </div>
@@ -114,7 +115,7 @@ export function FormKeputusan({
             <KolomBatas key={k} k={k} id={id} awal={batas[k] ?? BATAS_BAWAAN[k]} />
           ))}
         </div>
-        <p className="mt-2 text-[12px] text-faint">
+        <p className="t-im mt-2 text-faint">
           Nomor WhatsApp resmi (Cloud API) selalu tanpa batas pesan per menit & kontak baru dari kita, karena Meta sudah membatasinya sendiri. Batas itu hanya berlaku untuk nomor scan QR.
         </p>
       </fieldset>
@@ -153,7 +154,7 @@ export function FormStatus({ id, status }: { id: number; status: "disetujui" | "
     <form action={aksi} className="space-y-3">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="aksi" value={pilih} />
-      <div role="radiogroup" aria-label="Tindakan" className="inline-flex rounded-xl border border-line p-0.5">
+      <div role="radiogroup" aria-label="Tindakan" className={kelasSegmen}>
         {opsi.map((o) => (
           <button
             key={o}
@@ -161,7 +162,7 @@ export function FormStatus({ id, status }: { id: number; status: "disetujui" | "
             role="radio"
             aria-checked={pilih === o}
             onClick={() => setPilih(o)}
-            className={`rounded-[10px] px-3 py-1.5 text-[13px] font-semibold transition-colors ${pilih === o ? "bg-ink text-ink-signal" : "text-muted hover:bg-subtle"}`}
+            className={kelasButir(pilih === o)}
           >
             {label[o]}
           </button>
@@ -170,7 +171,7 @@ export function FormStatus({ id, status }: { id: number; status: "disetujui" | "
       {pilih !== "aktifkan" && (
         <textarea name="alasan" required minLength={3} maxLength={500} rows={2} aria-label="Alasan" placeholder="Alasan (dikirim ke developer)" className="field" />
       )}
-      <p className="text-[12px] text-muted">
+      <p className="t-im text-muted">
         {pilih === "cabut"
           ? "Permanen: semua key dicabut dan mesin berhenti melayani. Koneksi WhatsApp di mesin tidak diputus."
           : pilih === "tangguhkan"
@@ -190,8 +191,8 @@ export function TombolCabutKunci({ id }: { id: number }) {
     <TombolKonfirmasi
       label="Cabut semua key"
       tanya="Cabut semua key aplikasi ini?"
-      className="btn btn-ghost border border-line"
-      ikon={<KeyRound className="size-4" aria-hidden />}
+      className="btn btn-ghost btn-kecil"
+      ikon={<KeyRound aria-hidden />}
       aksi={() => cabutKunciAction(id)}
     />
   );
@@ -202,8 +203,8 @@ export function TombolLepasStaf({ id, instalasiId }: { id: number; instalasiId: 
     <TombolKonfirmasi
       label="Lepas"
       tanya="Lepas mesin ini?"
-      className="btn btn-ghost border border-line"
-      ikon={<Unplug className="size-4" aria-hidden />}
+      className="btn btn-ghost btn-kecil"
+      ikon={<Unplug aria-hidden />}
       aksi={() => lepasInstalasiStafAction(id, instalasiId)}
     />
   );
@@ -215,7 +216,7 @@ export function FormPengaturanApi({ biaya, harga }: { biaya: BiayaEfektif; harga
   const [pilih, setPilih] = useState<string>(biaya);
   return (
     <form action={aksi} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-5">
         <div>
           <label className="label">Biaya bawaan</label>
           <PilihOpsi
@@ -228,7 +229,7 @@ export function FormPengaturanApi({ biaya, harga }: { biaya: BiayaEfektif; harga
             ]}
             label="Biaya bawaan"
           />
-          <p className="mt-1 text-[12px] text-muted">Untuk aplikasi yang biayanya &quot;ikut pengaturan umum&quot;.</p>
+          <p className="t-im mt-1 text-muted">Untuk aplikasi yang biayanya &quot;ikut pengaturan umum&quot;.</p>
         </div>
         <div>
           <label htmlFor="harga-bawaan-api" className="label">
@@ -237,7 +238,7 @@ export function FormPengaturanApi({ biaya, harga }: { biaya: BiayaEfektif; harga
           <input id="harga-bawaan-api" name="harga" type="number" min={0} step={1000} defaultValue={harga} className="field" />
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-4">
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
         <SubmitButton>Simpan pengaturan</SubmitButton>
       </div>
@@ -252,8 +253,8 @@ function KolomBatas({ k, id, awal }: { k: keyof BatasApi; id: number; awal: numb
   const antiBlokir = BATAS_ANTI_BLOKIR.includes(k);
   return (
     <div>
-      <label htmlFor={`batas-${k}-${id}`} className="text-[12.5px] font-semibold text-muted">
-        {r.label} <span className="font-normal">({r.min}–{r.maks.toLocaleString("id-ID")})</span>
+      <label htmlFor={`batas-${k}-${id}`} className="label">
+        {r.label} <span className="t-ik text-muted">({r.min}–{r.maks.toLocaleString("id-ID")})</span>
       </label>
       {tanpa ? (
         <>
@@ -263,12 +264,12 @@ function KolomBatas({ k, id, awal }: { k: keyof BatasApi; id: number; awal: numb
       ) : (
         <input id={`batas-${k}-${id}`} name={`batas_${k}`} type="number" min={r.min} max={r.maks} defaultValue={tanpaBatas(awal) ? BATAS_BAWAAN[k] : awal} className="field mt-1" />
       )}
-      <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-[12.5px]">
+      <label className="t-ik mt-1.5 flex cursor-pointer items-center gap-2">
         <input type="checkbox" checked={tanpa} onChange={(e) => setTanpa(e.target.checked)} className="accent-[var(--color-accent)]" />
         Tanpa batas
       </label>
       {tanpa && antiBlokir && (
-        <p className="mt-1 text-[12px] text-warning">Pengaman anti-blokir nomor scan QR mati: kirim massal ke kontak baru bisa membuat nomor developer diblokir WhatsApp.</p>
+        <p className="t-im mt-1 text-kunyit-tua">Pengaman anti-blokir nomor scan QR mati: kirim massal ke kontak baru bisa membuat nomor developer diblokir WhatsApp.</p>
       )}
     </div>
   );

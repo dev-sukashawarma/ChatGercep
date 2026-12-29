@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { useBahasa } from "./bahasa";
 
 export function Pill({ nada, children }: { nada: "hijau" | "kuning" | "merah" | "abu"; children: ReactNode }) {
@@ -13,7 +13,7 @@ export function Pill({ nada, children }: { nada: "hijau" | "kuning" | "merah" | 
     merah: "bg-danger-soft text-danger",
     abu: "bg-subtle text-muted",
   }[nada];
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${kelas}`}>{children}</span>;
+  return <span className={`pil inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${kelas}`}>{children}</span>;
 }
 
 export function SubmitButton({ children, className = "btn btn-primary", disabled }: { children: ReactNode; className?: string; disabled?: boolean }) {
@@ -103,9 +103,12 @@ export function Saklar({ aktif, onUbah, label, disabled, analitik }: { aktif: bo
       data-analitik={analitik}
       disabled={disabled}
       onClick={() => onUbah(!aktif)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors before:absolute before:-inset-2 before:content-[''] disabled:opacity-60 ${aktif ? "bg-accent" : "bg-line-strong"}`}
+      className={`relative h-[34px] w-[60px] shrink-0 rounded-full transition-colors before:absolute before:-inset-1.5 before:content-[''] disabled:opacity-60 ${aktif ? "bg-accent shadow-[inset_0_2px_0_#07523c]" : "bg-line-strong shadow-[inset_0_2px_0_#7a685b]"}`}
     >
-      <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${aktif ? "translate-x-5" : ""}`} />
+      {/* Komponen "Saklar biasa" di FigCraft; yang bergambar robot hanya saklar AI (saklar-ai.tsx). */}
+      <span className={`absolute top-1 left-1 grid size-[26px] place-items-center rounded-full bg-white text-accent transition-transform ${aktif ? "translate-x-[26px]" : ""}`}>
+        {aktif && <Check className="size-3.5" strokeWidth={3} aria-hidden />}
+      </span>
     </button>
   );
 }

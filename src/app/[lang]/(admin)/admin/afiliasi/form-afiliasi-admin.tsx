@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Check, CheckCircle2, Copy, Loader2, Send, ShieldBan, XCircle } from "lucide-react";
+import { Check, CheckCircle2, Copy, Loader2, Send, ShieldBan, XCircle } from "@/components/ikon";
 import { adminAturanAfiliasiAction, adminProsesPenarikanAction, adminStatusAfiliatorAction } from "@/app/actions";
 import { Pesan, Saklar, SubmitButton } from "@/components/ui";
 import type { ModePersetujuanAfiliasi, PengaturanAfiliasi, SiklusKomisi, StatusAfiliator } from "@/lib/afiliasi-def";
@@ -48,12 +48,12 @@ export function FormAturanAfiliasi({ awal }: { awal: PengaturanAfiliasi }) {
         const fd = new FormData(e.currentTarget);
         mulai(() => aksi(fd));
       }}
-      className="space-y-4"
+      className="space-y-5"
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex min-h-20 items-center justify-between gap-4 border-b border-line py-3">
         <div>
-          <p className="text-[13.5px] font-semibold">Program Afiliasi aktif</p>
-          <p className="text-[12.5px] text-muted">
+          <p className="t-lb">Program Afiliasi aktif</p>
+          <p className="t-ik text-muted">
             {aktif
               ? "Tautan referral aktif mencatat pendaftar baru dan menghitung komisi otomatis."
               : "Program dijeda: pendaftaran afiliator baru dan penghitungan komisi baru dihentikan sementara."}
@@ -63,9 +63,9 @@ export function FormAturanAfiliasi({ awal }: { awal: PengaturanAfiliasi }) {
         {aktif && <input type="hidden" name="aktif" value="on" />}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div role="radiogroup" aria-label="Siklus pemberian komisi" className="space-y-2 rounded-2xl border border-line p-4">
-          <p className="px-1 text-[13px] font-semibold">Siklus pemberian komisi</p>
+      <div className="space-y-5">
+        <div role="radiogroup" aria-label="Siklus pemberian komisi">
+          <p className="t-lk">Siklus pemberian komisi</p>
           <input type="hidden" name="siklus" value={siklus} />
           {OPSI_SIKLUS.map((o) => {
             const terpilih = siklus === o.nilai;
@@ -76,29 +76,27 @@ export function FormAturanAfiliasi({ awal }: { awal: PengaturanAfiliasi }) {
                 role="radio"
                 aria-checked={terpilih}
                 onClick={() => setSiklus(o.nilai)}
-                className={`flex w-full cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-left transition-colors ${
-                  terpilih ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"
-                }`}
+                className="flex min-h-20 w-full cursor-pointer items-center gap-3.5 border-b border-line py-3 text-left"
               >
                 <span
                   aria-hidden
-                  className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border transition-colors ${
+                  className={`grid size-5 shrink-0 place-items-center rounded-full border transition-colors ${
                     terpilih ? "border-accent bg-accent text-on-accent" : "border-line-strong bg-surface"
                   }`}
                 >
                   {terpilih && <span className="size-1.5 rounded-full bg-current" />}
                 </span>
                 <span>
-                  <span className="block text-[13px] font-semibold">{o.judul}</span>
-                  <span className="mt-0.5 block text-[12px] leading-snug text-muted">{o.isi}</span>
+                  <span className="t-ln block">{o.judul}</span>
+                  <span className="t-ik block text-muted">{o.isi}</span>
                 </span>
               </button>
             );
           })}
         </div>
 
-        <div role="radiogroup" aria-label="Pendaftaran afiliator baru" className="space-y-2 rounded-2xl border border-line p-4">
-          <p className="px-1 text-[13px] font-semibold">Pendaftaran afiliator baru</p>
+        <div role="radiogroup" aria-label="Pendaftaran afiliator baru">
+          <p className="t-lk">Pendaftaran afiliator baru</p>
           <input type="hidden" name="persetujuan" value={persetujuan} />
           {OPSI_PERSETUJUAN.map((o) => {
             const terpilih = persetujuan === o.nilai;
@@ -109,21 +107,19 @@ export function FormAturanAfiliasi({ awal }: { awal: PengaturanAfiliasi }) {
                 role="radio"
                 aria-checked={terpilih}
                 onClick={() => setPersetujuan(o.nilai)}
-                className={`flex w-full cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-left transition-colors ${
-                  terpilih ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"
-                }`}
+                className="flex min-h-20 w-full cursor-pointer items-center gap-3.5 border-b border-line py-3 text-left"
               >
                 <span
                   aria-hidden
-                  className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border transition-colors ${
+                  className={`grid size-5 shrink-0 place-items-center rounded-full border transition-colors ${
                     terpilih ? "border-accent bg-accent text-on-accent" : "border-line-strong bg-surface"
                   }`}
                 >
                   {terpilih && <span className="size-1.5 rounded-full bg-current" />}
                 </span>
                 <span>
-                  <span className="block text-[13px] font-semibold">{o.judul}</span>
-                  <span className="mt-0.5 block text-[12px] leading-snug text-muted">{o.isi}</span>
+                  <span className="t-ln block">{o.judul}</span>
+                  <span className="t-ik block text-muted">{o.isi}</span>
                 </span>
               </button>
             );
@@ -136,7 +132,7 @@ export function FormAturanAfiliasi({ awal }: { awal: PengaturanAfiliasi }) {
           Minimal penarikan komisi (Withdraw)
         </label>
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[13px] font-semibold text-muted">
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 t-lk text-muted">
             Rp
           </span>
           <input
@@ -146,7 +142,7 @@ export function FormAturanAfiliasi({ awal }: { awal: PengaturanAfiliasi }) {
             value={minTarik ? Number(minTarik.replace(/[^\d]/g, "")).toLocaleString("id-ID") : ""}
             onChange={(e) => setMinTarik(e.target.value.replace(/[^\d]/g, ""))}
             required
-            className="field pl-9 tabular-nums"
+            className="field pl-11! tabular-nums"
           />
         </div>
       </div>
@@ -192,9 +188,9 @@ export function FormProsesPenarikan({
           type="button"
           data-analitik="Salin no. rekening"
           onClick={salinNomor}
-          className="btn btn-ghost border border-line px-2.5 py-1.5 text-[12px]"
+          className="btn btn-ghost btn-kecil"
         >
-          {disalin ? <Check className="size-3.5 text-success" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+          {disalin ? <Check className="size-3.5 text-accent" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
           {disalin ? "No. rek disalin" : `Salin ${bankNomor}`}
         </button>
 
@@ -202,7 +198,7 @@ export function FormProsesPenarikan({
           type="button"
           data-analitik="Tandai sudah ditransfer"
           onClick={() => setMode(mode === "manual" ? null : "manual")}
-          className={`btn px-3 py-1.5 text-[12px] ${mode === "manual" ? "btn-primary" : "btn-ghost border border-line"}`}
+          className={`btn btn-kecil ${mode === "manual" ? "btn-primary" : "btn-ghost"}`}
         >
           <CheckCircle2 className="size-3.5" aria-hidden /> Tandai Sudah Ditransfer
         </button>
@@ -212,7 +208,7 @@ export function FormProsesPenarikan({
             type="button"
             data-analitik="Cairkan otomatis (Iris)"
             onClick={() => setMode(mode === "iris" ? null : "iris")}
-            className={`btn px-3 py-1.5 text-[12px] ${mode === "iris" ? "btn-primary" : "btn-ghost border border-line"}`}
+            className={`btn btn-kecil ${mode === "iris" ? "btn-primary" : "btn-ghost"}`}
           >
             <Send className="size-3.5" aria-hidden /> Cairkan Otomatis (Midtrans Iris)
           </button>
@@ -222,75 +218,77 @@ export function FormProsesPenarikan({
           type="button"
           data-analitik="Tolak penarikan"
           onClick={() => setMode(mode === "tolak" ? null : "tolak")}
-          className={`btn px-3 py-1.5 text-[12px] ${
-            mode === "tolak" ? "bg-danger text-white" : "btn-ghost border border-line text-danger"
-          }`}
+          className={`btn btn-kecil ${mode === "tolak" ? "btn-danger" : "btn-ghost text-danger"}`}
         >
           <XCircle className="size-3.5" aria-hidden /> Tolak & Kembalikan Saldo
         </button>
       </div>
 
       {mode && (
-        <form action={aksi} className="animate-masuk space-y-2.5 rounded-xl border border-line bg-subtle/50 p-3.5">
+        <form action={aksi} className="animate-masuk max-w-xl space-y-3 rounded-[14px] bg-santan px-5 py-4">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="aksi" value={mode} />
           {mode === "manual" && (
             <>
-              <p className="text-[12.5px] font-semibold">
+              <p className="t-lk">
                 Konfirmasi transfer manual Rp{angka(nominal)} ke {bankNama.toUpperCase()} {bankNomor}
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
                   name="referensi"
+                  aria-label="Nomor referensi"
                   placeholder="No. referensi / bukti transfer (opsional)"
                   maxLength={100}
-                  className="field text-[12.5px]"
+                  className="field"
                 />
                 <input
                   name="catatan"
+                  aria-label="Catatan"
                   placeholder="Catatan untuk afiliator (opsional)"
                   maxLength={200}
-                  className="field text-[12.5px]"
+                  className="field"
                 />
               </div>
             </>
           )}
           {mode === "iris" && (
             <>
-              <p className="text-[12.5px] font-semibold">
+              <p className="t-lk">
                 Kirim Rp{angka(nominal)} otomatis lewat Midtrans Iris ke {bankNama.toUpperCase()} {bankNomor}
               </p>
               <input
                 name="catatan"
+                aria-label="Catatan"
                 placeholder="Catatan transfer Iris (opsional)"
                 maxLength={80}
-                className="field text-[12.5px]"
+                className="field"
               />
             </>
           )}
           {mode === "tolak" && (
             <>
-              <p className="text-[12.5px] font-semibold text-danger">
+              <p className="t-lk text-danger">
                 Tolak pengajuan dan kembalikan Rp{angka(nominal)} ke saldo afiliator
               </p>
               <input
                 name="catatan"
+                aria-label="Catatan"
                 placeholder="Alasan penolakan (mis. Nomor rekening tidak ditemukan)"
                 required
                 maxLength={200}
-                className="field text-[12.5px]"
+                className="field"
               />
             </>
           )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-            <SubmitButton className={mode === "tolak" ? "btn w-full bg-danger text-white hover:opacity-90 sm:w-auto" : "btn btn-primary w-full sm:w-auto"}>
+            <SubmitButton className={mode === "tolak" ? "btn btn-danger w-full sm:w-auto" : "btn btn-primary w-full sm:w-auto"}>
               {mode === "manual"
                 ? "Simpan & Tandai Lunas"
                 : mode === "iris"
                   ? "Kirim Dana via Iris Sekarang"
                   : "Konfirmasi Tolak"}
             </SubmitButton>
-            <button type="button" data-analitik="Batal proses penarikan" onClick={() => setMode(null)} className="btn btn-ghost w-full text-[12.5px] sm:w-auto">
+            <button type="button" data-analitik="Batal proses penarikan" onClick={() => setMode(null)} className="btn btn-ghost w-full sm:w-auto">
               Batal
             </button>
           </div>
@@ -320,7 +318,7 @@ export function AksiStatusAfiliator({ userId, status }: { userId: number; status
           disabled={tunggu}
           data-analitik="Setujui afiliator"
           onClick={() => ubah("aktif")}
-          className="btn btn-primary px-2.5 py-1 text-[12px]"
+          className="btn btn-primary btn-kecil"
         >
           {tunggu ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <CheckCircle2 className="size-3.5" aria-hidden />}
           Setujui
@@ -332,7 +330,7 @@ export function AksiStatusAfiliator({ userId, status }: { userId: number; status
           disabled={tunggu}
           data-analitik="Nonaktifkan afiliator"
           onClick={() => ubah("nonaktif")}
-          className="btn btn-ghost border border-line px-2.5 py-1 text-[12px] text-danger"
+          className="btn btn-danger btn-kecil"
         >
           <ShieldBan className="size-3.5" aria-hidden /> Nonaktifkan
         </button>
@@ -343,13 +341,13 @@ export function AksiStatusAfiliator({ userId, status }: { userId: number; status
             disabled={tunggu}
             data-analitik="Aktifkan kembali afiliator"
             onClick={() => ubah("aktif")}
-            className="btn btn-ghost border border-line px-2.5 py-1 text-[12px]"
+            className="btn btn-ghost btn-kecil"
           >
             <CheckCircle2 className="size-3.5" aria-hidden /> Aktifkan kembali
           </button>
         )
       )}
-      {pesan && !pesan.ok && <span className="text-[11.5px] text-danger">{pesan.teks}</span>}
+      {pesan && !pesan.ok && <span className="t-im text-danger">{pesan.teks}</span>}
     </div>
   );
 }

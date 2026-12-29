@@ -23,7 +23,7 @@ export const labelGateway = (g: string | null | undefined): string => (gatewaySa
 export const MODE_GATEWAY = {
   midtrans: { judul: "Hanya Midtrans", isi: "Semua metode bayar lewat Midtrans." },
   ipaymu: { judul: "Hanya iPaymu", isi: "Semua metode bayar lewat iPaymu." },
-  hybrid: { judul: "Hybrid (campuran)", isi: "Tiap metode bayar lewat provider yang kamu pilih. Metode yang tidak ada di Midtrans ditambal iPaymu." },
+  hybrid: { judul: "Hybrid (campuran)", isi: "Tiap metode bayar lewat provider yang Anda pilih. Metode yang tidak ada di Midtrans ditambal iPaymu." },
 } as const;
 export type ModeGateway = keyof typeof MODE_GATEWAY;
 export const modeGatewaySah = (x: unknown): x is ModeGateway => typeof x === "string" && Object.hasOwn(MODE_GATEWAY, x);

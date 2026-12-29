@@ -58,7 +58,7 @@ import { WaError, infoSesi } from "./wa";
  *
  * Anti-blokir, lebih ketat dari nomor CS karena nomor pengguna belum tentu "matang":
  *   - Batas harian, jeda acak, jam kirim, dan rem centang satu PER NOMOR. Rem satu nomor tidak menghentikan nomor lain;
- *     pemilik nomor diberi notifikasi dan melanjutkan sendiri dari tab Follow-up.
+ *     pemilik nomor diberi notifikasi dan melanjutkan sendiri dari menu Follow-up.
  *   - Nomor sehat (followup-aman.ts): soket tersambung stabil >= STABIL_MENIT dan tanpa tanda bahaya WhatsApp (401
  *     dicabut / 403 / error 463). Tanda bahaya = rem nomor itu langsung menyala (remBahayaUsaha) + pemilik diberi tahu.
  *   - Nomor baru: < NOMOR_BARU_HARI hari tanpa follow-up sama sekali, lalu sampai PEMANASAN_HARI hari dibatasi
@@ -384,8 +384,8 @@ async function periksaRem(nomor: Nomor, p: PerNomor): Promise<boolean> {
       jenis: "nomor",
       judul: { id: `Follow-up ${nomor.label} dihentikan otomatis`, en: `Follow-up on ${nomor.label} stopped automatically` },
       isi: {
-        id: `${alasan} Ini tanda nomor mulai diblokir atau dilaporkan. Cek nomornya di HP, lalu lanjutkan dari tab Follow-up bila sudah aman.`,
-        en: `${tak} of the last ${baris.length} follow-up messages were not delivered. This can mean the number is being blocked or reported. Check the phone, then resume from the Follow-up tab once it is safe.`,
+        id: `${alasan} Ini tanda nomor mulai diblokir atau dilaporkan. Cek nomornya di HP, lalu lanjutkan dari menu Follow-up bila sudah aman.`,
+        en: `${tak} of the last ${baris.length} follow-up messages were not delivered. This can mean the number is being blocked or reported. Check the phone, then resume from the Follow-up menu once it is safe.`,
       },
       tautan: `/nomor/${nomor.id}#followup`,
       kunci: `followup-rem:${nomor.id}:${t}`,
@@ -414,8 +414,8 @@ export async function remBahayaUsaha(nomor: Nomor, alasan: string): Promise<void
       jenis: "nomor",
       judul: { id: `Follow-up ${nomor.label} dihentikan otomatis`, en: `Follow-up on ${nomor.label} stopped automatically` },
       isi: {
-        id: `${teks} Pastikan nomornya normal di HP dan tersambung stabil minimal sehari, lalu lanjutkan dari tab Follow-up.`,
-        en: `WhatsApp signalled a restriction on this number (${alasan}), so follow-up was paused. Make sure the number works normally on the phone and stays connected for a day, then resume from the Follow-up tab.`,
+        id: `${teks} Pastikan nomornya normal di HP dan tersambung stabil minimal sehari, lalu lanjutkan dari menu Follow-up.`,
+        en: `WhatsApp signalled a restriction on this number (${alasan}), so follow-up was paused. Make sure the number works normally on the phone and stays connected for a day, then resume from the Follow-up menu.`,
       },
       tautan: `/nomor/${nomor.id}#followup`,
       kunci: `followup-bahaya:${nomor.id}:${t}`,

@@ -1,8 +1,6 @@
 import { Suspense } from "react";
 import { BannerSandbox } from "@/components/banner-sandbox";
 import type { Metadata, Viewport } from "next";
-import { LogOut } from "lucide-react";
-import { logoutAction } from "@/app/actions";
 import { NavBawahKerangka } from "@/components/navigasi";
 import { LoncengNotifikasi } from "@/components/notifikasi";
 import { Rangka } from "@/components/rangka";
@@ -19,7 +17,7 @@ export const metadata: Metadata = {
   manifest: "/admin.webmanifest",
   appleWebApp: { capable: true, title: "GerCep Admin" },
 };
-export const viewport: Viewport = { themeColor: "#0b1813" };
+export const viewport: Viewport = { themeColor: "#fff8eb" };
 
 /** Pemeriksa akses: bukan admin = 404 (keberadaan panel tidak dibocorkan). Di dalam Suspense supaya rangka tetap statis. */
 async function Penjaga() {
@@ -30,7 +28,7 @@ async function Penjaga() {
 /** Menu sesuai peran: Developer API hanya untuk peran developer. getUser di-memo per permintaan (berbagi query dengan Penjaga). */
 async function Menu({ bawah = false }: { bawah?: boolean }) {
   const user = await getUser();
-  const props = { mesin: modeMesin(), developer: user?.peran === "developer" };
+  const props = { mesin: modeMesin(), developer: user?.peran === "developer", akun: { nama: user?.nama || user?.email.split("@")[0] || "Admin", peran: user?.peran === "developer" ? "Developer" : "Admin" } };
   return bawah ? <NavAdminBawah {...props} /> : <NavAdmin {...props} />;
 }
 
@@ -41,33 +39,19 @@ export default function LayoutAdmin({ children }: LayoutProps<"/[lang]/admin">) 
     <Rangka
       beranda="/admin"
       lencana="Admin"
-      aksiSidebar={<LoncengNotifikasi gelap push />}
-      aksiAtas={<LoncengNotifikasi gelap push />}
+      aksiAtas={<LoncengNotifikasi push />}
       bawah={
         <Suspense fallback={<NavBawahKerangka />}>
           <Menu bawah />
         </Suspense>
       }
       sidebar={
-        <>
-          <Suspense fallback={<div className="flex-1" />}>
-            <Menu />
-          </Suspense>
-          <div className="border-t border-ink-line p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-            <form action={logoutAction}>
-              <button
-                type="submit"
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-ink-raised hover:text-ink-fg"
-              >
-                <LogOut className="size-4" aria-hidden />
-                Keluar
-              </button>
-            </form>
-          </div>
-        </>
+        <Suspense fallback={<div className="flex-1" />}>
+          <Menu />
+        </Suspense>
       }
     >
-      <main className="mx-auto w-full max-w-[1320px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 lg:px-10 lg:pt-10 lg:pb-16">
+      <main className="isi-dasbor mx-auto w-full max-w-[1184px] px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 lg:px-[72px] lg:py-11">
         <Suspense fallback={null}>
           <Penjaga />
         </Suspense>

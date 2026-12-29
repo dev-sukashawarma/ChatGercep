@@ -1,33 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  Bot,
-  Check,
-  ChevronDown,
-  Clock,
-  Copy,
-  Flame,
-  Loader2,
-  MessagesSquare,
-  MicOff,
-  RefreshCw,
-  Search,
-  ShieldAlert,
-  Snowflake,
-  Sun,
-  Smartphone,
-  Trash2,
-  User,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Check, Copy, Loader2, Search, WhatsAppIsi, X } from "@/components/ikon";
+import { ApiIsi, MatahariIsi, RobotIsi, Snowflake, UserIsi } from "@/components/ikon";
 import { bangunkanChatAction, bukanSpamAction, hapusPercakapanAction } from "@/app/actions";
 import type { T } from "@/lib/bahasa";
 import { angka, formatNomor, jamWib, kunciHariWib, tanggal, UMUR_HISTORI_HARI, waktuSingkatWib } from "@/lib/format";
-import type { ItemPercakapan, ItemPesan, PeranPesan, RingkasanPercakapan } from "@/lib/percakapan";
+import { tidakPerluJawab } from "@/lib/prospek-def";
+import type { ItemPercakapan, ItemPesan } from "@/lib/percakapan";
 import { useBahasa } from "./bahasa";
-import { Pill, TombolKonfirmasi } from "./ui";
+import { Avatar, type NadaAvatar, kelasButir, kelasSegmen } from "./pola";
+import { TombolKonfirmasi } from "./ui";
+import { useWaStatus } from "./wa-status";
 
 /** Render cetak tebal WhatsApp (*teks*) menjadi elemen <b>. */
 function TeksWa({ teks }: { teks: string }) {
@@ -46,15 +30,33 @@ function namaTampil(p: ItemPercakapan, t: T): string {
   return t(`Pelanggan #${p.id}`, `Customer #${p.id}`);
 }
 
-function awalanCuplikan(peran: PeranPesan, t: T): string {
-  if (peran === 1) return "AI: ";
-  if (peran === 2) return t("Admin: ", "You: ");
-  return "";
+/** Siapa yang memegang chat ini: hijau = AI, kuning = Anda, merah = masih menunggu jawaban. */
+function pemegang(p: ItemPercakapan): NadaAvatar {
+  if (p.pengirim_akhir === 1) return "ai";
+  if (p.pengirim_akhir === 2) return "anda";
+  if (p.spam === 1 || p.prospek >= 2) return "netral";
+  if (tidakPerluJawab(p.cuplikan)) return p.manusia_n > 0 && p.bot_n === 0 ? "anda" : p.bot_n > 0 ? "ai" : "netral";
+  return "tunggu";
+}
+
+function teksPemegang(p: ItemPercakapan, dijeda: boolean, t: T): [string, string] {
+  if (p.spam === 1) return [t("Spam, tidak dibalas AI", "Spam, not answered by the AI"), "text-danger"];
+  if (p.prospek === 3) return [t("Terdeteksi bot, AI berhenti membalas", "Looks like a bot, the AI stopped replying"), "text-muted"];
+  if (p.prospek === 2) return [t("Dibisukan, bukan calon pembeli", "Muted, not a buyer"), "text-muted"];
+  switch (pemegang(p)) {
+    case "ai":
+      return dijeda ? [t("Anda yang pegang, AI diam", "You're handling this, AI is quiet"), "text-kunyit-tua"] : [t("Dijawab AI", "Answered by the AI"), "text-accent-hover"];
+    case "anda":
+      return [t("Dijawab Anda", "Answered by you"), "text-kunyit-tua"];
+    case "tunggu":
+      return [t("Menunggu jawaban", "Waiting for a reply"), "text-danger"];
+    default:
+      return [t("Pesan baru", "New message"), "text-muted"];
+  }
 }
 
 export function HistoriPercakapan({
   numberId,
-  ringkasanAwal,
   daftarAwal,
   adaLagiAwal,
   pesanAwal,
@@ -62,20 +64,19 @@ export function HistoriPercakapan({
   kiniAwal,
 }: {
   numberId: number;
-  ringkasanAwal: RingkasanPercakapan;
   daftarAwal: ItemPercakapan[];
   adaLagiAwal: boolean;
   pesanAwal: ItemPesan[];
   adaSebelumnyaAwal: boolean;
   kiniAwal: number;
 }) {
-  const [ringkasan, setRingkasan] = useState<RingkasanPercakapan>(ringkasanAwal);
   const [daftar, setDaftar] = useState<ItemPercakapan[]>(daftarAwal);
   const [adaLagi, setAdaLagi] = useState<boolean>(adaLagiAwal);
   const [inputCari, setInputCari] = useState("");
   const [cariAktif, setCariAktif] = useState("");
-  /** Hanya lead serius (prospek hangat/panas, filter=lead). */
-  const [hanyaLead, setHanyaLead] = useState(false);
+  /** Hanya yang belum dijawab siapa pun (filter=menunggu). */
+  const [hanyaMenunggu, setHanyaMenunggu] = useState(false);
+  const [info, setInfo] = useState(false);
   const [memuatDaftar, setMemuatDaftar] = useState(false);
   const [memuatLagi, setMemuatLagi] = useState(false);
 
@@ -91,7 +92,6 @@ export function HistoriPercakapan({
   const { b, t } = useBahasa();
 
   const wadahPesanRef = useRef<HTMLDivElement>(null);
-  const bagianRef = useRef<HTMLElement>(null);
   const gulirKeBawahRef = useRef(true);
 
   const percakapanAktif = daftar.find((p) => p.id === aktifId) ?? null;
@@ -131,9 +131,7 @@ export function HistoriPercakapan({
       setAktifId(id);
       setDetailMobile(true);
       void muatPesan(id);
-      // HP: daftar berganti jadi isi chat; pastikan kepala panel terlihat, bukan tengah halaman.
-      const el = bagianRef.current;
-      if (el && window.matchMedia("(max-width: 767px)").matches && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+      setInfo(false);
     },
     [muatPesan]
   );
@@ -150,15 +148,14 @@ export function HistoriPercakapan({
     async (q: string, pilihPertama = false) => {
       setMemuatDaftar(true);
       try {
-        const params = new URLSearchParams({ number_id: String(numberId), ringkasan: "1" });
+        const params = new URLSearchParams({ number_id: String(numberId) });
         if (q) params.set("cari", q);
-        if (hanyaLead) params.set("filter", "lead");
+        if (hanyaMenunggu) params.set("filter", "menunggu");
         const res = await fetch(`/api/percakapan?${params.toString()}`, { cache: "no-store" });
         if (!res.ok) return;
-        const d = (await res.json()) as { daftar: ItemPercakapan[]; adaLagi: boolean; ringkasan?: RingkasanPercakapan };
+        const d = (await res.json()) as { daftar: ItemPercakapan[]; adaLagi: boolean };
         setDaftar(d.daftar);
         setAdaLagi(d.adaLagi);
-        if (d.ringkasan) setRingkasan(d.ringkasan);
         setKini(Math.floor(Date.now() / 1000));
         if (pilihPertama) {
           const idBaru = d.daftar[0]?.id ?? null;
@@ -173,18 +170,17 @@ export function HistoriPercakapan({
         setMemuatDaftar(false);
       }
     },
-    [numberId, muatPesan, hanyaLead]
+    [numberId, muatPesan, hanyaMenunggu]
   );
 
-  // Jalankan query saat kata kunci pencarian berubah dari keadaan awal.
-  const pertamaRef = useRef(true);
+  // Muat ulang hanya bila kata kunci / saringannya benar-benar berubah; daftar pertama sudah dikirim server.
+  const saringanRef = useRef("|false");
   useEffect(() => {
-    if (pertamaRef.current) {
-      pertamaRef.current = false;
-      return;
-    }
+    const kunci = `${cariAktif}|${hanyaMenunggu}`;
+    if (saringanRef.current === kunci) return;
+    saringanRef.current = kunci;
     void muatUlangDaftar(cariAktif, true);
-  }, [cariAktif, muatUlangDaftar]);
+  }, [cariAktif, hanyaMenunggu, muatUlangDaftar]);
 
   async function muatLebihBanyakPercakapan() {
     if (!adaLagi || memuatLagi || daftar.length === 0) return;
@@ -197,7 +193,7 @@ export function HistoriPercakapan({
         sebelum_id: String(terakhir.id),
       });
       if (cariAktif) params.set("cari", cariAktif);
-      if (hanyaLead) params.set("filter", "lead");
+      if (hanyaMenunggu) params.set("filter", "menunggu");
       const res = await fetch(`/api/percakapan?${params.toString()}`, { cache: "no-store" });
       if (!res.ok) return;
       const d = (await res.json()) as { daftar: ItemPercakapan[]; adaLagi: boolean };
@@ -239,9 +235,9 @@ export function HistoriPercakapan({
     if (menyegarkan) return;
     setMenyegarkan(true);
     try {
-      const params = new URLSearchParams({ number_id: String(numberId), ringkasan: "1" });
+      const params = new URLSearchParams({ number_id: String(numberId) });
       if (cariAktif) params.set("cari", cariAktif);
-      if (hanyaLead) params.set("filter", "lead");
+      if (hanyaMenunggu) params.set("filter", "menunggu");
       const janjiDaftar = fetch(`/api/percakapan?${params.toString()}`, { cache: "no-store" });
       const idTerakhir = pesan.length > 0 ? pesan[pesan.length - 1].id : 0;
       const janjiPesan =
@@ -254,10 +250,9 @@ export function HistoriPercakapan({
 
       const [resDaftar, resPesan] = await Promise.all([janjiDaftar, janjiPesan]);
       if (resDaftar.ok) {
-        const d = (await resDaftar.json()) as { daftar: ItemPercakapan[]; adaLagi: boolean; ringkasan?: RingkasanPercakapan };
+        const d = (await resDaftar.json()) as { daftar: ItemPercakapan[]; adaLagi: boolean };
         setDaftar(d.daftar);
         setAdaLagi(d.adaLagi);
-        if (d.ringkasan) setRingkasan(d.ringkasan);
         setKini(Math.floor(Date.now() / 1000));
         if (aktifId === null && d.daftar[0]) {
           setAktifId(d.daftar[0].id);
@@ -278,7 +273,7 @@ export function HistoriPercakapan({
     } finally {
       setMenyegarkan(false);
     }
-  }, [menyegarkan, numberId, cariAktif, hanyaLead, pesan, aktifId, muatPesan]);
+  }, [menyegarkan, numberId, cariAktif, hanyaMenunggu, pesan, aktifId, muatPesan]);
 
   // Penyegaran ringan otomatis tiap 15 detik HANYA bila tab browser sedang terbuka/terlihat.
   useEffect(() => {
@@ -304,6 +299,7 @@ export function HistoriPercakapan({
     if (aktifId === null) return { ok: false, pesan: t("Pilih percakapan dulu.", "Select a conversation first.") };
     const h = await hapusPercakapanAction(numberId, aktifId);
     if (h.ok) {
+      setInfo(false); // jangan biarkan dialognya berganti isi ke pelanggan berikutnya
       setDetailMobile(false);
       await muatUlangDaftar(cariAktif, true); // daftar + ringkasan terbaru, pilih yang teratas
     }
@@ -331,469 +327,351 @@ export function HistoriPercakapan({
     }
   }
 
-  async function hapusSemua() {
-    const h = await hapusPercakapanAction(numberId);
-    if (h.ok) {
-      setDaftar([]);
-      setAdaLagi(false);
-      setAktifId(null);
-      setPesan([]);
-      setAdaSebelumnya(false);
-      setDetailMobile(false);
-      setRingkasan({ total_percakapan: 0, total_masuk: 0, total_bot: 0, total_manusia: 0 });
+  // Dibuka dari Beranda / Pelanggan (?chat=ID): pilih chat itu, lalu bersihkan alamatnya.
+  const dibukaRef = useRef(false);
+  useEffect(() => {
+    const buka = (id: number) => {
+      setHanyaMenunggu(false);
+      setAktifId(id);
+      setDetailMobile(true);
+      void (async () => {
+        const res = await fetch(`/api/percakapan?number_id=${numberId}&percakapan_id=${id}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const d = (await res.json()) as { percakapan: ItemPercakapan; pesan: ItemPesan[]; adaSebelumnya: boolean };
+        gulirKeBawahRef.current = true;
+        setPesan(d.pesan);
+        setAdaSebelumnya(d.adaSebelumnya);
+        setDaftar((l) => (l.some((x) => x.id === id) ? l.map((x) => (x.id === id ? d.percakapan : x)) : [d.percakapan, ...l]));
+      })();
+    };
+    const dariLuar = (e: Event) => buka((e as CustomEvent<number>).detail);
+    window.addEventListener("chat:buka", dariLuar);
+    if (!dibukaRef.current) {
+      dibukaRef.current = true;
+      const u = new URL(location.href);
+      const id = Number(u.searchParams.get("chat"));
+      if (id) {
+        u.searchParams.delete("chat");
+        history.replaceState(history.state, "", u);
+        buka(id);
+      }
     }
-    return h;
-  }
+    return () => window.removeEventListener("chat:buka", dariLuar);
+  }, [numberId]);
+
+  const menunggu = useWaStatus().data?.menunggu?.[numberId] ?? 0;
+  const p = percakapanAktif;
+  const dijeda = !!p && p.jeda_sampai > kini;
+  const satuHari = pesan.length > 0 && kunciHariWib(pesan[0].waktu) === kunciHariWib(kini);
 
   return (
-    <section ref={bagianRef} id="histori" className="card overflow-hidden">
-      {/* Header & Ringkasan Statistik */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-            <MessagesSquare className="size-4" aria-hidden />
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[15px] font-bold tracking-tight">{t("Histori percakapan", "Conversation history")}</h2>
-              <Pill nada="abu">
-                {angka(ringkasan.total_percakapan, b)} {t("pelanggan", ringkasan.total_percakapan === 1 ? "customer" : "customers")}
-              </Pill>
-            </div>
-            <p className="hint mt-0.5">
-              {ringkasan.total_percakapan === 0
-                ? t(
-                    "Belum ada percakapan yang tercatat di nomor ini. Pesan pelanggan, balasan AI, dan balasan manusia dari HP akan muncul terstruktur di sini.",
-                    "No conversations recorded on this number yet. Customer messages, AI replies, and your replies from the phone will appear here, neatly organized.",
-                  )
-                : t(
-                    `${angka(ringkasan.total_masuk)} pesan pelanggan · ${angka(ringkasan.total_bot)} balasan AI · ${angka(ringkasan.total_manusia)} balasan manusia`,
-                    `${angka(ringkasan.total_masuk, b)} customer ${ringkasan.total_masuk === 1 ? "message" : "messages"} · ${angka(ringkasan.total_bot, b)} AI ${ringkasan.total_bot === 1 ? "reply" : "replies"} · ${angka(ringkasan.total_manusia, b)} human ${ringkasan.total_manusia === 1 ? "reply" : "replies"}`,
-                  )}
-            </p>
-            <p className="hint mt-1 flex items-center gap-1.5">
-              <Clock className="size-3.5 shrink-0" aria-hidden />
-              {t(
-                `Riwayat chat disimpan ${UMUR_HISTORI_HARI} hari. Pesan yang lebih lama terhapus otomatis.`,
-                `Chat history is kept for ${UMUR_HISTORI_HARI} days; older messages are deleted automatically. Times are in WIB (UTC+7).`,
-              )}
-            </p>
+    <section id="histori" aria-label={t("Chat pelanggan", "Customer chats")} data-tur="histori" className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)]">
+      {/* ---------- Daftar chat ---------- */}
+      <div className={`min-h-0 flex-col gap-4 px-4 pt-5 lg:border-r lg:border-line lg:pt-7 ${detailMobile ? "hidden lg:flex" : "flex"}`}>
+        <h1 className="t-h px-2 max-lg:text-[28px]">{t("Chat", "Chats")}</h1>
+        <div>
+          <div role="group" aria-label={t("Saring chat", "Filter chats")} className={kelasSegmen}>
+            {[
+              { m: true, label: menunggu > 0 ? t(`Menunggu ${menunggu > 50 ? "50+" : menunggu}`, `Waiting ${menunggu > 50 ? "50+" : menunggu}`) : t("Menunggu", "Waiting") },
+              { m: false, label: t("Semua", "All") },
+            ].map((o) => (
+              <button key={String(o.m)} type="button" aria-pressed={hanyaMenunggu === o.m} data-analitik={o.m ? "Chat: menunggu" : "Chat: semua"} onClick={() => setHanyaMenunggu(o.m)} className={kelasButir(hanyaMenunggu === o.m)}>
+                {o.label}
+              </button>
+            ))}
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {ringkasan.total_percakapan > 0 && (
-            <TombolKonfirmasi
-              label={t("Hapus semua", "Delete all")}
-              tanya={t(
-                `Hapus ${angka(ringkasan.total_percakapan)} percakapan beserta isinya? Tidak bisa dikembalikan.`,
-                `Delete ${angka(ringkasan.total_percakapan, b)} ${ringkasan.total_percakapan === 1 ? "conversation" : "conversations"} and all their messages? This can't be undone.`,
-              )}
-              ya={t("Ya, hapus semua", "Yes, delete all")}
-              aksi={hapusSemua}
-              className="btn btn-danger h-9 sm:h-8 px-3 text-xs"
-              ikon={<Trash2 className="size-3.5" aria-hidden />}
-            />
+        <div role="search" className="relative">
+          <Search className="pointer-events-none absolute top-[15px] left-[15.5px] size-5 text-faint" aria-hidden />
+          <input
+            type="text"
+            value={inputCari}
+            onChange={(e) => setInputCari(e.target.value)}
+            maxLength={80}
+            placeholder={t("Cari nama atau isi chat", "Search name or message")}
+            aria-label={t("Cari chat", "Search chats")}
+            className="field pr-11 pl-[45px]"
+          />
+          {inputCari && (
+            <button type="button" onClick={() => setInputCari("")} aria-label={t("Hapus pencarian", "Clear search")} className="absolute top-[5px] right-1.5 grid size-10 place-items-center rounded-lg text-faint hover:text-fg">
+              <X className="size-4" aria-hidden />
+            </button>
           )}
-          <button
-            type="button"
-            onClick={() => void segarkan()}
-            disabled={menyegarkan}
-            className="btn btn-ghost h-9 sm:h-8 px-3 text-xs"
-            aria-label={t("Segarkan histori percakapan", "Refresh conversation history")}
-          >
-            <RefreshCw className={`size-3.5 ${menyegarkan ? "animate-spin" : ""}`} aria-hidden />
-            {t("Segarkan", "Refresh")}
-          </button>
-        </div>
-      </div>
-
-      {/* Panel Utama: Daftar Percakapan (Kiri) + Rincian Gelembung Chat (Kanan) */}
-      <div className="grid md:h-[620px] md:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
-        {/* Kolom Kiri: Pencarian dan Daftar Percakapan */}
-        <div className={`min-h-0 flex-col md:border-r md:border-line ${detailMobile ? "hidden md:flex" : "flex"}`}>
-          <div className="border-b border-line p-3.5">
-            {/* Custom Search Bar (tanpa native type="search") */}
-            <div role="search" className="relative flex items-center">
-              <Search className="pointer-events-none absolute left-3 size-4 text-faint" aria-hidden />
-              <input
-                type="text"
-                value={inputCari}
-                onChange={(e) => setInputCari(e.target.value)}
-                maxLength={80}
-                placeholder={t("Cari nama, nomor WA, atau isi pesan…", "Search name, WhatsApp number, or message…")}
-                aria-label={t("Cari percakapan", "Search conversations")}
-                className="field py-2 pr-9 pl-9 sm:py-1.5 sm:text-[13px]"
-              />
-              {inputCari && (
-                <button
-                  type="button"
-                  onClick={() => setInputCari("")}
-                  aria-label={t("Hapus pencarian", "Clear search")}
-                  className="absolute right-1.5 grid size-7 place-items-center rounded-md text-faint hover:bg-subtle hover:text-fg"
-                >
-                  <X className="size-3.5" aria-hidden />
-                </button>
-              )}
-            </div>
-            <div role="group" aria-label={t("Saring percakapan", "Filter conversations")} className="mt-2.5 flex gap-1.5">
-              {[
-                { lead: false, label: t("Semua", "All") },
-                { lead: true, label: t("Lead serius", "Serious leads") },
-              ].map((o) => (
-                <button
-                  key={String(o.lead)}
-                  type="button"
-                  aria-pressed={hanyaLead === o.lead}
-                  data-analitik={o.lead ? "Histori: filter lead serius" : "Histori: semua percakapan"}
-                  onClick={() => setHanyaLead(o.lead)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-[12px] font-semibold transition-colors sm:min-h-8 ${hanyaLead === o.lead ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-subtle hover:text-fg"}`}
-                >
-                  {o.lead && <Flame className="size-3.5" aria-hidden />}
-                  {o.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Daftar Percakapan */}
-          <div className="max-h-[65svh] min-h-0 flex-1 overflow-y-auto md:max-h-none">
-            {memuatDaftar ? (
-              <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-muted">
-                <Loader2 className="size-4 animate-spin" aria-hidden /> {t("Memuat percakapan…", "Loading conversations…")}
-              </div>
-            ) : daftar.length === 0 ? (
-              <div className="px-5 py-14 text-center">
-                <p className="text-[13.5px] font-semibold text-fg">
-                  {cariAktif
-                    ? t("Tidak ada percakapan yang cocok", "No matching conversations")
-                    : hanyaLead
-                      ? t("Belum ada lead serius", "No serious leads yet")
-                      : t("Belum ada histori percakapan", "No conversation history yet")}
-                </p>
-                <p className="hint mt-1">
-                  {cariAktif
-                    ? t("Coba ubah kata kunci pencarian.", "Try a different search term.")
-                    : hanyaLead
-                      ? t(
-                          "Lead serius = calon pembeli yang sudah tanya harga, stok, atau cara order (Hangat), atau siap bayar (Panas). Dinilai AI otomatis.",
-                          "Serious leads are buyers who asked about price, stock, or ordering (Warm), or are ready to pay (Hot). Rated by the AI automatically.",
-                        )
-                      : t(
-                        "Saat pelanggan mengirim chat ke nomor WhatsApp ini, percakapannya langsung tampil di sini.",
-                        "When customers message this WhatsApp number, their conversations show up here right away.",
-                      )}
-                </p>
-              </div>
-            ) : (
-              <ul data-analitik-privat className="divide-y divide-line">
-                {daftar.map((item) => {
-                  const terpilih = item.id === aktifId;
-                  const dijeda = item.jeda_sampai > kini;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        data-analitik="Buka percakapan"
-                        onClick={() => pilihPercakapan(item.id)}
-                        className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors ${
-                          terpilih ? "bg-accent-soft/55" : "hover:bg-subtle/60"
-                        }`}
-                      >
-                        <span
-                          className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                            terpilih ? "bg-accent text-on-accent" : "bg-subtle text-muted"
-                          }`}
-                        >
-                          <User className="size-4" aria-hidden />
-                        </span>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <p className="truncate text-[13.5px] font-semibold text-fg">{namaTampil(item, t)}</p>
-                            <span className="shrink-0 text-[11px] text-faint tabular-nums">{waktuSingkatWib(item.terakhir_pada, kini, b)}</span>
-                          </div>
-
-                          {item.nama && item.telepon && (
-                            <p className="truncate text-[11.5px] text-muted tabular-nums">{formatNomor(item.telepon)}</p>
-                          )}
-
-                          <p className="mt-0.5 truncate text-[12.5px] text-muted">
-                            <span className="font-medium text-fg">{awalanCuplikan(item.pengirim_akhir, t)}</span>
-                            {item.cuplikan || "—"}
-                          </p>
-
-                          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-                            <span className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 font-semibold text-accent tabular-nums">
-                              <Bot className="size-3" aria-hidden /> {item.bot_n}
-                            </span>
-                            {item.manusia_n > 0 && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-warning-soft px-1.5 py-0.5 font-semibold text-warning tabular-nums">
-                                <Smartphone className="size-3" aria-hidden /> {item.manusia_n}
-                              </span>
-                            )}
-                            {dijeda && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-subtle px-1.5 py-0.5 font-medium text-muted">
-                                <Clock className="size-3" aria-hidden /> {t("Dijeda manusia", "Paused by you")}
-                              </span>
-                            )}
-                            <LencanaMinat minat={item.minat} t={t} />
-                            {item.spam === 1 && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-danger-soft px-1.5 py-0.5 font-semibold text-danger">
-                                <ShieldAlert className="size-3" aria-hidden /> Spam
-                              </span>
-                            )}
-                            {item.prospek >= 2 && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-subtle px-1.5 py-0.5 font-medium text-muted">
-                                <MicOff className="size-3" aria-hidden /> {item.prospek === 3 ? "Bot" : t("Dibisukan", "Muted")}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-
-            {adaLagi && (
-              <div className="border-t border-line p-3">
-                <button
-                  type="button"
-                  onClick={() => void muatLebihBanyakPercakapan()}
-                  disabled={memuatLagi}
-                  className="btn btn-ghost h-9 sm:h-8 w-full text-xs"
-                >
-                  {memuatLagi ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <ChevronDown className="size-3.5" aria-hidden />}
-                  {t("Muat percakapan lainnya", "Load more conversations")}
-                </button>
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* Kolom Kanan: Rincian Gelembung Percakapan */}
-        <div className={`min-h-0 min-w-0 flex-col bg-subtle/35 ${detailMobile ? "flex" : "hidden md:flex"}`}>
-          {!percakapanAktif ? (
-            <div className="m-auto px-6 py-16 text-center">
-              <span className="mx-auto mb-3 grid size-11 place-items-center rounded-2xl bg-subtle text-muted">
-                <MessagesSquare className="size-5" aria-hidden />
-              </span>
-              <p className="text-[14px] font-semibold text-fg">{t("Pilih percakapan", "Select a conversation")}</p>
-              <p className="hint mt-1 max-w-xs">
-                {t(
-                  "Klik salah satu pelanggan di sebelah kiri untuk melihat seluruh riwayat tanya-jawabnya.",
-                  "Click a customer on the left to see their full conversation.",
-                )}
+        <div className="relative -mx-4 min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+          {memuatDaftar ? (
+            <p className="t-ik flex items-center justify-center gap-2 py-16 text-muted">
+              <Loader2 className="size-4 animate-spin" aria-hidden /> {t("Memuat chat…", "Loading chats…")}
+            </p>
+          ) : daftar.length === 0 ? (
+            <div className="px-3 py-10">
+              <p className="t-ln">
+                {cariAktif ? t("Tidak ada chat yang cocok", "No matching chats") : hanyaMenunggu ? t("Tidak ada yang menunggu", "Nobody is waiting") : t("Belum ada chat", "No chats yet")}
+              </p>
+              <p className="t-ik mt-1 text-muted">
+                {cariAktif
+                  ? t("Coba kata kunci lain.", "Try a different search term.")
+                  : hanyaMenunggu
+                    ? t("Semua chat sudah dijawab AI atau Anda.", "Every chat has been answered by the AI or by you.")
+                    : t("Saat pelanggan mengirim pesan ke nomor ini, chatnya langsung tampil di sini.", "When customers message this number, their chats show up here right away.")}
               </p>
             </div>
           ) : (
-            <>
-              {/* Header Percakapan Terpilih */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 sm:px-5">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setDetailMobile(false)}
-                    aria-label={t("Kembali ke daftar percakapan", "Back to conversation list")}
-                    className="-ml-1 grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-subtle hover:text-fg md:hidden"
-                  >
-                    <ArrowLeft className="size-4" aria-hidden />
-                  </button>
-                  <div data-analitik-privat className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-[14px] font-bold text-fg">{namaTampil(percakapanAktif, t)}</p>
-                      {percakapanAktif.jeda_sampai > kini && <Pill nada="kuning">{t("AI sedang jeda (ditangani manusia)", "AI paused (handled by you)")}</Pill>}
-                      {percakapanAktif.spam === 1 && <Pill nada="merah">Spam</Pill>}
-                      {percakapanAktif.prospek === 1 && <Pill nada="hijau">{t("Prospek", "Lead")}</Pill>}
-                      <LencanaMinat minat={percakapanAktif.minat} t={t} besar />
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
-                      {percakapanAktif.telepon && (
-                        <button
-                          type="button"
-                          data-analitik="Salin nomor WhatsApp"
-                          onClick={() => void salinNomor(percakapanAktif.telepon!)}
-                          title={t("Salin nomor WhatsApp", "Copy WhatsApp number")}
-                          className="inline-flex items-center gap-1 font-medium text-muted tabular-nums hover:text-fg"
-                        >
-                          {formatNomor(percakapanAktif.telepon)}
-                          {tersalin ? <Check className="size-3 text-success" aria-hidden /> : <Copy className="size-3 text-faint" aria-hidden />}
-                        </button>
-                      )}
-                      <span>
-                        {t(
-                          `${angka(percakapanAktif.masuk_n)} masuk · ${angka(percakapanAktif.bot_n)} AI · ${angka(percakapanAktif.manusia_n)} manusia`,
-                          `${angka(percakapanAktif.masuk_n, b)} in · ${angka(percakapanAktif.bot_n, b)} AI · ${angka(percakapanAktif.manusia_n, b)} you`,
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                {/* key: konfirmasi yang sedang terbuka tertutup lagi saat pindah percakapan. */}
-                <TombolKonfirmasi
-                  key={percakapanAktif.id}
-                  label={t("Hapus", "Delete")}
-                  tanya={t("Hapus percakapan ini beserta isinya?", "Delete this conversation and all its messages?")}
-                  ya={t("Ya, hapus", "Yes, delete")}
-                  aksi={hapusSatu}
-                  className="btn btn-danger h-9 sm:h-8 px-2.5 text-xs"
-                  ikon={<Trash2 className="size-3.5" aria-hidden />}
-                />
-              </div>
-
-              {percakapanAktif.spam === 1 && (
-                <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-danger-soft/60 px-4 py-2.5 text-[12.5px] sm:px-5">
-                  <p className="min-w-0 flex-1 text-fg">
-                    <span className="font-semibold text-danger">{t("AI tidak membalas pesan spam di chat ini.", "AI doesn't reply to spam in this chat.")}</span>{" "}
-                    {percakapanAktif.spam_alasan && <span className="text-muted">{percakapanAktif.spam_alasan}.</span>}
-                  </p>
-                  <button type="button" onClick={() => void bukanSpam(percakapanAktif.id)} disabled={menandai} className="btn btn-ghost h-9 sm:h-8 border border-line bg-surface px-3 text-xs">
-                    {menandai && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
-                    {t("Bukan spam, balas seperti biasa", "Not spam, reply as usual")}
-                  </button>
-                </div>
-              )}
-
-              {percakapanAktif.prospek >= 2 && (
-                <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-subtle px-4 py-2.5 text-[12.5px] sm:px-5">
-                  <p className="min-w-0 flex-1 text-fg">
-                    <span className="font-semibold">{percakapanAktif.prospek === 3
-                        ? t("AI berhenti membalas: lawan bicara terdeteksi bot.", "AI stopped replying: the other side looks like a bot.")
-                        : t("AI tidak lagi melayani chat ini: dinilai bukan prospek.", "AI no longer serves this chat: judged not to be a lead.")}</span>{" "}
-                    <span className="text-muted">
-                      {percakapanAktif.prospek_alasan ? `${percakapanAktif.prospek_alasan}. ` : ""}
-                      {percakapanAktif.prospek === 3
-                        ? t("Dicoba lagi otomatis setelah 6 jam.", "It will try again automatically after 6 hours.")
-                        : t(
-                            "Otomatis dilayani lagi bila kontak ini menanyakan hal seputar usaha Anda.",
-                            "It's served again automatically if this contact asks about your business.",
-                          )}
-                    </span>
-                  </p>
-                  <button type="button" onClick={() => void bangunkan(percakapanAktif.id)} disabled={menandai} className="btn btn-ghost h-9 sm:h-8 border border-line bg-surface px-3 text-xs">
-                    {menandai && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
-                    {t("Layani lagi", "Serve again")}
-                  </button>
-                </div>
-              )}
-
-              {/* Ruang Gelembung Pesan */}
-              <div
-                ref={wadahPesanRef}
-                data-analitik-privat
-                className="flex h-[62svh] min-h-80 flex-col gap-2.5 overflow-y-auto px-3 py-4 sm:px-5 md:h-auto md:min-h-0 md:flex-1"
-              >
-                {!adaSebelumnya && !memuatPesan && pesan.length > 0 && (
-                  <p className="mb-1 text-center text-[11.5px] text-faint">
-                    {t(
-                      `Pesan yang lebih lama dari ${UMUR_HISTORI_HARI} hari terhapus otomatis.`,
-                      `Messages older than ${UMUR_HISTORI_HARI} days are deleted automatically.`,
-                    )}
-                  </p>
-                )}
-                {adaSebelumnya && (
-                  <div className="mb-1 flex justify-center">
+            <ul data-analitik-privat className="space-y-0.5">
+              {daftar.map((item) => {
+                const nama = namaTampil(item, t);
+                const [ket] = teksPemegang(item, item.jeda_sampai > kini, t);
+                return (
+                  <li key={item.id}>
                     <button
                       type="button"
-                      data-analitik="Muat pesan sebelumnya"
-                      onClick={() => void muatPesanSebelumnya()}
-                      disabled={memuatSebelumnya}
-                      className="btn btn-ghost h-7 px-3 text-xs"
+                      data-analitik="Buka percakapan"
+                      aria-current={item.id === aktifId ? "true" : undefined}
+                      onClick={() => pilihPercakapan(item.id)}
+                      className={`flex h-[76px] w-full items-center gap-3.5 rounded-[14px] px-3 text-left transition-colors ${item.id === aktifId ? "lg:bg-santan" : "hover:bg-santan/60"}`}
                     >
-                      {memuatSebelumnya && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
-                      {t("Muat pesan sebelumnya", "Load earlier messages")}
+                      <Avatar nama={nama} nada={pemegang(item)} />
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="flex items-center gap-2">
+                          <span className="t-ln min-w-0 flex-1 truncate">{nama}</span>
+                          <span className="t-im shrink-0 text-muted">{waktuSingkatWib(item.terakhir_pada, kini, b)}</span>
+                        </span>
+                        <span className="t-ik truncate text-muted">{item.cuplikan || "…"}</span>
+                      </span>
+                      <span className="sr-only">({ket})</span>
                     </button>
-                  </div>
-                )}
-
-                {memuatPesan ? (
-                  <div className="m-auto flex items-center gap-2 py-12 text-[13px] text-muted">
-                    <Loader2 className="size-4 animate-spin" aria-hidden /> {t("Memuat isi percakapan…", "Loading messages…")}
-                  </div>
-                ) : pesan.length === 0 ? (
-                  <p className="m-auto text-center text-[13px] text-faint">{t("Belum ada pesan di percakapan ini.", "No messages in this conversation yet.")}</p>
-                ) : (
-                  pesan.map((m, idx) => {
-                    const hariIni = kunciHariWib(m.waktu);
-                    const hariSebelum = idx > 0 ? kunciHariWib(pesan[idx - 1].waktu) : null;
-                    const tampilkanHari = hariIni !== hariSebelum;
-                    const dariPelanggan = m.peran === 0;
-                    const dariBot = m.peran === 1;
-
-                    return (
-                      <div key={m.id} className="flex flex-col gap-2">
-                        {tampilkanHari && (
-                          <div className="my-1 flex justify-center">
-                            <span className="rounded-full border border-line bg-surface px-3 py-0.5 text-[11px] font-semibold text-muted">
-                              {tanggal(m.waktu, b)}
-                            </span>
-                          </div>
-                        )}
-
-                        <div className={`flex max-w-[88%] min-w-0 flex-col sm:max-w-[80%] ${dariPelanggan ? "self-start" : "self-end"}`}>
-                          <div
-                            className={`rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] ${
-                              dariPelanggan
-                                ? "rounded-bl-md border border-line bg-surface text-fg"
-                                : dariBot
-                                  ? "rounded-br-md bg-accent text-on-accent"
-                                  : "rounded-br-md border border-line-strong bg-warning-soft text-fg"
-                            }`}
-                          >
-                            <div
-                              className={`mb-1 flex items-center justify-between gap-3 text-[11px] font-semibold ${
-                                dariPelanggan ? "text-muted" : dariBot ? "text-on-accent/85" : "text-warning"
-                              }`}
-                            >
-                              <span className="inline-flex items-center gap-1">
-                                {dariPelanggan ? (
-                                  <>
-                                    <User className="size-3" aria-hidden /> {t("Pelanggan", "Customer")}
-                                  </>
-                                ) : dariBot ? (
-                                  <>
-                                    <Bot className="size-3" aria-hidden /> {t("Balasan AI", "AI reply")}
-                                  </>
-                                ) : (
-                                  <>
-                                    <Smartphone className="size-3" aria-hidden /> {t("Balasan Manusia (HP)", "You (phone)")}
-                                  </>
-                                )}
-                              </span>
-                              <span className="font-normal tabular-nums">{jamWib(m.waktu, b)} WIB</span>
-                            </div>
-
-                            <div>
-                              <TeksWa teks={m.teks} />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {adaLagi && !memuatDaftar && (
+            <button type="button" onClick={() => void muatLebihBanyakPercakapan()} disabled={memuatLagi} className="btn btn-ghost btn-kecil mt-3 w-full">
+              {memuatLagi && <Loader2 className="animate-spin" aria-hidden />}
+              {t("Muat chat lainnya", "Load more chats")}
+            </button>
           )}
         </div>
       </div>
+
+      {/* ---------- Percakapan ---------- */}
+      <div className={`min-h-0 min-w-0 flex-col ${detailMobile ? "flex" : "hidden lg:flex"}`}>
+        {!p ? (
+          <div className="grid flex-1 place-items-center bg-santan px-6 text-center">
+            <p className="t-in text-muted">{t("Pilih chat di sebelah kiri untuk membaca isinya.", "Pick a chat on the left to read it.")}</p>
+          </div>
+        ) : (
+          <>
+            <header className="flex h-[72px] shrink-0 items-center gap-3 border-b border-line px-4 lg:h-[84px] lg:gap-3.5 lg:px-7">
+              <button type="button" onClick={() => setDetailMobile(false)} aria-label={t("Kembali ke daftar chat", "Back to chat list")} className="-ml-2 grid size-11 shrink-0 place-items-center rounded-xl text-muted lg:hidden">
+                <ArrowLeft className="size-5" aria-hidden />
+              </button>
+              <Avatar nama={namaTampil(p, t)} nada={pemegang(p)} />
+              <div data-analitik-privat className="flex min-w-0 flex-1 flex-col gap-px">
+                <h2 className="t-k truncate">{namaTampil(p, t)}</h2>
+                <p className={`t-ik truncate ${teksPemegang(p, dijeda, t)[1]}`}>{teksPemegang(p, dijeda, t)[0]}</p>
+              </div>
+              <button type="button" onClick={() => setInfo(true)} aria-haspopup="dialog" className="btn btn-ghost btn-kecil shrink-0">
+                <span className="sm:hidden">{t("Info", "Info")}</span>
+                <span className="max-sm:hidden">{t("Info pelanggan", "Customer info")}</span>
+              </button>
+            </header>
+
+            <div ref={wadahPesanRef} data-analitik-privat className="relative flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-santan p-4 lg:p-7">
+              <div className="mt-auto" />
+              {adaSebelumnya && !memuatPesan && (
+                <button type="button" data-analitik="Muat pesan sebelumnya" onClick={() => void muatPesanSebelumnya()} disabled={memuatSebelumnya} className="btn btn-ghost btn-kecil self-center">
+                  {memuatSebelumnya && <Loader2 className="animate-spin" aria-hidden />}
+                  {t("Muat pesan sebelumnya", "Load earlier messages")}
+                </button>
+              )}
+              {memuatPesan ? (
+                <p className="t-ik m-auto flex items-center gap-2 text-muted">
+                  <Loader2 className="size-4 animate-spin" aria-hidden /> {t("Memuat isi chat…", "Loading messages…")}
+                </p>
+              ) : pesan.length === 0 ? (
+                <p className="t-ik m-auto text-muted">{t("Belum ada pesan di chat ini.", "No messages in this chat yet.")}</p>
+              ) : (
+                pesan.map((m, i) => (
+                  <Pesan key={m.id} m={m} hari={!satuHari && (i === 0 || kunciHariWib(m.waktu) !== kunciHariWib(pesan[i - 1].waktu)) ? tanggal(m.waktu, b) : null} />
+                ))
+              )}
+            </div>
+
+            <footer className="flex min-h-[72px] shrink-0 items-center gap-4 border-t border-line px-4 py-3 lg:h-[88px] lg:px-7">
+              {p.spam === 1 ? (
+                <>
+                  <p className="t-in min-w-0 flex-1 text-muted max-lg:text-[15px]">{t("AI tidak membalas spam di chat ini.", "The AI doesn't reply to spam in this chat.")}</p>
+                  <button type="button" onClick={() => void bukanSpam(p.id)} disabled={menandai} className="btn btn-ghost shrink-0">
+                    {menandai && <Loader2 className="animate-spin" aria-hidden />}
+                    {t("Bukan spam", "Not spam")}
+                  </button>
+                </>
+              ) : p.prospek >= 2 ? (
+                <>
+                  <p className="t-in min-w-0 flex-1 text-muted max-lg:text-[15px]">{p.prospek === 3 ? t("AI berhenti karena lawan bicara terdeteksi bot.", "The AI stopped because the other side looks like a bot.") : t("AI tidak lagi melayani chat ini.", "The AI no longer serves this chat.")}</p>
+                  <button type="button" onClick={() => void bangunkan(p.id)} disabled={menandai} className="btn btn-ghost shrink-0">
+                    {menandai && <Loader2 className="animate-spin" aria-hidden />}
+                    {t("Layani lagi", "Serve again")}
+                  </button>
+                </>
+              ) : (
+                <p className="t-in min-w-0 flex-1 text-muted max-lg:text-[15px]">{t("Mau menjawab sendiri? AI otomatis diam.", "Want to answer yourself? The AI steps back.")}</p>
+              )}
+              {p.telepon && (
+                <a href={`https://wa.me/${p.telepon}`} target="_blank" rel="noopener noreferrer" data-analitik="Chat: balas di WhatsApp" className="btn btn-primary shrink-0">
+                  <WhatsAppIsi aria-hidden /> <span className="sm:hidden">{t("Balas", "Reply")}</span>
+                  <span className="max-sm:hidden">{t("Balas di WhatsApp", "Reply on WhatsApp")}</span>
+                </a>
+              )}
+            </footer>
+          </>
+        )}
+      </div>
+
+      {p && info && <InfoPelanggan p={p} dijeda={dijeda} tersalin={tersalin} salin={salinNomor} hapus={hapusSatu} tutup={() => setInfo(false)} />}
     </section>
   );
 }
 
-/** Tingkat minat beli (lead): Panas / Hangat / Dingin; tanpa lencana bila belum dinilai. */
-export function LencanaMinat({ minat, t, besar = false }: { minat: ItemPercakapan["minat"]; t: T; besar?: boolean }) {
+function Pesan({ m, hari }: { m: ItemPesan; hari: string | null }) {
+  const { b, t } = useBahasa();
+  const pelanggan = m.peran === 0;
+  const ai = m.peran === 1;
+  return (
+    <>
+      {hari && <p className="t-im self-center text-muted">{hari}</p>}
+      <div
+        className={`flex max-w-[min(420px,88%)] flex-col gap-1.5 ${
+          pelanggan ? "self-start rounded-[18px] rounded-bl-[4px] border-[1.5px] border-line bg-surface px-4 py-3" : `self-end rounded-[18px] rounded-br-[4px] px-4 py-3 ${ai ? "bg-accent-soft" : "bg-[#ffe4a3]"}`
+        }`}
+      >
+        {!pelanggan && (
+          <p className={`t-lm flex items-center gap-1.5 ${ai ? "text-accent-hover" : "text-kunyit-tua"}`}>
+            {ai ? <RobotIsi className="size-4 text-accent" aria-hidden /> : <UserIsi className="size-4" aria-hidden />}
+            {ai ? "AI" : t("Anda, dari HP", "You, from your phone")}
+          </p>
+        )}
+        <p className="t-in whitespace-pre-wrap [overflow-wrap:anywhere]">
+          {pelanggan && <span className="sr-only">{t("Pelanggan: ", "Customer: ")}</span>}
+          <TeksWa teks={m.teks} />
+        </p>
+        <time dateTime={new Date(m.waktu * 1000).toISOString()} className="t-im text-muted">
+          {jamWib(m.waktu, b)}
+        </time>
+      </div>
+    </>
+  );
+}
+
+/** Rincian pelanggan & tindakan yang jarang dipakai (salin nomor, alasan penilaian, hapus chat), dibuka dari kepala chat. */
+function InfoPelanggan({ p, dijeda, tersalin, salin, hapus, tutup }: { p: ItemPercakapan; dijeda: boolean; tersalin: boolean; salin: (t: string) => Promise<void>; hapus: () => Promise<{ ok: boolean; pesan?: string }>; tutup: () => void }) {
+  const { b, t } = useBahasa();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  const baris: [string, React.ReactNode][] = [
+    [t("Dipegang", "Handled by"), <span key="p" className={teksPemegang(p, dijeda, t)[1]}>{teksPemegang(p, dijeda, t)[0]}</span>],
+    [t("Status prospek", "Prospect status"), p.minat === null ? t("Belum dinilai", "Not rated yet") : <LencanaMinat key="m" minat={p.minat} t={t} />],
+    [t("Pesan pelanggan", "Customer messages"), angka(p.masuk_n, b)],
+    [t("Dijawab AI", "Answered by the AI"), angka(p.bot_n, b)],
+    [t("Dijawab Anda", "Answered by you"), angka(p.manusia_n, b)],
+  ];
+  return (
+    <dialog
+      ref={ref}
+      onClose={tutup}
+      onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
+      aria-labelledby="judul-info-pelanggan"
+      className="mr-0 ml-auto h-full max-h-none w-[min(400px,100vw)] max-w-none bg-surface p-0 text-fg backdrop:bg-fg/40"
+    >
+      <div className="flex min-h-full flex-col gap-6 p-7">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="judul-info-pelanggan" className="t-g">
+            {t("Info pelanggan", "Customer info")}
+          </h2>
+          <button type="button" onClick={() => ref.current?.close()} aria-label={t("Tutup", "Close")} className="-mr-2.5 grid size-11 place-items-center rounded-xl text-muted hover:text-fg">
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+        <div data-analitik-privat className="flex items-center gap-3.5">
+          <Avatar nama={namaTampil(p, t)} nada={pemegang(p)} />
+          <div className="min-w-0">
+            <p className="t-lb truncate">{namaTampil(p, t)}</p>
+            {p.telepon && (
+              <button type="button" data-analitik="Salin nomor WhatsApp" onClick={() => void salin(p.telepon!)} className="t-in inline-flex items-center gap-1.5 text-muted hover:text-fg">
+                {formatNomor(p.telepon)}
+                {tersalin ? <Check className="size-4 text-accent" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+                <span className="sr-only">{tersalin ? t("Tersalin", "Copied") : t("Salin nomor", "Copy number")}</span>
+              </button>
+            )}
+          </div>
+        </div>
+        <dl className="border-t border-line">
+          {baris.map(([k, v]) => (
+            <div key={k} className="flex items-center justify-between gap-4 border-b border-line py-3">
+              <dt className="t-ik text-muted">{k}</dt>
+              <dd className="t-lk text-right">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {(p.spam_alasan || p.prospek_alasan) && (
+          <p data-analitik-privat className="t-ik rounded-[14px] bg-santan px-4 py-3 text-muted">
+            <b className="t-lk text-fg">{t("Penilaian AI:", "AI's assessment:")}</b> {p.spam === 1 && p.spam_alasan ? p.spam_alasan : p.prospek_alasan}
+            {p.prospek === 2 && t(". Dilayani lagi otomatis bila ia menanyakan usaha Anda.", ". Served again automatically if they ask about your business.")}
+            {p.prospek === 3 && t(". Dicoba lagi otomatis setelah 6 jam.", ". Tried again automatically after 6 hours.")}
+          </p>
+        )}
+        <div className="mt-auto space-y-4">
+          <p className="t-ik text-muted">{t(`Chat disimpan ${UMUR_HISTORI_HARI} hari, lalu terhapus otomatis.`, `Chats are kept for ${UMUR_HISTORI_HARI} days, then deleted automatically. Times are in WIB (UTC+7).`)}</p>
+          <div className="flex justify-start">
+            <TombolKonfirmasi label={t("Hapus chat ini", "Delete this chat")} tanya={t("Hapus chat ini beserta isinya?", "Delete this chat and all its messages?")} ya={t("Ya, hapus", "Yes, delete")} aksi={hapus} className="btn btn-danger btn-kecil" />
+          </div>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+/** Hapus semua chat satu nomor (halaman Pengaturan). */
+export function HapusSemuaChat({ numberId, total }: { numberId: number; total: number }) {
+  const { b, t } = useBahasa();
+  if (total === 0) return null;
+  return (
+    <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-t border-line py-3">
+      <div className="min-w-[16rem] flex-1">
+        <p className="t-lb">{t("Hapus semua chat", "Delete all chats")}</p>
+        <p className="t-in text-muted">{t("Riwayat chat nomor ini di dashboard terhapus. Chat di HP Anda tidak berubah.", "This number's chat history in the dashboard is deleted. Chats on your phone stay as they are.")}</p>
+      </div>
+      <TombolKonfirmasi
+        label={t("Hapus semua chat", "Delete all chats")}
+        tanya={t(`Hapus ${angka(total)} chat beserta isinya? Tidak bisa dikembalikan.`, `Delete ${angka(total, b)} ${total === 1 ? "chat" : "chats"} and all their messages? This can't be undone.`)}
+        ya={t("Ya, hapus semua", "Yes, delete all")}
+        aksi={async () => {
+          const h = await hapusPercakapanAction(numberId);
+          if (h.ok) location.reload();
+          return h;
+        }}
+        className="btn btn-danger btn-kecil"
+      />
+    </div>
+  );
+}
+
+/** Tingkat minat beli: Panas / Hangat / Dingin; tanpa lencana bila belum dinilai. */
+export function LencanaMinat({ minat, t }: { minat: ItemPercakapan["minat"]; t: T }) {
   if (minat === null || minat === undefined) return null;
   const gaya = [
-    { Ikon: Snowflake, label: t("Dingin", "Cold"), kelas: "bg-subtle text-muted", judul: t("Minat beli masih tipis", "Low buying intent") },
-    { Ikon: Sun, label: t("Hangat", "Warm"), kelas: "bg-warning-soft text-warning", judul: t("Menimbang serius: tanya harga, stok, atau cara order", "Seriously considering: asked price, stock, or how to order") },
-    { Ikon: Flame, label: t("Panas", "Hot"), kelas: "bg-danger-soft text-danger", judul: t("Siap membeli: minta total, rekening, atau sudah menyebut pesanan", "Ready to buy: asked for total or payment, or named an order") },
+    { Ikon: Snowflake, label: t("Dingin", "Cold"), kelas: "bg-nila-soft text-nila", judul: t("Minat beli masih tipis", "Low buying intent") },
+    { Ikon: MatahariIsi, label: t("Hangat", "Warm"), kelas: "bg-kunyit-soft text-kunyit-tua", judul: t("Menimbang serius: tanya harga, stok, atau cara order", "Seriously considering: asked price, stock, or how to order") },
+    { Ikon: ApiIsi, label: t("Panas", "Hot"), kelas: "bg-danger-soft text-danger", judul: t("Siap membeli: minta total, rekening, atau sudah menyebut pesanan", "Ready to buy: asked for total or payment, or named an order") },
   ][minat];
   return (
-    <span title={gaya.judul} className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold ${besar ? "text-[11.5px]" : ""} ${gaya.kelas}`}>
-      <gaya.Ikon className="size-3" aria-hidden /> {gaya.label}
+    <span title={gaya.judul} className={`t-lm inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 ${gaya.kelas}`}>
+      <gaya.Ikon className="size-4" aria-hidden /> {gaya.label}
     </span>
   );
 }

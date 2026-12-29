@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState, useMemo, useState, useTransition } from "react";
-import { AlertTriangle, Globe, Loader2, Search, UserRound } from "lucide-react";
+import { AlertTriangle, Globe, Loader2, Search, UserRound } from "@/components/ikon";
 import { simpanFiturGlobalAction, simpanFiturPenggunaAction } from "@/app/actions-developer";
 import Link from "@/components/link";
 import { Pesan } from "@/components/ui";
+import { kelasButir, kelasSegmen } from "@/components/pola";
 import { FITUR_API, type FiturApi, fiturPerGrup } from "@/lib/api-def";
 
 export interface EndpointRingkas {
@@ -108,7 +109,7 @@ export function FormFiturGlobal({
         const fd = new FormData(e.currentTarget);
         mulai(() => aksi(fd));
       }}
-      className="card min-w-0"
+      className="min-w-0"
     >
       {pengguna && (
         <>
@@ -117,19 +118,16 @@ export function FormFiturGlobal({
         </>
       )}
       {!ikutGlobal && [...pilih].map((k) => <input key={k} type="hidden" name="fitur" value={k} />)}
-      <div className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div className="flex flex-col gap-3 pb-3">
         <div className="min-w-0">
           {pengguna ? (
             <>
-              <h2 className="flex min-w-0 items-center gap-2 text-[15px] font-bold">
-                <UserRound className="size-4 shrink-0 text-muted" aria-hidden />
-                <span className="truncate" data-analitik-privat>
-                  Fitur untuk {namaAkun}
-                </span>
+              <h2 className="t-g truncate" data-analitik-privat>
+                Fitur untuk {namaAkun}
               </h2>
-              <p className="truncate text-[12.5px] text-muted" data-analitik-privat>
+              <p className="t-in text-muted" data-analitik-privat>
                 {pengguna.email} ·{" "}
-                <span className="font-semibold text-fg tabular-nums">
+                <span className="t-ln text-fg tabular-nums">
                   {tampil.size} dari {total}
                 </span>{" "}
                 fitur {ikutGlobal ? "(ikut global)" : "khusus akun ini"}
@@ -137,9 +135,9 @@ export function FormFiturGlobal({
             </>
           ) : (
             <>
-              <h2 className="text-[15px] font-bold">Fitur yang dibagikan</h2>
-              <p className="text-[12.5px] text-muted">
-                <span className="font-semibold text-fg tabular-nums">
+              <h2 className="t-g">Fitur yang dibagikan</h2>
+              <p className="t-in text-muted">
+                <span className="t-ln text-fg tabular-nums">
                   {pilih.size} dari {total}
                 </span>{" "}
                 fitur bisa diajukan developer luar dan ditarik lewat API di mesin self-host mereka. Berlaku untuk semua akun, kecuali yang diatur khusus.
@@ -147,24 +145,24 @@ export function FormFiturGlobal({
             </>
           )}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <label className="relative block w-full sm:w-56">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="relative block w-full max-w-xl lg:w-80">
             <span className="sr-only">Cari fitur</span>
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" aria-hidden />
-            <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari fitur / endpoint…" className="field pl-9" />
+            <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" aria-hidden />
+            <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari fitur / endpoint…" className="field !pl-12" />
           </label>
-          <button type="button" disabled={ikutGlobal} onClick={() => ubahBanyak(FITUR_API.map((f) => f.kode), true)} className="btn btn-ghost border border-line">
+          <button type="button" disabled={ikutGlobal} onClick={() => ubahBanyak(FITUR_API.map((f) => f.kode), true)} className="btn btn-ghost">
             Pilih semua
           </button>
-          <button type="button" disabled={ikutGlobal} onClick={() => ubahBanyak(FITUR_API.map((f) => f.kode), false)} className="btn btn-ghost border border-line">
+          <button type="button" disabled={ikutGlobal} onClick={() => ubahBanyak(FITUR_API.map((f) => f.kode), false)} className="btn btn-ghost">
             Kosongkan
           </button>
         </div>
       </div>
 
       {pengguna && (
-        <div className="flex flex-col gap-3 border-b border-line bg-subtle/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div role="radiogroup" aria-label="Sumber fitur akun ini" className="inline-flex self-start rounded-xl border border-line bg-surface p-0.5 text-[12.5px] font-semibold">
+        <div className="flex flex-col gap-2 border-t border-line py-3">
+          <div role="radiogroup" aria-label="Sumber fitur akun ini" className={`${kelasSegmen} self-start`}>
             {(["global", "khusus"] as const).map((m) => (
               <button
                 key={m}
@@ -172,13 +170,13 @@ export function FormFiturGlobal({
                 role="radio"
                 aria-checked={mode === m}
                 onClick={() => gantiMode(m)}
-                className={`rounded-lg px-3 py-1.5 transition-colors ${mode === m ? "bg-ink text-ink-fg" : "text-muted hover:text-fg"}`}
+                className={kelasButir(mode === m)}
               >
                 {m === "global" ? `Ikuti global (${pengguna.global.length})` : "Atur khusus"}
               </button>
             ))}
           </div>
-          <p className="text-[12px] leading-snug text-muted sm:max-w-md sm:text-right">
+          <p className="t-im text-muted">
             {ikutGlobal
               ? "Akun ini memakai daftar global. Pilih Atur khusus untuk membuka fitur tambahan atau menutup sebagian khusus untuk akun ini."
               : "Daftar ini menggantikan global untuk akun ini, termasuk fitur yang tidak dibagikan global."}
@@ -186,11 +184,11 @@ export function FormFiturGlobal({
         </div>
       )}
       {pengguna && !pengguna.akses_api && (
-        <p className="flex items-start gap-1.5 border-b border-line bg-warning-soft px-4 py-2 text-[12.5px] text-warning sm:px-5">
+        <p className="t-ik mb-3 flex items-start gap-2 rounded-[14px] bg-kunyit-soft px-5 py-4 text-kunyit-tua">
           <AlertTriangle className="mt-px size-4 shrink-0" aria-hidden />
           <span>
             Akun ini belum punya akses portal Developer API, jadi belum bisa mengajukan aplikasi. Nyalakan di tab{" "}
-            <Link prefetch={false} href="/admin/developer-api?tab=akses" className="font-semibold underline">
+            <Link prefetch={false} href="/admin/developer-api?tab=akses" className="t-lk underline">
               Akses pengguna
             </Link>
             .
@@ -198,31 +196,31 @@ export function FormFiturGlobal({
         </p>
       )}
 
-      <div className="divide-y divide-line">
+      <div>
         {grup.length ? (
           grup.map((g) => {
             const kodeGrup = g.fitur.map((f) => f.kode);
             const nyala = kodeGrup.filter((k) => tampil.has(k)).length;
             const semua = nyala === kodeGrup.length;
             return (
-              <section key={g.kode} aria-labelledby={`grup-${g.kode}`} className="px-4 py-4 sm:px-5">
-                <div className="mb-3 flex items-center justify-between gap-3">
+              <section key={g.kode} aria-labelledby={`grup-${g.kode}`} className="pt-6">
+                <div className="flex items-end justify-between gap-3 border-b border-line pb-2">
                   <div className="min-w-0">
-                    <h3 id={`grup-${g.kode}`} className="flex items-center gap-2 text-[13.5px] font-bold">
+                    <h3 id={`grup-${g.kode}`} className="t-k flex items-center gap-2">
                       {g.label}
-                      <span className={`rounded-full px-1.5 py-px text-[11px] font-bold tabular-nums ${nyala ? "bg-accent-soft text-accent" : "bg-subtle text-muted"}`}>
+                      <span className={`t-lm rounded-lg px-2 py-0.5 tabular-nums ${nyala ? "bg-accent-soft text-accent-hover" : "bg-subtle text-muted"}`}>
                         {nyala}/{kodeGrup.length}
                       </span>
                     </h3>
-                    <p className="text-[12px] text-muted">{g.keterangan}</p>
+                    <p className="t-ik text-muted">{g.keterangan}</p>
                   </div>
                   {!ikutGlobal && (
-                    <button type="button" onClick={() => ubahBanyak(kodeGrup, !semua)} className="shrink-0 text-[12.5px] font-semibold text-accent hover:underline">
+                    <button type="button" onClick={() => ubahBanyak(kodeGrup, !semua)} className="t-lk shrink-0 text-accent hover:underline">
                       {semua ? "Kosongkan grup" : "Pilih semua grup"}
                     </button>
                   )}
                 </div>
-                <div className="grid gap-2 lg:grid-cols-2">
+                <div>
                   {g.fitur.map((f) => {
                     const cek = tampil.has(f.kode);
                     const pakai = pemakaian[f.kode] ?? 0;
@@ -232,7 +230,7 @@ export function FormFiturGlobal({
                     return (
                       <label
                         key={f.kode}
-                        className={`flex items-start gap-3 rounded-xl border px-3 py-3 transition-colors ${ikutGlobal ? "cursor-default opacity-75" : "cursor-pointer"} ${cek ? "border-accent bg-accent-soft" : `border-line bg-surface ${ikutGlobal ? "" : "hover:bg-subtle"}`}`}
+                        className={`flex items-start gap-3 border-b border-line py-3 ${ikutGlobal ? "cursor-default opacity-75" : "cursor-pointer"}`}
                       >
                         <input
                           type="checkbox"
@@ -244,20 +242,20 @@ export function FormFiturGlobal({
                         />
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="text-[13.5px] font-semibold">{f.label}</span>
-                            <code className="rounded bg-subtle px-1.5 py-px text-[11px] text-muted">{f.kode}</code>
-                            {!pengguna && pakai > 0 && <span className="text-[11.5px] font-semibold text-muted">· dipakai {pakai.toLocaleString("id-ID")} aplikasi</span>}
-                            {beda === "tambah" && <span className="rounded bg-success-soft px-1.5 py-px text-[10.5px] font-bold text-success uppercase">Di luar global</span>}
-                            {beda === "tutup" && <span className="rounded bg-warning-soft px-1.5 py-px text-[10.5px] font-bold text-warning uppercase">Ditutup untuk akun ini</span>}
+                            <span className="t-lb">{f.label}</span>
+                            <code className="t-im rounded bg-subtle px-1.5 py-px text-muted">{f.kode}</code>
+                            {!pengguna && pakai > 0 && <span className="t-lm text-muted">· dipakai {pakai.toLocaleString("id-ID")} aplikasi</span>}
+                            {beda === "tambah" && <span className="t-lm rounded-lg bg-accent-soft px-2 py-0.5 text-accent-hover">Di luar global</span>}
+                            {beda === "tutup" && <span className="t-lm rounded-lg bg-kunyit-soft px-2 py-0.5 text-kunyit-tua">Ditutup untuk akun ini</span>}
                           </span>
-                          <span id={`ket-${f.kode}`} className="mt-0.5 block text-[12px] leading-snug text-muted">
+                          <span id={`ket-${f.kode}`} className="t-ik mt-0.5 block text-muted">
                             {f.keterangan}
                           </span>
                           {ep.length > 0 && (
                             <span className="mt-2 flex flex-wrap gap-1">
                               {ep.map((e) => (
-                                <span key={`${e.metode} ${e.jalur}`} className="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[10.5px]">
-                                  <span className={`font-bold ${WARNA_METODE[e.metode] ?? "text-muted"}`}>{e.metode}</span>
+                                <span key={`${e.metode} ${e.jalur}`} className="t-im inline-flex max-w-full items-center gap-1 rounded-lg bg-subtle px-2 py-0.5 font-mono">
+                                  <span className={WARNA_METODE[e.metode] ?? "text-muted"}>{e.metode}</span>
                                   <span className="truncate text-muted">{e.jalur}</span>
                                 </span>
                               ))}
@@ -272,15 +270,15 @@ export function FormFiturGlobal({
             );
           })
         ) : (
-          <p className="px-5 py-10 text-center text-[13px] text-muted">Tidak ada fitur yang cocok dengan &quot;{cari}&quot;.</p>
+          <p className="t-in py-7 text-muted">Tidak ada fitur yang cocok dengan &quot;{cari}&quot;.</p>
         )}
       </div>
 
       {/* Menempel di bawah layar saat menggulir; di HP di atas bilah navigasi bawah (sama seperti paket-custom.tsx). */}
-      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-2 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur [border-bottom-left-radius:inherit] [border-bottom-right-radius:inherit] sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:bottom-0">
-        <div className="min-w-0 text-[12.5px]">
+      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-2 border-t border-line bg-surface py-3 sm:flex-row sm:items-center sm:justify-between lg:bottom-0">
+        <div className="t-ik min-w-0">
           {dicabut.length > 0 ? (
-            <span className="flex items-start gap-1.5 text-warning">
+            <span className="flex items-start gap-1.5 text-kunyit-tua">
               <AlertTriangle className="mt-px size-4 shrink-0" aria-hidden />
               <span>
                 Akses dicabut dari aplikasi aktif:{" "}
@@ -309,19 +307,13 @@ export function LingkupFitur({ lingkup, jumlahKhusus }: { lingkup: "global" | "p
     { nilai: "pengguna", label: "Per pengguna", ikon: UserRound, href: "/admin/developer-api?tab=fitur&lingkup=pengguna", hitung: jumlahKhusus },
   ] as const;
   return (
-    <nav aria-label="Lingkup fitur" className="inline-flex max-w-full gap-1 rounded-lg bg-subtle p-1">
+    <nav aria-label="Lingkup fitur" className={kelasSegmen}>
       {opsi.map((o) => {
         const aktif = lingkup === o.nilai;
         const Ikon = o.ikon;
         return (
-          <Link
-            key={o.nilai}
-            prefetch={false}
-            href={o.href}
-            aria-current={aktif ? "page" : undefined}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${aktif ? "bg-surface text-fg shadow-card" : "text-muted hover:text-fg"}`}
-          >
-            <Ikon className="size-3.5" aria-hidden />
+          <Link key={o.nilai} prefetch={false} href={o.href} aria-current={aktif ? "page" : undefined} className={kelasButir(aktif)}>
+            <Ikon className="size-4" aria-hidden />
             {o.label}
             {"hitung" in o && <span className={`tabular-nums ${aktif ? "text-accent" : "text-faint"}`}>{o.hitung.toLocaleString("id-ID")}</span>}
           </Link>

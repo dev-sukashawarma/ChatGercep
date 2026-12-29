@@ -57,18 +57,18 @@ export function GrafikAktivitas({
   const kiri = aktif !== null && aktif < n / 2;
 
   return (
-    <section aria-labelledby={idJudul} className="card flex min-w-0 flex-col p-5 sm:p-6">
+    <section aria-labelledby={idJudul} className="flex min-w-0 flex-col">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 id={idJudul} className="text-[15px] font-bold tracking-tight">
+          <h2 id={idJudul} className="t-g">
             {judul}
           </h2>
-          <p className="hint mt-0.5">
+          <p className="t-in mt-0.5 text-muted">
             {t(`${angka(totalMasuk)} pesan masuk`, `${angka(totalMasuk, b)} incoming`)} · {t(`${angka(totalDibalas)} dibalas AI`, `${angka(totalDibalas, b)} AI replies`)}
             {rasio !== null && ` (${rasio}%)`}
           </p>
         </div>
-        <ul className="flex items-center gap-4 text-xs font-medium text-muted">
+        <ul className="flex items-center gap-4 t-im text-muted">
           {SERI.map((s) => (
             <li key={s.kunci} className="flex items-center gap-1.5">
               <span className="size-2.5 rounded-[3px]" style={{ background: s.warna }} />
@@ -82,7 +82,7 @@ export function GrafikAktivitas({
         <div aria-hidden className="absolute inset-x-0 top-0 bottom-6">
           {[atas, atas / 2, 0].map((v, i) => (
             <div key={i} className="absolute inset-x-0 flex -translate-y-1/2 items-center gap-2" style={{ top: `${i * 50}%` }}>
-              <span className="w-7 text-right text-[11px] text-faint tabular-nums">{angka(v, b)}</span>
+              <span className="w-7 t-im text-right text-faint tabular-nums">{angka(v, b)}</span>
               <span className="h-px flex-1 bg-line" />
             </div>
           ))}
@@ -119,12 +119,12 @@ export function GrafikAktivitas({
               className={`pointer-events-none absolute top-1 z-10 w-max min-w-36 rounded-xl border border-line bg-surface px-3 py-2.5 shadow-pop ${kiri ? "ml-1" : "-ml-1 -translate-x-full"}`}
               style={{ left: `${((aktif + (kiri ? 1 : 0)) / n) * 100}%` }}
             >
-              <p className="text-[11.5px] font-semibold text-muted">{sorot.labelPanjang}</p>
+              <p className="t-lm text-muted">{sorot.labelPanjang}</p>
               <ul className="mt-1.5 space-y-1">
                 {SERI.map((s) => (
-                  <li key={s.kunci} className="flex items-center gap-2 text-xs">
+                  <li key={s.kunci} className="flex items-center gap-2 t-im">
                     <span className="h-0.5 w-3 rounded-full" style={{ background: s.warna }} />
-                    <span className="font-bold text-fg tabular-nums">{angka(sorot[s.kunci], b)}</span>
+                    <span className="t-lm text-fg tabular-nums">{angka(sorot[s.kunci], b)}</span>
                     <span className="text-muted">{s.label[b]}</span>
                   </li>
                 ))}
@@ -138,7 +138,7 @@ export function GrafikAktivitas({
             // Label dipusatkan di atas kolomnya tanpa ikut melebarkan kolom ("Hari ini" lebih lebar dari kolom rapat).
             <span key={h.tanggal} className="relative h-4 min-w-0 flex-1">
               {/* Label terakhir ("Hari ini") rata kanan supaya tidak menjorok keluar tepi kartu (di HP melebarkan halaman 1 px). */}
-              <span className={`absolute top-0 text-[11px] whitespace-nowrap ${i === n - 1 ? "right-0 font-semibold text-fg" : "left-1/2 -translate-x-1/2 text-faint"}`}>
+              <span className={`absolute top-0 whitespace-nowrap ${i === n - 1 ? "t-lm right-0 text-fg" : "t-im left-1/2 -translate-x-1/2 text-faint"}`}>
                 {i === n - 1 ? t("Hari ini", "Today") : !rapat ? h.label : (n - 1 - i) % 2 === 0 ? Number(h.tanggal.slice(8)) : ""}
               </span>
             </span>

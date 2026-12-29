@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, CheckCheck, Loader2 } from "lucide-react";
+import { Bell, CheckCheck, Loader2 } from "@/components/ikon";
 import { useBahasa } from "./bahasa";
 import { ItemNotif, type NotifKlien, useBukaNotif } from "./notifikasi";
 import { useWaStatus } from "./wa-status";
@@ -37,29 +37,30 @@ export function DaftarNotifikasi({ awal, adaLagiAwal, kini }: { awal: NotifKlien
 
   if (!daftar.length) {
     return (
-      <div className="card px-6 py-14 text-center">
+      <div className="px-6 py-14 text-center">
         <Bell className="mx-auto size-7 text-faint" aria-hidden />
-        <p className="mt-3 text-[15px] font-semibold">{t("Belum ada notifikasi", "No notifications yet")}</p>
-        <p className="mx-auto mt-1 max-w-sm text-[13px] text-muted">
+        <p className="t-lb mt-3">{t("Belum ada notifikasi", "No notifications yet")}</p>
+        <p className="t-in mx-auto mt-1 max-w-sm text-muted">
           {t("Pembayaran, kuota AI, paket, bonus dari admin, afiliasi, dan nomor yang terputus akan muncul di sini.", "Payments, AI quota, plans, admin bonuses, affiliate activity, and disconnected numbers will show up here.")}
         </p>
       </div>
     );
   }
   return (
-    <section className="card overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-        <p className="text-[13px] text-muted">{belum > 0 ? t(`${belum} belum dibaca`, `${belum} unread`) : t("Semua sudah dibaca", "All caught up")}</p>
+    <section>
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <p className="t-ik text-muted">{belum > 0 ? t(`${belum} belum dibaca`, `${belum} unread`) : t("Semua sudah dibaca", "All caught up")}</p>
         {belum > 0 && (
-          <button type="button" onClick={semuaDibaca} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12.5px] font-semibold text-accent hover:bg-accent-soft">
-            <CheckCheck className="size-4" aria-hidden /> {t("Tandai semua dibaca", "Mark all as read")}
+          <button type="button" onClick={semuaDibaca} className="btn btn-ghost btn-kecil">
+            <CheckCheck aria-hidden /> {t("Tandai semua dibaca", "Mark all as read")}
           </button>
         )}
       </div>
-      <ul className="divide-y divide-line">
+      <ul>
         {daftar.map((n) => (
-          <li key={n.id}>
+          <li key={n.id} className="border-b border-line">
             <ItemNotif
+              baris
               n={n}
               kini={kini}
               onBuka={(x) => {
@@ -71,9 +72,9 @@ export function DaftarNotifikasi({ awal, adaLagiAwal, kini }: { awal: NotifKlien
         ))}
       </ul>
       {adaLagi && (
-        <div className="border-t border-line p-3 text-center">
-          <button type="button" onClick={lagi} disabled={memuat} className="btn btn-ghost border border-line">
-            {memuat && <Loader2 className="size-4 animate-spin" aria-hidden />} {t("Muat lagi", "Load more")}
+        <div className="pt-4 text-center">
+          <button type="button" onClick={lagi} disabled={memuat} className="btn btn-ghost">
+            {memuat && <Loader2 className="animate-spin" aria-hidden />} {t("Muat lagi", "Load more")}
           </button>
         </div>
       )}

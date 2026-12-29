@@ -647,8 +647,8 @@ async function terapkanTemplat(daftar: IsiWebhook["templat"]): Promise<void> {
           jenis: "nomor",
           judul: { id: `Template ${u.nama} ${kata} Meta`, en: `Template ${u.nama} ${u.status.toLowerCase()} by Meta` },
           isi: {
-            id: `${u.alasan ? `Alasan: ${u.alasan}. ` : ""}Follow-up yang memakai template ini berhenti mengirim di luar jendela 24 jam sampai templatnya diperbaiki di tab Follow-up.`,
-            en: `${u.alasan ? `Reason: ${u.alasan}. ` : ""}Follow-ups using this template stop sending outside the 24-hour window until it is fixed in the Follow-up tab.`,
+            id: `${u.alasan ? `Alasan: ${u.alasan}. ` : ""}Follow-up yang memakai template ini berhenti mengirim di luar jendela 24 jam sampai templatnya diperbaiki di menu Follow-up.`,
+            en: `${u.alasan ? `Reason: ${u.alasan}. ` : ""}Follow-ups using this template stop sending outside the 24-hour window until it is fixed in the Follow-up menu.`,
           },
           tautan: `/nomor/${k.numberId}#followup`,
           kunci: `templat:${k.numberId}:${u.nama}:${u.status}:${t}`,

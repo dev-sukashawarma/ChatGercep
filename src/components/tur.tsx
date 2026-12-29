@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, X } from "@/components/ikon";
 import { selesaiTurAction } from "@/app/actions";
 import type { T } from "@/lib/bahasa";
 import { useBahasa } from "./bahasa";
@@ -190,7 +190,7 @@ function Sorot({ langkah: semua, tutup }: { langkah: LangkahTur[]; tutup: () => 
           }}
         />
       ) : (
-        <div aria-hidden className="fixed inset-0 bg-ink/60 backdrop-blur-[1px]" />
+        <div aria-hidden className="fixed inset-0 bg-fg/50" />
       )}
       <div
         ref={kartu}
@@ -209,17 +209,17 @@ function Sorot({ langkah: semua, tutup }: { langkah: LangkahTur[]; tutup: () => 
           <GambarPose pose={pose} className="size-full object-contain object-bottom" />
         </div>
         <div className="flex items-start justify-between gap-3">
-          <p className="text-[11.5px] font-semibold tracking-[0.08em] text-accent uppercase">
+          <p className="text-[13px] font-semibold text-accent">
             {t("Panduan", "Guide")} {i + 1}/{langkah.length}
           </p>
           <button type="button" onClick={tutup} aria-label={t("Tutup panduan", "Close guide")} className="-mt-1 -mr-1 grid size-7 place-items-center rounded-lg text-muted hover:bg-subtle hover:text-fg">
             <X className="size-4" aria-hidden />
           </button>
         </div>
-        <h2 id="tur-judul" className="mt-1.5 text-[16px] font-bold tracking-tight">
+        <h2 id="tur-judul" className="mt-1.5 text-[18px] font-bold">
           {l.judul}
         </h2>
-        <div className="mt-2 space-y-2 text-[13.5px] leading-relaxed text-muted">{l.isi}</div>
+        <div className="mt-2 space-y-2 text-[15px] leading-relaxed text-muted">{l.isi}</div>
         <div className="mt-4 flex items-center justify-between gap-2">
           <div className="flex gap-1" aria-hidden>
             {langkah.map((_, k) => (

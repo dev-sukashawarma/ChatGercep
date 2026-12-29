@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Activity, CheckCircle2, HelpCircle, ShieldCheck } from "lucide-react";
+import { ChevronDown } from "@/components/ikon";
+import { KepalaHalaman } from "@/components/pola";
 import { pengaturanMetaPixel } from "@/lib/meta-pixel";
 import { MEREK } from "@/lib/merek";
 import { requireStaf } from "@/lib/session";
@@ -26,88 +27,55 @@ const LANGKAH_PASANG = [
 async function IsiMetaPixelAdmin() {
   await requireStaf();
   const awal = await pengaturanMetaPixel();
-  return (
-    <section className="card p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
-        <div>
-          <h2 className="flex items-center gap-2 text-[15px] font-bold">
-            <Activity className="size-4 text-accent" aria-hidden /> Konfigurasi Meta Ads Pixel
-          </h2>
-          <p className="mt-0.5 text-[13px] text-muted">
-            Perubahan langsung berlaku di seluruh halaman publik dan dashboard tanpa perlu me-restart server.
-          </p>
-        </div>
-      </div>
-      <div className="mt-5">
-        <FormMetaPixel awal={awal} />
-      </div>
-    </section>
-  );
+  return <FormMetaPixel awal={awal} />;
 }
 
 export default function HalamanAdminMetaPixel() {
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <div>
-        <p className="text-[11.5px] font-semibold tracking-[0.08em] text-accent uppercase">Panel admin</p>
-        <h1 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-[28px]">Meta Ads Pixel</h1>
-        <p className="mt-1 max-w-2xl text-muted">
-          Pasang Meta Pixel dan Conversions API untuk melacak efektivitas iklan Meta Ads (Facebook &amp; Instagram) dari kunjungan sampai pembelian paket.
-        </p>
-      </div>
+    <>
+      <KepalaHalaman judul="Meta Ads Pixel" teks="Lacak hasil iklan Facebook dan Instagram dari kunjungan sampai pembelian paket." />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Suspense fallback={<div aria-hidden className="card h-[640px] animate-denyut" />}>
+      <div className="space-y-10">
+        <Suspense fallback={<div aria-hidden className="h-[640px] animate-denyut rounded-[20px] bg-subtle/60" />}>
           <IsiMetaPixelAdmin />
         </Suspense>
 
-        <div className="space-y-6">
-          <section className="card p-5 sm:p-6">
-            <h2 className="flex items-center gap-2 text-[15px] font-bold">
-              <HelpCircle className="size-4 text-accent" aria-hidden /> Cara Memasang
-            </h2>
-            <ol className="mt-4 space-y-3.5 text-[12.5px]">
+        <div>
+          <details className="group border-y border-line">
+            <summary data-analitik="Meta Pixel: cara memasang" className="t-lb flex min-h-20 cursor-pointer list-none items-center justify-between gap-4 select-none [&::-webkit-details-marker]:hidden">
+              Cara memasang
+              <ChevronDown className="size-5 shrink-0 text-faint transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <ol className="max-w-2xl space-y-3 pb-5">
               {LANGKAH_PASANG.map((l, i) => (
-                <li key={l.judul} className="flex gap-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-accent-soft text-[11.5px] font-bold text-accent">
-                    {i + 1}
-                  </span>
-                  <div>
-                    <p className="font-semibold text-fg">{l.judul}</p>
-                    <p className="mt-0.5 leading-relaxed text-muted">{l.isi}</p>
-                  </div>
+                <li key={l.judul}>
+                  <p className="t-ln">
+                    {i + 1}. {l.judul}
+                  </p>
+                  <p className="t-ik text-muted">{l.isi}</p>
                 </li>
               ))}
             </ol>
-          </section>
-
-          <section className="card p-5 sm:p-6">
-            <h2 className="flex items-center gap-2 text-[15px] font-bold">
-              <ShieldCheck className="size-4 text-accent" aria-hidden /> Keunggulan Integrasi Ini
-            </h2>
-            <ul className="mt-3.5 space-y-2.5 text-[12.5px] text-muted">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-                <span>
-                  <strong className="text-fg">Anti Duplikasi Purchase:</strong> Setiap transaksi memiliki ID pesanan unik sehingga refresh halaman tidak menggandakan nilai konversi iklan.
-                </span>
+          </details>
+          <details className="group border-b border-line">
+            <summary data-analitik="Meta Pixel: keunggulan" className="t-lb flex min-h-20 cursor-pointer list-none items-center justify-between gap-4 select-none [&::-webkit-details-marker]:hidden">
+              Keunggulan integrasi ini
+              <ChevronDown className="size-5 shrink-0 text-faint transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <ul className="t-ik max-w-2xl space-y-3 pb-5 text-muted">
+              <li>
+                <strong className="t-lk text-fg">Anti Duplikasi Purchase:</strong> Setiap transaksi memiliki ID pesanan unik sehingga refresh halaman tidak menggandakan nilai konversi iklan.
               </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-                <span>
-                  <strong className="text-fg">Deteksi Otomatis Klik WA:</strong> Semua tombol tes WhatsApp dan widget WA di halaman depan otomatis mengirim sinyal <code className="font-mono text-fg">Lead</code>.
-                </span>
+              <li>
+                <strong className="t-lk text-fg">Deteksi Otomatis Klik WA:</strong> Semua tombol tes WhatsApp dan widget WA di halaman depan otomatis mengirim sinyal <code className="font-mono text-fg">Lead</code>.
               </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-                <span>
-                  <strong className="text-fg">Dukungan Conversions API:</strong> Bila token CAPI diisi, pendaftaran dan pelunasan paket juga dikirim dari server dengan deduplikasi otomatis.
-                </span>
+              <li>
+                <strong className="t-lk text-fg">Dukungan Conversions API:</strong> Bila token CAPI diisi, pendaftaran dan pelunasan paket juga dikirim dari server dengan deduplikasi otomatis.
               </li>
             </ul>
-          </section>
+          </details>
         </div>
       </div>
-    </div>
+    </>
   );
 }

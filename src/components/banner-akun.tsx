@@ -1,5 +1,6 @@
 import Link from "@/components/link";
-import { AlertTriangle, CreditCard, MessageCircle, ShieldCheck } from "lucide-react";
+import { Pemberitahuan } from "@/components/pola";
+import { AlertTriangle, CreditCard, MessageCircle, ShieldCheck } from "@/components/ikon";
 import { aturan } from "@/lib/aturan";
 import { db, sekarang } from "@/lib/db";
 import { teksHalaman } from "@/lib/bahasa-halaman";
@@ -36,29 +37,29 @@ export async function BannerAkun() {
   const { t } = await teksHalaman();
 
   return (
-    <div role="alert" className="mb-6 flex flex-col gap-4 rounded-2xl border-2 border-danger/50 bg-danger-soft px-5 py-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
-      <div className="flex gap-3.5">
-        <AlertTriangle className="mt-0.5 size-6 shrink-0 text-danger" aria-hidden />
-        <div className="text-[13px]">
-          <h2 className="text-lg font-extrabold text-danger sm:text-xl">
-            {t("Peringatan: AI belum siap membalas pelanggan", "Warning: AI is not ready to reply to customers")}
-          </h2>
-          <p className="mt-1 text-base font-semibold text-fg">
+    <div className="mb-6">
+      <Pemberitahuan
+        role="alert"
+        jenis="merah"
+        ikon={<AlertTriangle aria-hidden />}
+        judul={t("Peringatan: AI belum siap membalas pelanggan", "Warning: AI is not ready to reply to customers")}
+        teks={
+          <>
             {kosong.length === 1
               ? t(`Nomor ${kosong[0].label} belum memiliki Informasi Usaha.`, `Number ${kosong[0].label} does not have Business Info yet.`)
-              : t(`${kosong.length} nomor WhatsApp Anda belum memiliki Informasi Usaha.`, `${kosong.length} of your WhatsApp numbers do not have Business Info yet.`)}
-          </p>
-          <p className="mt-1 text-sm text-muted">
+              : t(`${kosong.length} nomor WhatsApp Anda belum memiliki Informasi Usaha.`, `${kosong.length} of your WhatsApp numbers do not have Business Info yet.`)}{" "}
             {t(
               "Isi Informasi Usaha agar AI tahu fakta usaha Anda yang benar. Sampai diisi, pesan pelanggan tetap tercatat tetapi AI tidak membalas.",
               "Add Business Info so the AI knows the correct facts about your business. Until then, customer messages are recorded but the AI will not reply.",
             )}
-          </p>
-        </div>
-      </div>
-      <Link href={`/nomor/${kosong[0].id}#knowledge`} data-analitik="Banner: isi knowledge" className="btn btn-primary w-full shrink-0 sm:w-auto">
-        {t("Isi Informasi Usaha sekarang", "Add Business Info now")}
-      </Link>
+          </>
+        }
+        aksi={
+          <Link href={`/nomor/${kosong[0].id}#knowledge`} data-analitik="Banner: isi knowledge" className="btn btn-primary btn-kecil">
+            {t("Isi Informasi Usaha sekarang", "Add Business Info now")}
+          </Link>
+        }
+      />
     </div>
   );
 }
@@ -67,62 +68,59 @@ export async function BannerAkun() {
  * Kuota balasan AI hampir/sudah habis (ambang dari aturan admin), dengan tombol ke halaman Langganan. Hanya dipasang di
  * Ringkasan dan Akun saya: di halaman Langganan sendiri tombolnya tidak berguna (kuotanya sudah tampil di sana).
  */
-export async function BannerKuota() {
+export async function BannerKuota({ denganGagalBayar = false }: { /** Halamannya juga memasang BannerGagalBayar: ajakan "pilih paket" di sini diam bila yang itu tampil. */ denganGagalBayar?: boolean } = {}) {
   const user = await requireUser();
   if (staf(user.peran)) return null;
   const ambang = await aturan("peringatan_kuota_persen");
   const [hak, sisa] = await Promise.all([hakAkunSekali(user), sisaKuotaAi(user.id)]);
   if (hak.sampai === null && hak.balasan === 0) {
+    if (denganGagalBayar && (await gagalBayarTerakhir(user.id))) return null;
     // Tanpa free trial: belum (atau tidak lagi) berlangganan. Ajakan tenang, bukan peringatan merah.
     const { t } = await teksHalaman();
     return (
-      <div role="status" className="flex flex-col gap-3 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-3">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
-          <div className="text-[13px]">
-            <p className="font-bold text-fg">{t("AI belum membalas pelanggan", "The AI isn't replying to customers yet")}</p>
-            <p className="text-muted">
-              {hak.percobaanDitolak
-                ? t(
-                    `Nomor WhatsApp ini sudah pernah memakai free trial di akun lain. Pilih paket supaya AI mulai membalas. Pembayaran pertama lewat GoPay, ShopeePay, atau QRIS dilindungi jaminan uang kembali ${MASA_ID}.`,
-                    `This WhatsApp number has already used a free trial on another account. Pick a plan so the AI starts replying. A first payment with GoPay, ShopeePay, or QRIS is covered by a ${MASA_EN_ADJ} money-back guarantee.`,
-                  )
-                : t(
-                    `Coba dulu di Uji bot, lalu pilih paket supaya AI mulai membalas. Pembayaran pertama lewat GoPay, ShopeePay, atau QRIS dilindungi jaminan uang kembali ${MASA_ID}.`,
-                    `Try it in the bot test first, then pick a plan so the AI starts replying. A first payment with GoPay, ShopeePay, or QRIS is covered by a ${MASA_EN_ADJ} money-back guarantee.`,
-                  )}
-            </p>
-          </div>
-        </div>
-        <Link href="/langganan" data-analitik="Banner: pilih paket" className="btn btn-primary shrink-0">
-          {t("Pilih paket", "Choose a plan")}
-        </Link>
-      </div>
+      <Pemberitahuan
+        jenis="hijau"
+        ikon={<ShieldCheck aria-hidden />}
+        judul={t("AI belum membalas pelanggan", "The AI isn't replying to customers yet")}
+        teks={
+          hak.percobaanDitolak
+            ? t(
+                `Nomor WhatsApp ini sudah pernah memakai free trial di akun lain. Pilih paket supaya AI mulai membalas. Pembayaran pertama lewat GoPay, ShopeePay, atau QRIS dilindungi jaminan uang kembali ${MASA_ID}.`,
+                `This WhatsApp number has already used a free trial on another account. Pick a plan so the AI starts replying. A first payment with GoPay, ShopeePay, or QRIS is covered by a ${MASA_EN_ADJ} money-back guarantee.`,
+              )
+            : t(
+                `Coba dulu lewat "Coba tanya AI", lalu pilih paket supaya AI mulai membalas. Pembayaran pertama lewat GoPay, ShopeePay, atau QRIS dilindungi jaminan uang kembali ${MASA_ID}.`,
+                `Use “Try the AI” first, then pick a plan so the AI starts replying. A first payment with GoPay, ShopeePay, or QRIS is covered by a ${MASA_EN_ADJ} money-back guarantee.`,
+              )
+        }
+        aksi={
+          <Link href="/langganan" data-analitik="Banner: pilih paket" className="btn btn-primary btn-kecil">
+            {t("Pilih paket", "Choose a plan")}
+          </Link>
+        }
+      />
     );
   }
   if (hak.percobaanBelumMulai) {
     // Free trial menunggu nomor pertama tersambung: ajakan menyambungkan nomor, bukan peringatan.
     const [{ b, t }, p, nomor] = await Promise.all([teksHalaman(), aturanPercobaan(), nomorMilik(user.id)]);
     return (
-      <div role="status" className="flex flex-col gap-3 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-3">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
-          <div className="text-[13px]">
-            <p className="font-bold text-fg">{t(`Free trial siap: ${teksTrial(p)}`, `Free trial ready: ${teksTrial(p, b)}`)}</p>
-            <p className="text-muted">
-              {t(
-                "Scan QR untuk menyambungkan nomor WhatsApp usaha Anda dan isi Informasi Usaha. Begitu tersambung, AI langsung membalas pelanggan sungguhan.",
-                "Scan the QR code to connect your business WhatsApp number and add your Business Info. Once connected, the AI starts replying to real customers right away.",
-              )}
-            </p>
-          </div>
-        </div>
-        {nomor[0] && (
-          <Link href={`/nomor/${nomor[0].id}`} data-analitik="Banner: mulai trial" className="btn btn-primary shrink-0">
-            {t("Sambungkan nomor", "Connect a number")}
-          </Link>
+      <Pemberitahuan
+        jenis="hijau"
+        ikon={<ShieldCheck aria-hidden />}
+        judul={t(`Free trial siap: ${teksTrial(p)}`, `Free trial ready: ${teksTrial(p, b)}`)}
+        teks={t(
+          "Scan QR untuk menyambungkan nomor WhatsApp usaha Anda dan isi Informasi Usaha. Begitu tersambung, AI langsung membalas pelanggan sungguhan.",
+          "Scan the QR code to connect your business WhatsApp number and add your Business Info. Once connected, the AI starts replying to real customers right away.",
         )}
-      </div>
+        aksi={
+          nomor[0] && (
+            <Link href={`/nomor/${nomor[0].id}`} data-analitik="Banner: mulai trial" className="btn btn-primary btn-kecil">
+              {t("Sambungkan nomor", "Connect a number")}
+            </Link>
+          )
+        }
+      />
     );
   }
   if (!hak.balasan || sisa === null) return null;
@@ -188,27 +186,27 @@ export async function BannerKuota() {
   const chatCs = habisGratis ? await tautanChatCs(user.id).catch(() => null) : null;
 
   return (
-    <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex gap-3">
-        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />
-        <div className="text-[13px]">
-          <p className="font-bold text-fg">{judul}</p>
-          <p className="text-muted">{isi}</p>
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-        {chatCs && (
-          <a href={chatCs} target="_blank" rel="noopener noreferrer" className="btn btn-ghost border border-line bg-surface">
-            <MessageCircle className="size-4" aria-hidden />
-            {t("Chat CS di WhatsApp", "Chat support on WhatsApp")}
-          </a>
-        )}
-        {/* Akun gratis yang AI-nya berhenti: ke halaman hasil trial + pilihan paket, bukan langsung ke tagihan. */}
-        <Link href={habisGratis ? "/trial-habis" : "/langganan"} className="btn btn-primary">
-          {habisGratis ? t("Nyalakan AI lagi", "Turn the AI back on") : t("Lihat paket", "View plans")}
-        </Link>
-      </div>
-    </div>
+    <Pemberitahuan
+      role="alert"
+      jenis="merah"
+      ikon={<AlertTriangle aria-hidden />}
+      judul={judul}
+      teks={isi}
+      aksi={
+        <>
+          {chatCs && (
+            <a href={chatCs} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-kecil">
+              <MessageCircle aria-hidden />
+              {t("Chat CS di WhatsApp", "Chat support on WhatsApp")}
+            </a>
+          )}
+          {/* Akun gratis yang AI-nya berhenti: ke halaman hasil trial + pilihan paket, bukan langsung ke tagihan. */}
+          <Link href={habisGratis ? "/trial-habis" : "/langganan"} className="btn btn-primary btn-kecil">
+            {habisGratis ? t("Nyalakan AI lagi", "Turn the AI back on") : t("Lihat paket", "View plans")}
+          </Link>
+        </>
+      }
+    />
   );
 }
 
@@ -224,35 +222,29 @@ export async function BannerGagalBayar() {
   if (!gb) return null;
   const [{ b, t }, chatCs] = await Promise.all([teksHalaman(), tautanChatCs(user.id).catch(() => null)]);
   return (
-    <div role="status" className="flex flex-col gap-3 rounded-2xl border border-warning/40 bg-warning-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex gap-3">
-        <CreditCard className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
-        <div className="text-[13px]">
-          <p className="font-bold text-fg">
-            {t(
-              `Pembayaran paket ${gb.nama_paket} (${uang(gb.jumlah, b)}) belum berhasil`,
-              `Your ${gb.nama_paket} plan payment (${uang(gb.jumlah, b)}) didn't go through`,
-            )}
-          </p>
-          <p className="text-muted">
-            {t(
-              "Paketnya belum aktif, tapi masih bisa diaktifkan. Coba bayar lagi, atau pilih metode lain bila metode tadi gagal.",
-              "The plan isn't active yet, but you can still activate it. Try paying again, or choose another method if the previous one failed.",
-            )}
-          </p>
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-        {chatCs && (
-          <a href={chatCs} target="_blank" rel="noopener noreferrer" data-analitik="Banner gagal bayar: chat CS" className="btn btn-ghost border border-line bg-surface">
-            <MessageCircle className="size-4" aria-hidden />
-            {t("Chat CS", "Chat support")}
-          </a>
-        )}
-        <Link href={gb.paket_aktif ? `/langganan/bayar/${gb.paket_id}` : "/langganan"} data-analitik="Banner gagal bayar: bayar lagi" className="btn btn-primary">
-          {t("Coba bayar lagi", "Try paying again")}
-        </Link>
-      </div>
-    </div>
+    <Pemberitahuan
+      ikon={<CreditCard aria-hidden />}
+      judul={t(
+        `Pembayaran paket ${gb.nama_paket} (${uang(gb.jumlah, b)}) belum berhasil`,
+        `Your ${gb.nama_paket} plan payment (${uang(gb.jumlah, b)}) didn't go through`,
+      )}
+      teks={t(
+        "Paketnya belum aktif, tapi masih bisa diaktifkan. Coba bayar lagi, atau pilih metode lain bila metode tadi gagal.",
+        "The plan isn't active yet, but you can still activate it. Try paying again, or choose another method if the previous one failed.",
+      )}
+      aksi={
+        <>
+          {chatCs && (
+            <a href={chatCs} target="_blank" rel="noopener noreferrer" data-analitik="Banner gagal bayar: chat CS" className="btn btn-ghost btn-kecil">
+              <MessageCircle aria-hidden />
+              {t("Chat CS", "Chat support")}
+            </a>
+          )}
+          <Link href={gb.paket_aktif ? `/langganan/bayar/${gb.paket_id}` : "/langganan"} data-analitik="Banner gagal bayar: bayar lagi" className="btn btn-primary btn-kecil">
+            {t("Coba bayar lagi", "Try paying again")}
+          </Link>
+        </>
+      }
+    />
   );
 }

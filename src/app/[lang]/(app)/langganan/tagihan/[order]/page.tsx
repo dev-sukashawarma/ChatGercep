@@ -1,7 +1,7 @@
 import { type ReactNode, Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "@/components/link";
-import { ArrowRight, Ban, CheckCircle2, Clock, XCircle } from "lucide-react";
+import { ArrowRight, Ban, CheckCircle2, Clock, XCircle } from "@/components/ikon";
 import { LacakPurchaseMeta } from "@/components/meta-pixel";
 import type { Bahasa, T as Terjemah } from "@/lib/bahasa";
 import { teksHalaman } from "@/lib/bahasa-halaman";
@@ -57,17 +57,17 @@ export default async function HalamanTagihan(props: PageProps<"/[lang]/langganan
   const { b } = await teksHalaman();
   return (
     <div className="mx-auto w-full max-w-xl py-2 sm:py-6">
-      <Suspense fallback={<div aria-hidden className="card h-[34rem] animate-denyut" />}>
+      <Suspense fallback={<div aria-hidden className="h-[34rem] animate-denyut rounded-[20px] bg-subtle" />}>
         <Isi params={props.params} />
       </Suspense>
-      <p className="mt-4 text-center text-[12px] leading-relaxed text-faint">
+      <p className="t-im mt-4 text-center text-faint">
         {b === "en" ? (
           <>
-            Invoice issued by <span className="font-semibold text-muted">{PERUSAHAAN}</span> for the {MEREK} service.
+            Invoice issued by <span className="t-lm text-muted">{PERUSAHAAN}</span> for the {MEREK} service.
           </>
         ) : (
           <>
-            Tagihan diterbitkan oleh <span className="font-semibold text-muted">{PERUSAHAAN}</span> untuk layanan {MEREK}.
+            Tagihan diterbitkan oleh <span className="t-lm text-muted">{PERUSAHAAN}</span> untuk layanan {MEREK}.
           </>
         )}
       </p>
@@ -118,8 +118,8 @@ async function Tagihan({ t, l }: { t: T; l: L }) {
         gantiHref={ganti}
         langkah={<LangkahBayar kanal={kanal} kode={t.bayar?.biller} penyedia={labelGateway(t.gateway)} b={l.b} />}
       />
-      <p className="flex items-center justify-center gap-1 text-[12px] text-faint">
-        {l.t("ID pembelian", "Purchase ID")} <span className="font-mono font-semibold text-muted">{t.order_id}</span>
+      <p className="t-im flex flex-wrap items-center justify-center gap-1 text-faint">
+        {l.t("ID pembelian", "Purchase ID")} <span className="t-lm font-mono text-muted">{t.order_id}</span>
         <TombolSalin teks={t.order_id} label={l.t(`Salin ID pembelian ${t.order_id}`, `Copy purchase ID ${t.order_id}`)} />
       </p>
     </div>
@@ -138,21 +138,21 @@ function Rangkuman({ t, l, baris = [] }: { t: Transaksi; l: L; baris?: [string, 
   if (t.dibayar) semua.push([tr("Dibayar", "Paid"), waktuWib(t.dibayar, b)]);
   semua.push(...baris);
   return (
-    <dl className="mt-6 divide-y divide-line rounded-2xl border border-line text-left text-[13.5px]">
+    <dl className="mt-6 border-t border-line text-left">
       {semua.map(([k, v]) => (
-        <div key={k} className="flex items-baseline justify-between gap-4 px-4 py-3">
-          <dt className="text-muted">{k}</dt>
-          <dd className="text-right font-semibold tabular-nums">{v}</dd>
+        <div key={k} className="flex min-h-13 items-center justify-between gap-4 border-b border-line py-2">
+          <dt className="t-ik text-muted">{k}</dt>
+          <dd className="t-ln text-right tabular-nums">{v}</dd>
         </div>
       ))}
-      <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-        <dt className="text-muted">{tr("Penerbit", "Issued by")}</dt>
-        <dd className="text-right font-semibold">{PERUSAHAAN}</dd>
+      <div className="flex min-h-13 items-center justify-between gap-4 border-b border-line py-2">
+        <dt className="t-ik text-muted">{tr("Penerbit", "Issued by")}</dt>
+        <dd className="t-ln text-right">{PERUSAHAAN}</dd>
       </div>
-      <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-        <dt className="text-muted">{tr("ID pembelian", "Purchase ID")}</dt>
+      <div className="flex min-h-13 items-center justify-between gap-4 border-b border-line py-2">
+        <dt className="t-ik text-muted">{tr("ID pembelian", "Purchase ID")}</dt>
         <dd className="flex min-w-0 items-center justify-end gap-0.5 text-right">
-          <span className="break-all font-mono text-[12px] font-semibold text-fg">{t.order_id}</span>
+          <span className="t-lm break-all font-mono">{t.order_id}</span>
           <TombolSalin teks={t.order_id} label={tr(`Salin ID pembelian ${t.order_id}`, `Copy purchase ID ${t.order_id}`)} />
         </dd>
       </div>
@@ -162,12 +162,12 @@ function Rangkuman({ t, l, baris = [] }: { t: Transaksi; l: L; baris?: [string, 
 
 function Kartu({ ikon, nada, judul, isi, children }: { ikon: ReactNode; nada: string; judul: string; isi: string; children: ReactNode }) {
   return (
-    <section className="card p-6 text-center sm:p-8" aria-labelledby="judul-hasil">
+    <section className="py-2 text-center" aria-labelledby="judul-hasil">
       <span className={`mx-auto grid size-16 place-items-center rounded-full ${nada}`}>{ikon}</span>
-      <h1 id="judul-hasil" className="mt-4 text-2xl font-bold tracking-tight">
+      <h1 id="judul-hasil" className="t-h mt-4 max-lg:text-[28px]">
         {judul}
       </h1>
-      <p className="mt-1 text-[14px] text-muted">{isi}</p>
+      <p className="t-in mt-1 text-muted">{isi}</p>
       {children}
     </section>
   );
@@ -179,14 +179,14 @@ async function Sukses({ t, userId, l }: { t: Transaksi; userId: number; l: L }) 
     return (
       <Kartu
         ikon={<CheckCircle2 className="size-9" aria-hidden />}
-        nada="bg-success-soft text-success"
+        nada="bg-accent-soft text-accent"
         judul={tr("Pembayaran berhasil", "Payment successful")}
         isi={tr("Terima kasih! Lisensi mesin diperpanjang dan dikirim otomatis ke mesin Anda.", "Thank you! Your engine license has been renewed and sent to your engine automatically.")}
       >
         <Rangkuman t={t} l={l} />
-        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
           <Link href={`/developer/${l.api}`} className="btn btn-primary">
-            {tr("Ke aplikasi", "Go to the application")} <ArrowRight className="size-4" aria-hidden />
+            {tr("Ke aplikasi", "Go to the application")} <ArrowRight aria-hidden />
           </Link>
         </div>
       </Kartu>
@@ -203,16 +203,16 @@ async function Sukses({ t, userId, l }: { t: Transaksi; userId: number; l: L }) 
   return (
     <Kartu
       ikon={<CheckCircle2 className="size-9" aria-hidden />}
-      nada="bg-success-soft text-success"
+      nada="bg-accent-soft text-accent"
       judul={tr("Pembayaran berhasil", "Payment successful")}
       isi={tr(`Terima kasih! Paket ${t.nama_paket} sudah aktif dan bisa langsung dipakai.`, `Thank you! Your ${t.nama_paket} plan is active and ready to use.`)}
     >
       {/* Meta hanya menyatukan event browser & server dalam 48 jam: tagihan lama yang dibuka lagi tidak dikirim ulang. */}
       {t.dibayar !== null && sekarang() - t.dibayar < 86400 && <LacakPurchaseMeta orderId={t.order_id} jumlah={t.jumlah} namaPaket={t.nama_paket} />}
       <Rangkuman t={t} l={l} baris={baris} />
-      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+      <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
         <Link href="/dashboard" className="btn btn-primary">
-          {tr("Ke dashboard", "Go to dashboard")} <ArrowRight className="size-4" aria-hidden />
+          {tr("Ke dashboard", "Go to dashboard")} <ArrowRight aria-hidden />
         </Link>
         <Link href="/langganan" className="btn btn-ghost">
           {tr("Lihat langganan", "View subscription")}
@@ -228,15 +228,15 @@ function MenungguLama({ t, l }: { t: Transaksi; l: L }) {
   return (
     <Kartu
       ikon={<Clock className="size-9" aria-hidden />}
-      nada="bg-warning-soft text-warning"
+      nada="bg-kunyit-soft text-kunyit-tua"
       judul={tr("Menunggu pembayaran", "Awaiting payment")}
       isi={tr("Paket aktif otomatis begitu pembayaran kami terima. Halaman ini memeriksanya sendiri.", "Your plan activates automatically as soon as we receive your payment. This page checks for it on its own.")}
     >
       <Rangkuman t={t} l={l} />
-      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+      <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
         {t.redirect_url && (
           <a href={t.redirect_url} className="btn btn-primary">
-            {tr("Lanjutkan pembayaran", "Continue payment")} <ArrowRight className="size-4" aria-hidden />
+            {tr("Lanjutkan pembayaran", "Continue payment")} <ArrowRight aria-hidden />
           </a>
         )}
         <Link href="/langganan" className="btn btn-ghost">
@@ -288,10 +288,10 @@ async function Gagal({ t, l }: { t: Transaksi; l: L }) {
   return (
     <Kartu ikon={ikon} nada={t.status === "gagal" ? "bg-danger-soft text-danger" : "bg-subtle text-muted"} judul={h.judul} isi={h.isi}>
       <Rangkuman t={t} l={l} />
-      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+      <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
         {baru && (
           <Link href={baru} className="btn btn-primary">
-            {tr("Buat tagihan baru", "Create a new invoice")} <ArrowRight className="size-4" aria-hidden />
+            {tr("Buat tagihan baru", "Create a new invoice")} <ArrowRight aria-hidden />
           </Link>
         )}
         {l.api ? (
@@ -316,13 +316,13 @@ function TidakAda({ l }: { l: L }) {
       nada="bg-subtle text-muted"
       judul={tr("Tagihan tidak ditemukan", "Invoice not found")}
       isi={tr(
-        "Tautan ini tidak cocok dengan tagihan di akun kamu. Cek riwayat pembayaran di halaman langganan.",
+        "Tautan ini tidak cocok dengan tagihan di akun Anda. Cek riwayat pembayaran di halaman langganan.",
         "This link does not match any invoice in your account. Check your payment history on the subscription page.",
       )}
     >
       <div className="mt-6 flex justify-center">
         <Link href="/langganan" className="btn btn-primary">
-          {tr("Ke halaman langganan", "Go to subscription")} <ArrowRight className="size-4" aria-hidden />
+          {tr("Ke halaman langganan", "Go to subscription")} <ArrowRight aria-hidden />
         </Link>
       </div>
     </Kartu>

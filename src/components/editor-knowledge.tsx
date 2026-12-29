@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useDeferredValue, useEffect, useRef, useState, useTransition } from "react";
-import { ArrowLeft, Check, Circle, Loader2, PencilLine, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, Check, Circle, Loader2, PencilLine, RotateCcw, Sparkles, TriangleAlert, X } from "@/components/ikon";
 import { tambahTeksAction } from "@/app/actions";
 import type { T } from "@/lib/bahasa";
 import { angka } from "@/lib/format";
@@ -157,19 +157,19 @@ export function EditorKnowledge({ numberId, edit, tutup }: { numberId: number; e
 
   if (tahap === "tersimpan")
     return (
-      <div className="rounded-2xl border border-success/30 bg-success-soft/50 p-5">
-        <p className="flex items-center gap-2 text-[14px] font-bold text-success">
-          <Check className="size-4" aria-hidden /> {edit ? t("Dokumen diperbarui", "Document updated") : t("Tersimpan ke Informasi Usaha", "Saved to Business Info")}
+      <div className="rounded-[14px] bg-accent-soft px-5 py-4">
+        <p className="t-ln flex items-center gap-2 text-accent-hover">
+          <Check className="size-5" aria-hidden /> {edit ? t("Dokumen diperbarui", "Document updated") : t("Tersimpan ke Informasi Usaha", "Saved to Business Info")}
         </p>
-        <p className="mt-1 text-[13px] text-muted">
+        <p className="t-ik mt-1 text-muted">
           {t(
-            "Coba di Uji bot: tanyakan harga, jam buka, atau coba pesan sesuatu seperti pelanggan.",
+            "Klik \"Coba tanya AI\": tanyakan harga, jam buka, atau coba pesan sesuatu seperti pelanggan.",
             "Try it in Test the bot: ask about prices or opening hours, or try ordering something like a customer would.",
           )}
         </p>
         <button
           type="button"
-          className="btn btn-ghost mt-3 border border-line"
+          className="btn btn-ghost btn-kecil mt-3"
           onClick={() => {
             if (tutup) tutup();
             else {
@@ -203,24 +203,21 @@ export function EditorKnowledge({ numberId, edit, tutup }: { numberId: number; e
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-2 text-[14px] font-bold">
-            <span className="grid size-6 place-items-center rounded-full bg-accent text-[12px] text-on-accent">2</span>
-            {t("Periksa hasilnya, lalu simpan", "Review the result, then save")}
-          </p>
+          <p className="t-lb">{t("Periksa hasilnya, lalu simpan", "Review the result, then save")}</p>
           {edit && tutup && (
-            <button type="button" onClick={tutup} className="flex items-center gap-1 text-[12.5px] font-semibold text-muted hover:text-fg">
-              <X className="size-3.5" aria-hidden /> {t("Tutup", "Close")}
+            <button type="button" onClick={tutup} className="t-lk flex items-center gap-1 text-muted hover:text-fg">
+              <X className="size-4" aria-hidden /> {t("Tutup", "Close")}
             </button>
           )}
         </div>
 
-        {galat && <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger">{galat}</p>}
+        {galat && <p className="t-ik rounded-[14px] bg-danger-soft px-5 py-3.5 text-danger">{galat}</p>}
 
         {hasil && hasil.peringatan.length > 0 && (
-          <div data-analitik-privat className="flex gap-2.5 rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-3 text-[13px]">
+          <div data-analitik-privat className="t-ik flex gap-2.5 rounded-[14px] bg-danger-soft px-5 py-4">
             <TriangleAlert className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
             <p>
-              <b className="text-danger">{t("Periksa angka ini:", "Check these numbers:")}</b>{" "}
+              <b className="t-lk text-danger">{t("Periksa angka ini:", "Check these numbers:")}</b>{" "}
               {t(
                 `AI menuliskannya, padahal tidak ada di tulisan Anda: ${hasil.peringatan.join(", ")}. Betulkan atau hapus sebelum disimpan.`,
                 `AI wrote them, but they aren't in your text: ${hasil.peringatan.join(", ")}. Fix or remove them before saving.`,
@@ -230,8 +227,8 @@ export function EditorKnowledge({ numberId, edit, tutup }: { numberId: number; e
         )}
 
         {hasil && hasil.kurang.length > 0 && (
-          <div className="rounded-xl border border-warning/30 bg-warning-soft/60 px-3.5 py-3 text-[13px]">
-            <p className="font-semibold text-warning">{t("Supaya AI bisa menjawab lebih banyak, lengkapi juga:", "So AI can answer more, also add:")}</p>
+          <div className="t-ik rounded-[14px] bg-kunyit-soft px-5 py-4">
+            <p className="t-lk text-kunyit-tua">{t("Supaya AI bisa menjawab lebih banyak, lengkapi juga:", "So AI can answer more, also add:")}</p>
             <ul data-analitik-privat className="mt-1.5 list-disc space-y-0.5 pl-5 text-fg">
               {hasil.kurang.map((k) => (
                 <li key={k}>{k}</li>
@@ -239,13 +236,13 @@ export function EditorKnowledge({ numberId, edit, tutup }: { numberId: number; e
             </ul>
             <button
               type="button"
-              className="mt-2.5 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-accent hover:underline"
+              className="t-lk mt-2.5 inline-flex items-center gap-1.5 text-accent hover:underline"
               onClick={() => {
                 setTeks(`${hasil.teks}\n\n${hasil.kurang.map((k) => `${k} → `).join("\n")}`);
                 setTahap("tulis");
               }}
             >
-              <PencilLine className="size-3.5" aria-hidden /> {t("Lengkapi lalu rapikan lagi", "Fill in, then tidy up again")}
+              <PencilLine className="size-4" aria-hidden /> {t("Lengkapi lalu rapikan lagi", "Fill in, then tidy up again")}
             </button>
           </div>
         )}
@@ -260,32 +257,32 @@ export function EditorKnowledge({ numberId, edit, tutup }: { numberId: number; e
             </div>
             <div>
               <label htmlFor={`hasil-${numberId}`} className="label">
-                {t("Isi yang dibaca AI", "Content AI reads")} <span className="font-normal text-faint">{t("(boleh diedit langsung)", "(you can edit it directly)")}</span>
+                {t("Isi yang dibaca AI", "Content AI reads")} <span className="t-ik text-faint">{t("(boleh diedit langsung)", "(you can edit it directly)")}</span>
               </label>
               <textarea
                 id={`hasil-${numberId}`}
                 value={hasil.teks}
                 onChange={(e) => setHasil({ ...hasil, teks: e.target.value })}
-                rows={16}
-                className="field resize-y text-[13px] leading-relaxed"
+                rows={10}
+                className="field resize-y"
               />
             </div>
           </>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {hasil && (
             <button type="button" disabled={menyimpan || !hasil.teks.trim()} onClick={() => simpanTeks(hasil.teks, judul)} className="btn btn-primary">
-              {menyimpan ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />}
+              {menyimpan ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />}
               {edit ? t("Simpan perubahan", "Save changes") : t("Simpan ke Informasi Usaha", "Save to Business Info")}
             </button>
           )}
-          <button type="button" onClick={() => setTahap("tulis")} className="btn btn-ghost border border-line">
-            <ArrowLeft className="size-4" aria-hidden /> {t("Ubah tulisan saya", "Edit my text")}
+          <button type="button" onClick={() => setTahap("tulis")} className="btn btn-ghost">
+            <ArrowLeft aria-hidden /> {t("Ubah tulisan saya", "Edit my text")}
           </button>
           {hasil && (
             <button type="button" onClick={() => rapikan({ teks: hasil.teks, jenis })} className="btn btn-ghost">
-              <RotateCcw className="size-4" aria-hidden /> {t("Rapikan ulang", "Tidy up again")}
+              <RotateCcw aria-hidden /> {t("Rapikan ulang", "Tidy up again")}
             </button>
           )}
           <Pesan ok={!!simpan?.ok}>{simpan && !simpan.ok ? simpan.pesan : null}</Pesan>
@@ -298,14 +295,11 @@ export function EditorKnowledge({ numberId, edit, tutup }: { numberId: number; e
   const kosong = infoUsaha(teksTunda).length < 20;
   return (
     <div className="space-y-4">
-      <p className="flex items-center gap-2 text-[14px] font-bold">
-        <span className="grid size-6 place-items-center rounded-full bg-accent text-[12px] text-on-accent">1</span>
-        {t("Ceritakan usaha Anda dengan bahasa sendiri", "Describe your business in your own words")}
-      </p>
+      <p className="t-lb">{t("Ceritakan usaha Anda dengan bahasa sendiri", "Describe your business in your own words")}</p>
 
       {kosong ? (
         <div>
-          <p className="text-[12.5px] text-muted">
+          <p className="t-ik text-muted">
             {t("Bingung mulai dari mana? Pilih jenis usaha untuk mendapat kerangka isian:", "Not sure where to start? Pick a business type to get a template:")}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -317,9 +311,8 @@ export function EditorKnowledge({ numberId, edit, tutup }: { numberId: number; e
                   setJenis(k);
                   setTeks(kerangka(k, b));
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
-                  jenis === k ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-muted hover:border-accent/50 hover:text-fg"
-                }`}
+                aria-pressed={jenis === k}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 transition-colors ${jenis === k ? "t-lk bg-accent-soft text-accent-hover" : "t-ik bg-subtle text-muted hover:text-fg"}`}
               >
                 <span aria-hidden>{JENIS_USAHA[k].ikon}</span>
                 {(b === "en" ? JENIS_USAHA[k].en.label : JENIS_USAHA[k].label).split(/[\/&]/)[0].trim()}
@@ -329,9 +322,9 @@ export function EditorKnowledge({ numberId, edit, tutup }: { numberId: number; e
         </div>
       ) : (
         jenis && (
-          <p className="text-[12.5px] text-muted">
+          <p className="t-ik text-muted">
             {t("Kerangka:", "Template:")}{" "}
-            <b className="text-fg">
+            <b className="t-lk text-fg">
               {JENIS_USAHA[jenis].ikon} {b === "en" ? JENIS_USAHA[jenis].en.label : JENIS_USAHA[jenis].label}
             </b>
             .{" "}
@@ -347,22 +340,22 @@ export function EditorKnowledge({ numberId, edit, tutup }: { numberId: number; e
         aria-label={t("Info usaha", "Business info")}
         value={teks}
         onChange={(e) => setTeks(e.target.value)}
-        rows={14}
+        rows={7}
         maxLength={1_000_000}
         placeholder={`${contohBebas(t)}\n\n${t(
           "Tidak perlu rapi atau lengkap: AI yang merapikan. Sudah punya daftar harga? Tempel saja di sini.",
           "It doesn't need to be neat or complete: AI tidies it up. Already have a price list? Just paste it here.",
         )}`}
-        className="field resize-y leading-relaxed"
+        className="field resize-y"
       />
 
       <div>
-        <p className="mb-1.5 text-[12px] font-semibold text-muted">{t("Yang paling sering ditanya pelanggan:", "What customers ask about most:")}</p>
+        <p className="t-lm mb-2 text-muted">{t("Yang paling sering ditanya pelanggan:", "What customers ask about most:")}</p>
         <ul className="flex flex-wrap gap-1.5">
           {KELENGKAPAN.map((k) => (
             <li
               key={k.kunci}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium ${lengkap[k.kunci] ? "bg-success-soft text-success" : "bg-subtle text-faint"}`}
+              className={`t-lm inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 ${lengkap[k.kunci] ? "bg-accent-soft text-accent-hover" : "bg-subtle text-muted"}`}
             >
               {lengkap[k.kunci] ? <Check className="size-3.5" aria-hidden /> : <Circle className="size-3" aria-hidden />}
               {b === "en" ? k.labelEn : k.label}
@@ -372,17 +365,17 @@ export function EditorKnowledge({ numberId, edit, tutup }: { numberId: number; e
         </ul>
       </div>
 
-      {galat && <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger">{galat}</p>}
+      {galat && <p className="t-ik rounded-[14px] bg-danger-soft px-5 py-3.5 text-danger">{galat}</p>}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+      <div className="flex flex-wrap items-center gap-2.5">
         <button type="button" disabled={kosong} onClick={() => rapikan({ teks, jenis })} className="btn btn-primary">
-          <Sparkles className="size-4" aria-hidden /> {t("Rapikan dengan AI", "Tidy up with AI")}
+          <Sparkles aria-hidden /> {t("Rapikan dengan AI", "Tidy up with AI")}
         </button>
         <button type="button" disabled={kosong || menyimpan} onClick={() => {
             const isi = bersihkanKerangka(teks);
             simpanTeks(isi, judul || judulDari(t, isi));
           }} className="btn btn-ghost">
-          {menyimpan && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {menyimpan && <Loader2 className="animate-spin" aria-hidden />}
           {t("Simpan tanpa dirapikan", "Save without tidying")}
         </button>
         {edit && tutup && (
@@ -390,7 +383,7 @@ export function EditorKnowledge({ numberId, edit, tutup }: { numberId: number; e
             {t("Batal", "Cancel")}
           </button>
         )}
-        <span className="ml-auto text-[11.5px] text-faint tabular-nums">{t(`${bersih.length.toLocaleString("id-ID")} karakter`, `${angka(bersih.length, b)} characters`)}</span>
+        <span className="t-im ml-auto text-faint tabular-nums">{t(`${bersih.length.toLocaleString("id-ID")} karakter`, `${angka(bersih.length, b)} characters`)}</span>
         <Pesan ok={!!simpan?.ok}>{simpan && !simpan.ok ? simpan.pesan : null}</Pesan>
       </div>
     </div>

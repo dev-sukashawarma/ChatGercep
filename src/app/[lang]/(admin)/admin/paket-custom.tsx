@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Calculator, ChevronDown, Eye, Loader2, MessageCircle, Minus, Plus, RotateCcw, TriangleAlert } from "lucide-react";
+import { Calculator, ChevronDown, Eye, Loader2, MessageCircle, Minus, Plus, RotateCcw, TriangleAlert } from "@/components/ikon";
 import { adminPaketCustomAction } from "@/app/actions";
 import { KartuCustom } from "@/components/kartu-custom";
 import { KursInfo } from "@/components/kurs-info";
@@ -153,13 +153,13 @@ export function PembangunCustom({
     <form onSubmit={simpan} className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:gap-6">
       <div className="min-w-0 space-y-4">
         {pertama && (
-          <p className="flex gap-2 rounded-xl border border-accent/30 bg-accent-soft/40 p-3 text-[12.5px] text-fg">
+          <p className="flex gap-2 rounded-[14px] bg-accent-soft px-5 py-4 t-ik text-fg">
             <Calculator className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
             Paket Custom belum pernah dihitung. Margin & asumsi biaya diambil dari simulasi paket biasa; atur isinya lalu simpan.
           </p>
         )}
         {bergeser && (
-          <p className="flex gap-2 rounded-xl border border-warning/40 bg-warning-soft p-3 text-[12.5px] text-warning">
+          <p className="flex gap-2 rounded-[14px] bg-kunyit-soft px-5 py-4 t-ik text-kunyit-tua">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
               Sejak disimpan, kurs atau pemakaian nyata bergeser: hitungan sekarang {rp(h.harga)} · {angka(h.kuotaNomor)} nomor (tersimpan {rp(awal.harga)} · {angka(awal.kuota_nomor)} nomor).
@@ -205,7 +205,7 @@ export function PembangunCustom({
                   {d.label}
                 </Chip>
               ))}
-              <span className="ml-1 flex items-center gap-1.5 text-[12.5px] text-muted">
+              <span className="ml-1 flex items-center gap-1.5 t-ik text-muted">
                 <span className="w-28">
                   <InputAngka id="c-durasi" label="Durasi (hari)" nilai={c.durasi_hari} onUbah={(v) => ubah({ durasi_hari: v })} min={1} maks={BATAS_CUSTOM.durasi} akhiran="hari" kecil />
                 </span>
@@ -227,14 +227,14 @@ export function PembangunCustom({
               />
             </div>
             {c.nomor_otomatis ? (
-              <p className="mt-2 rounded-xl bg-subtle/60 px-3 py-2.5 text-[12.5px] text-muted">
+              <p className="mt-2 rounded-[14px] bg-santan px-5 py-4 t-ik text-muted">
                 <b className="text-fg tabular-nums">{angka(h.kuotaNomor)} nomor</b> = kuota balasan ÷ ±{angka(nyata.balasanPerNomorBulan)} balasan per nomor per bulan (
                 {nyata.nomor ? `rata-rata nyata ${angka(nyata.nomor)} nomor, 30 hari` : "asumsi, belum ada data nyata"}), jadi nomor tambahan tidak membuat paket rugi.
               </p>
             ) : (
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <Stepper id="c-nomor" nilai={c.kuota_nomor} onUbah={(v) => ubah({ kuota_nomor: v })} min={1} maks={BATAS_CUSTOM.kuotaNomor} label="Jumlah nomor WhatsApp" />
-                <span className="text-[12px] text-muted">
+                <span className="t-im text-muted">
                   Saran dari pemakaian nyata: {angka(hitungCustom({ ...c, nomor_otomatis: true }, kt).kuotaNomor)} nomor.
                 </span>
               </div>
@@ -246,7 +246,7 @@ export function PembangunCustom({
           <div>
             <label htmlFor="c-margin" className="label flex items-center justify-between">
               Margin keuntungan target
-              <b className="text-[14px] text-accent tabular-nums">{c.margin}%</b>
+              <b className="t-ik text-accent tabular-nums">{c.margin}%</b>
             </label>
             <input id="c-margin" type="range" min={0} max={90} step={1} value={c.margin} onChange={(e) => ubah({ margin: Number(e.target.value) })} className="w-full accent-[var(--c-accent)]" />
             <div className="mt-1 flex flex-wrap gap-1.5">
@@ -273,9 +273,9 @@ export function PembangunCustom({
                 opsi={PEMBULATAN.map((l) => ({ id: String(l), label: `Ke atas, kelipatan ${rp(l)}` }))}
               />
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2 sm:mt-[1.6rem]">
+            <div className="flex items-center justify-between gap-3 border-b border-line py-2 sm:mt-[1.6rem]">
               <span>
-                <span className="block text-[13px] font-semibold">Harga cantik</span>
+                <span className="block t-lk">Harga cantik</span>
                 <span className="hint block tabular-nums">
                   {h.hargaPas === null || c.pembulatan <= 1_000
                     ? "Berakhiran …9.000, mis. Rp1.249.000"
@@ -286,13 +286,13 @@ export function PembangunCustom({
             </div>
           </div>
 
-          <div className={`rounded-xl border p-3.5 transition-colors ${c.harga_manual ? "border-line" : "border-accent/40 bg-accent-soft/30"}`}>
+          <div className={`rounded-[14px] px-5 py-4 transition-colors ${c.harga_manual ? "bg-santan" : "bg-accent-soft"}`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-[12px] font-semibold text-muted">Harga otomatis (margin {c.margin}%)</p>
-                <p className="text-[22px] font-extrabold tracking-tight tabular-nums">{h.hargaOtomatis === null ? "—" : rp(h.hargaOtomatis)}</p>
+                <p className="t-lm text-muted">Harga otomatis (margin {c.margin}%)</p>
+                <p className="t-g tabular-nums">{h.hargaOtomatis === null ? "—" : rp(h.hargaOtomatis)}</p>
                 {h.hargaPas !== null && (
-                  <p className="text-[11.5px] text-faint tabular-nums">
+                  <p className="t-im text-faint tabular-nums">
                     Tepat di margin {c.margin}%: {rp(h.hargaPas)}, dibulatkan ke atas{c.cantik && c.pembulatan > 1_000 ? " & dibuat cantik" : ""}.
                   </p>
                 )}
@@ -302,16 +302,16 @@ export function PembangunCustom({
                   <RotateCcw className="size-4" aria-hidden /> Pakai harga otomatis
                 </button>
               ) : (
-                <span className="rounded-full bg-accent px-2.5 py-1 text-[11.5px] font-bold text-on-accent">Dipakai</span>
+                <span className="t-lm inline-flex h-7 items-center rounded-lg bg-accent px-2.5 text-white">Dipakai</span>
               )}
             </div>
-            {h.hargaOtomatis === null && <p className="mt-1 text-[12px] font-medium text-warning">Margin + biaya pembayaran mencapai 100%: turunkan margin atau isi harga sendiri.</p>}
+            {h.hargaOtomatis === null && <p className="mt-1 t-im text-kunyit-tua">Margin + biaya pembayaran mencapai 100%: turunkan margin atau isi harga sendiri.</p>}
           </div>
 
-          <div className="space-y-3 rounded-xl border border-line p-3.5">
+          <div className="space-y-3 border-y border-line py-4">
             <div className="flex items-center justify-between gap-3">
               <span>
-                <span className="block text-[13px] font-semibold">Atur harga sendiri</span>
+                <span className="block t-lk">Atur harga sendiri</span>
                 <span className="hint block">Timpa harga otomatis; untung & margin di ringkasan tetap dihitung dari harga ini.</span>
               </span>
               <Saklar
@@ -325,7 +325,7 @@ export function PembangunCustom({
                 <InputAngka id="c-harga" label="Harga jual sendiri (Rp)" nilai={c.harga} onUbah={(v) => ubah({ harga: v })} min={1} maks={2_000_000_000} awalan="Rp" akhiran={`/ ${angka(c.durasi_hari)} hari`} />
                 {h.hargaOtomatis !== null && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 text-[12px] text-muted">Dari harga otomatis:</span>
+                    <span className="mr-1 t-im text-muted">Dari harga otomatis:</span>
                     {[0.9, 0.95, 1, 1.05, 1.1].map((f) => (
                       <Chip key={f} aktif={c.harga === hargaRelatif(f)} onClick={() => ubah({ harga: hargaRelatif(f) })}>
                         {f === 1 ? "Sama" : `${f > 1 ? "+" : "−"}${Math.round(Math.abs(f - 1) * 100)}%`}
@@ -334,7 +334,7 @@ export function PembangunCustom({
                   </div>
                 )}
                 {h.hargaOtomatis !== null && c.harga !== h.hargaOtomatis && (
-                  <p className={`text-[12px] tabular-nums ${c.harga < h.hargaOtomatis ? "text-warning" : "text-muted"}`}>
+                  <p className={`t-im tabular-nums ${c.harga < h.hargaOtomatis ? "text-kunyit-tua" : "text-muted"}`}>
                     {c.harga < h.hargaOtomatis ? "Lebih murah" : "Lebih mahal"} {rp(Math.abs(c.harga - h.hargaOtomatis))} ({persen(Math.abs(c.harga - h.hargaOtomatis) / h.hargaOtomatis)}) dari harga otomatis.
                   </p>
                 )}
@@ -342,9 +342,9 @@ export function PembangunCustom({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-subtle/60 p-3.5">
+          <div className="flex min-h-20 items-center justify-between gap-3 border-b border-line py-3">
             <span>
-              <span className="block text-[13px] font-semibold">Harga mengikuti kurs USD</span>
+              <span className="block t-lk">Harga mengikuti kurs USD</span>
               <span className="hint block">
                 {c.harga_manual
                   ? "Tidak berlaku untuk harga sendiri."
@@ -354,10 +354,10 @@ export function PembangunCustom({
             <Saklar aktif={c.ikut_kurs && !c.harga_manual} onUbah={(v) => ubah({ ikut_kurs: v })} label="Harga mengikuti kurs USD" disabled={c.harga_manual} />
           </div>
 
-          <div className="space-y-2.5 rounded-xl border border-line p-3.5">
+          <div className="space-y-2.5 border-b border-line pb-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="block text-[13px] font-semibold">Komisi afiliasi paket Custom</span>
+                <span className="block t-lk">Komisi afiliasi paket Custom</span>
                 <span className="hint block">Komisi yang diterima afiliator saat paket Custom dibeli.</span>
               </div>
               <Segmen
@@ -384,7 +384,7 @@ export function PembangunCustom({
                   kecil
                 />
               </div>
-              <span className="text-[12px] text-muted tabular-nums">
+              <span className="t-im text-muted tabular-nums">
                 {c.komisi_nilai <= 0
                   ? "0 = tanpa komisi afiliasi."
                   : h.harga > 0
@@ -394,8 +394,8 @@ export function PembangunCustom({
             </div>
           </div>
 
-          <details className="group rounded-xl border border-line">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-3 text-[12.5px] font-semibold text-accent [&::-webkit-details-marker]:hidden">
+          <details className="group border-b border-line">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-3 t-lk text-accent [&::-webkit-details-marker]:hidden">
               <span className="flex items-center gap-2">
                 <Calculator className="size-4" aria-hidden /> Punya anggaran pelanggan? Hitung kuotanya
               </span>
@@ -405,7 +405,7 @@ export function PembangunCustom({
               <InputAngka id="c-anggaran" label="Anggaran pelanggan (Rp)" nilai={anggaran} onUbah={setAnggaran} min={0} maks={2_000_000_000} awalan="Rp" akhiran={`/ ${angka(c.durasi_hari)} hari`} kosongBilaNol />
               {anggaran > 0 &&
                 (kuotaAnggaran > 0 ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-subtle/60 p-3 text-[12.5px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-santan px-5 py-4 t-ik">
                     <span>
                       Dengan margin {c.margin}%, anggaran {rp(anggaran)} cukup untuk <b className="tabular-nums">{angka(kuotaAnggaran)} balasan AI</b>.
                     </span>
@@ -414,7 +414,7 @@ export function PembangunCustom({
                     </button>
                   </div>
                 ) : (
-                  <p className="text-[12.5px] text-warning">Anggaran terlalu kecil untuk margin {c.margin}% (setelah biaya pembayaran).</p>
+                  <p className="t-ik text-kunyit-tua">Anggaran terlalu kecil untuk margin {c.margin}% (setelah biaya pembayaran).</p>
                 ))}
             </div>
           </details>
@@ -438,7 +438,7 @@ export function PembangunCustom({
                 label="Model AI acuan biaya"
                 opsi={model.map((m) => ({ id: m.id, nama: m.nama, rpBalasan: m.usd * k.info.kurs * (1 + TAMBAHAN_BIAYA_BALASAN), masuk: m.masuk, keluar: m.keluar }))}
               />
-              {!usd && <span className="mt-1 block text-[12px] text-warning">Tarif {c.model} tidak tercantum di halaman harga resmi; pilih model lain.</span>}
+              {!usd && <span className="mt-1 block t-im text-kunyit-tua">Tarif {c.model} tidak tercantum di halaman harga resmi; pilih model lain.</span>}
             </div>
             <div className="block">
               <span className="label">Metode bayar acuan (biaya Midtrans)</span>
@@ -463,14 +463,14 @@ export function PembangunCustom({
               <InputAngka id="c-server" nilai={c.biaya_server} onUbah={(v) => ubah({ biaya_server: v })} min={0} maks={BATAS_CUSTOM.biayaServer} awalan="Rp" />
             </div>
           </div>
-          <div className="rounded-xl border border-line p-3.5">
+          <div className="border-y border-line py-4">
             <KursInfo info={k.info} segarkan={k.segarkan} sedang={k.sedang} galat={k.galat} />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-subtle/60 p-3 text-[12px] text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2 t-im text-muted">
             <span>
               Acuan simulasi paket biasa: {namaModel(acuan.model)} · margin {acuan.margin}% · terpakai {acuan.pemakaian}% · {METODE_BAYAR[acuan.metode].label} · server {rp(acuan.biayaServerNomor)}
             </span>
-            <button type="button" onClick={samakanAcuan} className="-mx-2 inline-flex min-h-9 items-center gap-1 rounded-lg px-2 font-semibold text-accent hover:bg-accent-soft">
+            <button type="button" onClick={samakanAcuan} className="-mx-2 inline-flex min-h-9 items-center gap-1 rounded-lg px-2 t-lk text-accent hover:bg-accent-soft">
               <RotateCcw className="size-3.5" aria-hidden /> Samakan
             </button>
           </div>
@@ -483,7 +483,7 @@ export function PembangunCustom({
           kanan={<Saklar aktif={c.aktif} onUbah={(v) => ubah({ aktif: v })} label="Tampilkan paket Custom" />}
         >
           {alasanTakTampil && (
-            <p className="flex gap-2 rounded-xl bg-warning-soft p-3 text-[12.5px] font-medium text-warning">
+            <p className="flex gap-2 rounded-[14px] bg-kunyit-soft px-5 py-4 t-ik text-kunyit-tua">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> Kartu belum bisa tampil: {alasanTakTampil}
             </p>
           )}
@@ -527,7 +527,7 @@ export function PembangunCustom({
 
           <div className="flex items-center justify-between gap-3">
             <span>
-              <span className="block text-[13px] font-semibold">Tampilkan jumlah nomor & balasan AI</span>
+              <span className="block t-lk">Tampilkan jumlah nomor & balasan AI</span>
               <span className="hint block">Jadi dua poin pertama di kartu.</span>
             </span>
             <Saklar aktif={c.tampil_kuota} onUbah={(v) => ubah({ tampil_kuota: v })} label="Tampilkan jumlah nomor & balasan AI" />
@@ -575,7 +575,7 @@ export function PembangunCustom({
                     aria-invalid={waSalah}
                     className={`field tabular-nums ${waSalah ? "border-danger" : ""}`}
                   />
-                  {waSalah && <span className="mt-1 block text-[12px] text-danger">Nomor tidak valid. Contoh: 0812 3456 7890 atau +62 812 3456 7890.</span>}
+                  {waSalah && <span className="mt-1 block t-im text-danger">Nomor tidak valid. Contoh: 0812 3456 7890 atau +62 812 3456 7890.</span>}
                 </label>
               )}
               <label className="block">
@@ -590,7 +590,7 @@ export function PembangunCustom({
                 <span className="hint mt-1 block">Rincian paket di kartu (kuota & harga) ikut ditempel otomatis; dari halaman Langganan, email akun pelanggan juga.</span>
               </label>
             ) : (
-              <p className={`rounded-xl p-3 text-[12.5px] ${midtrans ? "bg-subtle/60 text-muted" : "bg-warning-soft text-warning"}`}>
+              <p className={`rounded-[14px] px-5 py-4 t-ik ${midtrans ? "bg-santan text-muted" : "bg-kunyit-soft text-kunyit-tua"}`}>
                 {midtrans
                   ? `Di halaman Langganan tombol membuka pembayaran Midtrans sebesar ${rp(h.harga)}; paket aktif otomatis setelah lunas dan bisa diperpanjang. Di landing page tombol mengarah ke pendaftaran.`
                   : "Pembayaran Midtrans belum aktif di server: tombol bayar tetap tampil tapi nonaktif sampai developer memasang MIDTRANS_SERVER_KEY."}
@@ -603,7 +603,7 @@ export function PembangunCustom({
       <aside className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:max-h-[calc(100svh-3rem)] lg:self-start lg:overflow-y-auto">
         <Ringkasan c={c} h={h} paketLain={paketLain} kurs={k.info} />
         <section aria-label="Pratinjau kartu">
-          <p className="mb-2 flex items-center gap-1.5 text-[11.5px] font-semibold tracking-[0.08em] text-muted uppercase">
+          <p className="mb-2 flex items-center gap-1.5 t-lm text-muted">
             <Eye className="size-3.5" aria-hidden /> Pratinjau kartu {bisaTampil ? "" : "· tidak tampil"}
           </p>
           <div className={bisaTampil ? "" : "opacity-60"}>
@@ -611,7 +611,7 @@ export function PembangunCustom({
               p={tampil}
               varian="app"
               aksi={
-                <span aria-hidden className={`btn pointer-events-none w-full ${c.aksi === "bayar" ? "btn-primary" : "btn-ghost justify-center border border-line"}`}>
+                <span aria-hidden className={`btn pointer-events-none w-full ${c.aksi === "bayar" ? "btn-primary" : "btn-ghost justify-center"}`}>
                   {c.aksi === "wa" && <MessageCircle className="size-4" aria-hidden />} {c.tombol || TOMBOL_BAWAAN[c.aksi]}
                 </span>
               }
@@ -625,13 +625,13 @@ export function PembangunCustom({
         </div>
       </aside>
 
-      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 rounded-2xl border border-line bg-surface/95 p-3 shadow-pop backdrop-blur lg:hidden">
+      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 rounded-[20px] border border-line bg-surface/95 p-3 shadow-pop backdrop-blur lg:hidden">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-[16px] font-extrabold tabular-nums">
-              {rp(h.harga)} <span className="text-[12px] font-semibold text-muted">/ {angka(c.durasi_hari)} hari</span>
+            <p className="truncate t-k tabular-nums">
+              {rp(h.harga)} <span className="t-lm text-muted">/ {angka(c.durasi_hari)} hari</span>
             </p>
-            <p className={`text-[11.5px] font-semibold ${WARNA_STATUS[h.status]}`}>
+            <p className={`t-lm ${WARNA_STATUS[h.status]}`}>
               Margin {persen(h.rincian.margin)} · {LABEL_STATUS[h.status]}
             </p>
           </div>
@@ -646,7 +646,7 @@ export function PembangunCustom({
 }
 
 const LABEL_STATUS: Record<StatusHarga, string> = { sehat: "Untung sesuai target", tipis: "Di bawah target margin", rugi: "Rugi", kosong: "Belum ada harga" };
-const WARNA_STATUS: Record<StatusHarga, string> = { sehat: "text-success", tipis: "text-warning", rugi: "text-danger", kosong: "text-muted" };
+const WARNA_STATUS: Record<StatusHarga, string> = { sehat: "text-success", tipis: "text-kunyit-tua", rugi: "text-danger", kosong: "text-muted" };
 const LATAR_STATUS: Record<StatusHarga, string> = { sehat: "bg-success", tipis: "bg-warning", rugi: "bg-danger", kosong: "bg-line-strong" };
 
 function Ringkasan({ c, h, paketLain, kurs }: { c: PaketCustom; h: HasilCustom; paketLain: PaketPembanding[]; kurs: InfoKurs }) {
@@ -659,25 +659,25 @@ function Ringkasan({ c, h, paketLain, kurs }: { c: PaketCustom; h: HasilCustom; 
   const perBalasanLain = paketLain.filter((p) => p.harga > 0 && p.kuota_balasan > 0).map((p) => ({ nama: p.nama, nilai: p.harga / p.kuota_balasan }));
   const termurah = perBalasanLain.reduce<{ nama: string; nilai: number } | null>((a, p) => (!a || p.nilai < a.nilai ? p : a), null);
   return (
-    <section aria-label="Ringkasan harga" className="rounded-2xl border border-line bg-surface p-5 shadow-card">
+    <section aria-label="Ringkasan harga" className="rounded-[20px] bg-santan px-[22px] py-5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11.5px] font-semibold tracking-[0.08em] text-muted uppercase">Harga jual</p>
-        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${c.harga_manual ? "bg-subtle text-muted" : "bg-accent-soft text-accent"}`}>{c.harga_manual ? "Harga sendiri" : "Otomatis"}</span>
+        <p className="t-lm text-muted">Harga jual</p>
+        <span className={`rounded-lg px-2.5 py-1 t-lm ${c.harga_manual ? "bg-subtle text-muted" : "bg-accent-soft text-accent-hover"}`}>{c.harga_manual ? "Harga sendiri" : "Otomatis"}</span>
       </div>
-      <p className="mt-1 text-[30px] leading-tight font-extrabold tracking-tight tabular-nums">
+      <p className="mt-1 t-h tabular-nums">
         {rp(h.harga)}
-        <span className="text-[13px] font-semibold text-muted"> / {angka(c.durasi_hari)} hari</span>
+        <span className="t-lk text-muted"> / {angka(c.durasi_hari)} hari</span>
       </p>
-      <p className="text-[12.5px] text-muted tabular-nums">
+      <p className="t-ik text-muted tabular-nums">
         {h.perBalasan !== null && `${rpHalus(h.perBalasan)} per balasan`}
         {c.durasi_hari >= 60 && ` · setara ${rp(h.per30Hari)} per 30 hari`}
       </p>
 
-      <dl className="mt-4 space-y-2 border-t border-line pt-3 text-[12.5px] tabular-nums">
+      <dl className="mt-4 space-y-2 border-t border-line pt-3 t-ik tabular-nums">
         <Baris label="Modal AI" ket={`${angka(c.kuota_balasan)} × ${rpHalus(r.biayaPerBalasan)} × ${c.pemakaian}%`} nilai={rp(r.modalAi)} />
         <Baris label="Modal server" ket={`${angka(h.kuotaNomor)} nomor × ${rp(c.biaya_server)} × ${(c.durasi_hari / 30).toLocaleString("id-ID", { maximumFractionDigits: 1 })} bln`} nilai={rp(r.modalServer)} />
         <Baris label="Biaya pembayaran" ket={`${METODE_BAYAR[c.metode].label} · ${tarifBayar(c.metode)}`} nilai={rp(r.biayaBayar)} />
-        <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2 text-[13.5px] font-bold">
+        <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2 t-ln">
           <dt>Untung (tanpa afiliasi)</dt>
           <dd className={r.untung < 0 ? "text-danger" : "text-success"}>{rp(r.untung)}</dd>
         </div>
@@ -686,26 +686,26 @@ function Ringkasan({ c, h, paketLain, kurs }: { c: PaketCustom; h: HasilCustom; 
           ket={c.komisi_nilai > 0 ? (c.komisi_jenis === "persen" ? `${c.komisi_nilai}% dari harga jual` : "Nominal tetap") : "Tanpa komisi"}
           nilai={rp(komisiRp)}
         />
-        <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2 text-[13px] font-bold">
+        <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2 t-lk">
           <dt>Untung bersih (via afiliasi)</dt>
           <dd className={untungViaAfiliasi < 0 ? "text-danger" : "text-success"}>
-            {rp(untungViaAfiliasi)} <span className="text-[11.5px] font-semibold">({persen(marginViaAfiliasi)})</span>
+            {rp(untungViaAfiliasi)} <span className="t-lm">({persen(marginViaAfiliasi)})</span>
           </dd>
         </div>
       </dl>
 
       <div className="mt-3">
-        <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
-          <span className="font-semibold">
+        <div className="flex items-baseline justify-between gap-2 t-ik">
+          <span className="t-lk">
             Margin <span className={`tabular-nums ${WARNA_STATUS[h.status]}`}>{persen(r.margin)}</span>
           </span>
           <span className="text-muted tabular-nums">target {c.margin}%</span>
         </div>
-        <div className="relative mt-1.5 h-2 rounded-full bg-subtle" role="img" aria-label={`Margin ${persen(r.margin)} dari target ${c.margin}%`}>
-          <div className={`h-2 rounded-full transition-[width] ${LATAR_STATUS[h.status]}`} style={{ width: `${isi * 100}%` }} />
+        <div className="relative mt-1.5 h-3 rounded-md bg-white" role="img" aria-label={`Margin ${persen(r.margin)} dari target ${c.margin}%`}>
+          <div className={`h-3 rounded-md transition-[width] ${LATAR_STATUS[h.status]}`} style={{ width: `${isi * 100}%` }} />
           <span aria-hidden className="absolute -top-1 h-4 w-0.5 rounded-full bg-fg/70" style={{ left: `calc(${Math.min(1, target) * 100}% - 1px)` }} />
         </div>
-        <p className={`mt-2 text-[12px] font-semibold ${WARNA_STATUS[h.status]}`}>
+        <p className={`mt-2 t-lm ${WARNA_STATUS[h.status]}`}>
           {h.status === "rugi"
             ? `Rugi ${rp(-r.untung)} per paket: harga di bawah modal + biaya pembayaran.`
             : h.status === "tipis"
@@ -718,9 +718,9 @@ function Ringkasan({ c, h, paketLain, kurs }: { c: PaketCustom; h: HasilCustom; 
 
       {perBalasanLain.length > 0 && h.perBalasan !== null && (
         <div className="mt-4 border-t border-line pt-3">
-          <p className="text-[11.5px] font-semibold tracking-[0.08em] text-muted uppercase">Harga per balasan</p>
-          <ul className="mt-1.5 space-y-1 text-[12.5px] tabular-nums">
-            <li className="flex justify-between gap-3 font-bold">
+          <p className="t-lm text-muted">Harga per balasan</p>
+          <ul className="mt-1.5 space-y-1 t-ik tabular-nums">
+            <li className="flex justify-between gap-3 t-lk">
               <span className="truncate">{c.nama || "Custom"} (ini)</span>
               <span>{rpHalus(h.perBalasan)}</span>
             </li>
@@ -732,11 +732,11 @@ function Ringkasan({ c, h, paketLain, kurs }: { c: PaketCustom; h: HasilCustom; 
             ))}
           </ul>
           {termurah && h.perBalasan > termurah.nilai && (
-            <p className="mt-1.5 text-[12px] text-warning">Per balasan lebih mahal dari paket {termurah.nama}; pelanggan besar bisa memilih paket itu saja.</p>
+            <p className="mt-1.5 t-im text-kunyit-tua">Per balasan lebih mahal dari paket {termurah.nama}; pelanggan besar bisa memilih paket itu saja.</p>
           )}
         </div>
       )}
-      <p className="mt-3 text-[11px] text-faint tabular-nums">
+      <p className="mt-3 t-im text-faint tabular-nums">
         Kurs {rp(kurs.kurs)}/USD{kurs.langsung && !kurs.basi ? " (real-time)" : ""} · dihitung ulang tiap ada perubahan.
       </p>
     </section>
@@ -747,10 +747,10 @@ function Baris({ label, ket, nilai }: { label: string; ket: string; nilai: strin
   return (
     <div className="flex items-baseline justify-between gap-3">
       <dt className="min-w-0">
-        <span className="font-medium">{label}</span>
-        <span className="block truncate text-[11px] text-faint">{ket}</span>
+        <span className="">{label}</span>
+        <span className="block truncate t-im text-faint">{ket}</span>
       </dt>
-      <dd className="shrink-0 font-semibold">{nilai}</dd>
+      <dd className="shrink-0 t-lk">{nilai}</dd>
     </div>
   );
 }
@@ -767,32 +767,32 @@ function TombolSimpan({ menyimpan, nonaktif, lebar }: { menyimpan: boolean; nona
 function StatusSimpan({ berubah, hasil, menyimpan }: { berubah: boolean; hasil: { ok: boolean; pesan?: string } | null; menyimpan: boolean }) {
   if (menyimpan) return null;
   if (hasil && !hasil.ok) return <Pesan ok={false}>{hasil.pesan}</Pesan>;
-  if (berubah) return <p className="text-[12px] font-medium text-warning">Ada perubahan yang belum disimpan.</p>;
-  return hasil?.ok ? <Pesan ok>{hasil.pesan}</Pesan> : <p className="text-[12px] text-muted">Semua perubahan sudah tersimpan.</p>;
+  if (berubah) return <p className="t-im text-kunyit-tua">Ada perubahan yang belum disimpan.</p>;
+  return hasil?.ok ? <Pesan ok>{hasil.pesan}</Pesan> : <p className="t-im text-muted">Semua perubahan sudah tersimpan.</p>;
 }
 
 function Panel({ no, judul, ket, kanan, lipat, children }: { no: number; judul: string; ket?: string; kanan?: ReactNode; lipat?: boolean; children: ReactNode }) {
   const kepala = (
     <div className="flex min-w-0 gap-3">
-      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-[12px] font-bold text-accent">{no}</span>
+      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft t-lm text-accent">{no}</span>
       <div className="min-w-0">
-        <h3 className="text-[14px] font-bold">{judul}</h3>
-        {ket && <p className="mt-0.5 text-[12.5px] text-muted">{ket}</p>}
+        <h3 className="t-lb">{judul}</h3>
+        {ket && <p className="mt-0.5 t-ik text-muted">{ket}</p>}
       </div>
     </div>
   );
   if (lipat)
     return (
-      <details className="group rounded-2xl border border-line bg-surface">
-        <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+      <details className="group border-b border-line">
+        <summary className="flex min-h-20 cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
           {kepala}
-          <ChevronDown className="mt-0.5 size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+          <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
         </summary>
-        <div className="space-y-4 border-t border-line p-4 sm:p-5">{children}</div>
+        <div className="space-y-4 pb-6">{children}</div>
       </details>
     );
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <section className="border-b border-line pb-6">
       <div className="flex items-start justify-between gap-3">
         {kepala}
         {kanan}
@@ -804,7 +804,7 @@ function Panel({ no, judul, ket, kanan, lipat, children }: { no: number; judul: 
 
 function Segmen<T extends string>({ label, nilai, pilihan, onUbah }: { label: string; nilai: T; pilihan: { id: T; label: string }[]; onUbah: (v: T) => void }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex w-full rounded-xl border border-line bg-subtle/60 p-1 text-[12.5px] font-semibold sm:inline-flex sm:w-auto">
+    <div role="radiogroup" aria-label={label} className="flex w-full rounded-xl bg-subtle p-1 t-lk sm:inline-flex sm:w-auto">
       {pilihan.map((p) => (
         <button
           key={p.id}
@@ -812,7 +812,7 @@ function Segmen<T extends string>({ label, nilai, pilihan, onUbah }: { label: st
           role="radio"
           aria-checked={nilai === p.id}
           onClick={() => onUbah(p.id)}
-          className={`min-h-9 flex-1 rounded-lg px-3 py-1.5 transition-colors sm:flex-none ${nilai === p.id ? "bg-surface text-fg shadow-card" : "text-muted hover:text-fg"}`}
+          className={`min-h-9 flex-1 rounded-lg px-3 py-1.5 transition-colors sm:flex-none ${nilai === p.id ? "bg-surface text-fg" : "text-muted hover:text-fg"}`}
         >
           {p.label}
         </button>
@@ -827,7 +827,7 @@ export function Chip({ aktif, onClick, children }: { aktif: boolean; onClick: ()
       type="button"
       aria-pressed={aktif}
       onClick={onClick}
-      className={`min-h-9 rounded-full border px-3 py-1 text-[12.5px] font-semibold tabular-nums transition-colors sm:min-h-0 ${aktif ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:border-line-strong hover:text-fg"}`}
+      className={`min-h-9 rounded-lg border px-3 py-1 t-lk tabular-nums transition-colors sm:min-h-0 ${aktif ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:border-line-strong hover:text-fg"}`}
     >
       {children}
     </button>
@@ -878,7 +878,7 @@ export function InputAngka({
 
   return (
     <div className="relative">
-      {awalan && <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[13px] font-semibold text-muted">{awalan}</span>}
+      {awalan && <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center t-lk text-muted">{awalan}</span>}
       <input
         ref={ref}
         id={id}
@@ -897,9 +897,9 @@ export function InputAngka({
           setKosong(d === "");
           onUbah(Math.min(maks, Number(d) || 0));
         }}
-        className={`field font-semibold tabular-nums ${awalan ? "pl-10" : ""} ${akhiran ? (kecil ? "pr-11" : "pr-24") : ""} ${kecil ? "py-1.5" : ""}`}
+        className={`field t-lk tabular-nums ${awalan ? "pl-10" : ""} ${akhiran ? (kecil ? "pr-11" : "pr-24") : ""} ${kecil ? "py-1.5" : ""}`}
       />
-      {akhiran && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[12px] text-muted">{akhiran}</span>}
+      {akhiran && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center t-im text-muted">{akhiran}</span>}
     </div>
   );
 }
@@ -907,13 +907,13 @@ export function InputAngka({
 function Stepper({ id, nilai, onUbah, min, maks, label }: { id: string; nilai: number; onUbah: (v: number) => void; min: number; maks: number; label: string }) {
   return (
     <div className="inline-flex items-center gap-1.5">
-      <button type="button" aria-label={`Kurangi ${label.toLowerCase()}`} onClick={() => onUbah(Math.max(min, nilai - 1))} disabled={nilai <= min} className="btn btn-ghost size-9 px-0">
+      <button type="button" aria-label={`Kurangi ${label.toLowerCase()}`} onClick={() => onUbah(Math.max(min, nilai - 1))} disabled={nilai <= min} className="btn btn-ghost btn-kecil w-[38px] px-0!">
         <Minus className="size-4" aria-hidden />
       </button>
       <span className="w-20">
         <InputAngka id={id} label={label} nilai={nilai} onUbah={onUbah} min={min} maks={maks} kecil />
       </span>
-      <button type="button" aria-label={`Tambah ${label.toLowerCase()}`} onClick={() => onUbah(Math.min(maks, nilai + 1))} disabled={nilai >= maks} className="btn btn-ghost size-9 px-0">
+      <button type="button" aria-label={`Tambah ${label.toLowerCase()}`} onClick={() => onUbah(Math.min(maks, nilai + 1))} disabled={nilai >= maks} className="btn btn-ghost btn-kecil w-[38px] px-0!">
         <Plus className="size-4" aria-hidden />
       </button>
     </div>

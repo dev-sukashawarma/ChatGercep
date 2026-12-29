@@ -477,6 +477,26 @@ await cek("fitur baru: hanya akun lama yang punya nomor QR, sudah lewat tur awal
   assert.equal(await FB.pengumumanFiturBaru(sudahTur.u.id, kini), null, "turnya sudah diputar sendiri");
 });
 
+await cek("tampilan baru: hanya akun lama yang punya nomor, ke Beranda dengan turnya, sekali saja", async () => {
+  const FB = await lib("src/lib/fitur-baru.ts");
+  const { FITUR_BARU, KUNCI_LIHAT } = await lib("src/lib/fitur-baru-def.ts");
+  const f = FITUR_BARU.find((x) => x.kode === "tampilan-baru");
+  const kini = f.rilis + 3600;
+  const u = await P.buatAkun({ email: "fb-tampilan@uji.test", nama: "Tampilan", password: "rahasia-fb-0001" });
+  await sql`UPDATE users SET created_at = ${f.rilis - 86400} WHERE id = ${u.id}`;
+  await P.tandaiTurSelesai(u.id, "dashboard");
+  assert.equal(await FB.pengumumanFiturBaru(u.id, kini), null, "tanpa nomor tidak diumumkan");
+  await tambahNomor("tampilan", u.id);
+  globalThis.__waNomor.janji = null;
+  const p = await FB.pengumumanFiturBaru(u.id, kini);
+  assert.deepEqual([p?.f.kode, p?.tujuan], ["tampilan-baru", "/dashboard?tur=tampilan"]);
+  await sql`UPDATE users SET created_at = ${f.rilis + 60} WHERE id = ${u.id}`;
+  assert.notEqual((await FB.pengumumanFiturBaru(u.id, kini))?.f.kode, "tampilan-baru", "akun baru sudah memakai tampilan ini sejak daftar");
+  await sql`UPDATE users SET created_at = ${f.rilis - 86400} WHERE id = ${u.id}`;
+  await P.tandaiTurSelesai(u.id, KUNCI_LIHAT(f.kode));
+  assert.notEqual((await FB.pengumumanFiturBaru(u.id, kini))?.f.kode, "tampilan-baru", "sudah dilihat");
+});
+
 await cek("fitur baru periode statistik: akun lama dengan nomor apa pun (juga resmi) diarahkan ke kartu statistik nomor pertama", async () => {
   const FB = await lib("src/lib/fitur-baru.ts");
   const { FITUR_BARU } = await lib("src/lib/fitur-baru-def.ts");
@@ -491,7 +511,7 @@ await cek("fitur baru periode statistik: akun lama dengan nomor apa pun (juga re
   globalThis.__waNomor.janji = null;
   const p = await FB.pengumumanFiturBaru(u.id, kini);
   assert.equal(p?.f.kode, "periode-nomor");
-  assert.equal(p.tujuan, `/nomor/${n.id}?tur=periode#koneksi`);
+  assert.equal(p.tujuan, `/nomor/${n.id}?tur=periode#pelanggan`);
   await P.tandaiTurSelesai(u.id, "periode");
   assert.equal(await FB.pengumumanFiturBaru(u.id, kini), null, "turnya sudah diputar");
 });

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Search } from "@/components/ikon";
 
 /**
  * Kotak cari yang langsung menyaring saat mengetik (tanpa Enter): URL diganti (router.replace, tanpa menambah riwayat)
@@ -29,8 +29,8 @@ export function CariLangsung({ awal, dasar, placeholder, label }: { awal: string
   }, [nilai, dasar, router]);
 
   return (
-    <div className="relative w-full sm:w-72">
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" aria-hidden />
+    <div className="relative w-full max-w-xl">
+      <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" aria-hidden />
       <input
         type="search"
         value={nilai}
@@ -38,7 +38,7 @@ export function CariLangsung({ awal, dasar, placeholder, label }: { awal: string
         placeholder={placeholder}
         aria-label={label}
         autoComplete="off"
-        className="field h-10 min-h-0 py-2 pr-9 pl-9 text-[13.5px]"
+        className="field !pr-10 !pl-12"
       />
       {tunda && <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-faint" aria-hidden />}
     </div>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, CalendarClock, CheckCheck, Code2, CreditCard, Gauge, Gift, HandCoins, Loader2, MessageCircleWarning, Package, Share2, Sparkles, Unplug, UserPlus, Wallet } from "lucide-react";
+import { Bell, CalendarClock, CheckCheck, Code2, CreditCard, Gauge, Gift, HandCoins, Loader2, MessageCircleWarning, Package, Share2, Sparkles, Unplug, UserPlus, Wallet } from "@/components/ikon";
 import Link from "@/components/link";
 import { waktuSingkatWib } from "@/lib/format";
 import { useBahasa, useRouterBahasa } from "./bahasa";
@@ -40,8 +40,8 @@ const IKON: Record<string, { ikon: typeof Bell; warna: string }> = {
   fitur_baru: { ikon: Sparkles, warna: "bg-accent-soft text-accent" },
 };
 
-/** Satu baris notifikasi: dipakai di panel lonceng dan halaman /notifikasi. */
-export function ItemNotif({ n, kini, onBuka }: { n: NotifKlien; kini: number; onBuka: (n: NotifKlien) => void }) {
+/** Satu baris notifikasi: dipakai di panel lonceng dan halaman /notifikasi (`baris` = ukuran halaman). */
+export function ItemNotif({ n, kini, onBuka, baris = false }: { n: NotifKlien; kini: number; onBuka: (n: NotifKlien) => void; baris?: boolean }) {
   const { b } = useBahasa();
   const { ikon: Ikon, warna } = IKON[n.jenis] ?? { ikon: Bell, warna: "bg-subtle text-muted" };
   const judul = b === "en" && n.judul_en ? n.judul_en : n.judul;
@@ -51,17 +51,18 @@ export function ItemNotif({ n, kini, onBuka }: { n: NotifKlien; kini: number; on
       type="button"
       data-analitik={`Buka notifikasi: ${n.jenis}`}
       onClick={() => onBuka(n)}
-      className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-subtle/70 ${n.dibaca ? "" : "bg-accent-soft/40"}`}
+      className={`flex w-full gap-3 text-left transition-colors hover:bg-santan ${baris ? "min-h-20 items-center px-1 py-3 sm:gap-4 sm:px-3" : "items-start px-4 py-3"} ${n.dibaca ? "" : "bg-accent-soft/40"}`}
     >
-      <span className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl ${warna}`}>
-        <Ikon className="size-4" aria-hidden />
+      <span className={`grid shrink-0 place-items-center rounded-full ${baris ? "size-11" : "mt-0.5 size-9"} ${warna}`}>
+        <Ikon className="size-5" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={`block text-[13px] leading-snug ${n.dibaca ? "font-medium text-fg" : "font-bold text-fg"}`}>{judul}</span>
-        {isi && <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-snug text-muted">{isi}</span>}
-        <span className="mt-1 block text-[11.5px] text-faint">{waktuSingkatWib(n.dibuat, kini, b)}</span>
+        <span className={`block ${baris ? (n.dibaca ? "t-in" : "t-lb") : n.dibaca ? "t-ik" : "t-lk"}`}>{judul}</span>
+        {isi && <span className="t-ik line-clamp-2 block text-muted">{isi}</span>}
+        <span className={`t-im block text-faint ${baris ? "sm:hidden" : "mt-0.5"}`}>{waktuSingkatWib(n.dibuat, kini, b)}</span>
       </span>
-      {!n.dibaca && <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-accent" />}
+      {baris && <span className="t-ik shrink-0 text-muted max-sm:hidden">{waktuSingkatWib(n.dibuat, kini, b)}</span>}
+      {!n.dibaca && <span aria-hidden className={`size-2 shrink-0 rounded-full bg-accent ${baris ? "" : "mt-2"}`} />}
     </button>
   );
 }
@@ -88,7 +89,7 @@ export function useBukaNotif(setelah?: (belum: number) => void) {
  * yang sudah berjalan; di panel admin (tanpa polling itu) ditanyakan sendiri tiap 60 dtk selama tab terlihat.
  * Daftar baru dimuat saat panel dibuka. `push` (panel admin): pengaturan push notification di perangkat ini.
  */
-export function LoncengNotifikasi({ gelap = false, awal = 0, push = false }: { gelap?: boolean; awal?: number; push?: boolean }) {
+export function LoncengNotifikasi({ awal = 0, push = false }: { awal?: number; push?: boolean }) {
   const { t } = useBahasa();
   useSinkronPush(push);
   const { data } = useWaStatus();
@@ -177,11 +178,11 @@ export function LoncengNotifikasi({ gelap = false, awal = 0, push = false }: { g
         aria-haspopup="dialog"
         data-analitik="Notifikasi (lonceng)"
         aria-label={belum > 0 ? t(`Notifikasi, ${belum} belum dibaca`, `Notifications, ${belum} unread`) : t("Notifikasi", "Notifications")}
-        className={`relative grid size-10 place-items-center rounded-xl transition-colors ${gelap ? "text-ink-muted hover:bg-white/[0.06] hover:text-ink-fg" : "text-muted hover:bg-subtle hover:text-fg"}`}
+        className={`relative grid size-10 place-items-center rounded-xl transition-colors text-muted hover:bg-[#f6ebd8] hover:text-fg`}
       >
-        <Bell className="size-[18px]" aria-hidden />
+        <Bell className="size-5" aria-hidden />
         {belum > 0 && (
-          <span className="absolute top-1.5 right-1.5 grid min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] leading-4 font-bold text-white tabular-nums ring-2 ring-ink">
+          <span className="t-lm absolute top-1 right-1 grid min-w-[18px] place-items-center rounded-full bg-danger px-1 text-white tabular-nums ring-2 ring-santan">
             {belum > 99 ? "99+" : belum}
           </span>
         )}
@@ -194,26 +195,26 @@ export function LoncengNotifikasi({ gelap = false, awal = 0, push = false }: { g
             ref={panel}
             role="dialog"
             aria-label={t("Notifikasi", "Notifications")}
-            className="fixed inset-x-3 top-14 z-50 flex max-h-[min(70svh,560px)] flex-col overflow-hidden rounded-2xl border border-line bg-surface text-fg shadow-pop lg:inset-x-auto lg:top-4 lg:left-[276px] lg:w-[380px]"
+            className="fixed inset-x-3 top-14 z-50 flex max-h-[min(70svh,560px)] flex-col overflow-hidden rounded-3xl border border-line bg-surface text-fg shadow-pop lg:inset-x-auto lg:top-4 lg:left-[268px] lg:w-[380px]"
           >
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-              <p className="text-[14px] font-bold">{t("Notifikasi", "Notifications")}</p>
+              <p className="t-lb">{t("Notifikasi", "Notifications")}</p>
               {belum > 0 && (
-                <button type="button" onClick={semuaDibaca} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-accent hover:bg-accent-soft">
-                  <CheckCheck className="size-3.5" aria-hidden /> {t("Tandai semua dibaca", "Mark all as read")}
+                <button type="button" onClick={semuaDibaca} className="t-lm inline-flex items-center gap-1 rounded-lg px-2 py-1 text-accent hover:bg-accent-soft">
+                  <CheckCheck className="size-4" aria-hidden /> {t("Tandai semua dibaca", "Mark all as read")}
                 </button>
               )}
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {daftar === null ? (
-                <p className="flex items-center justify-center gap-2 py-10 text-[13px] text-muted">
+                <p className="t-ik flex items-center justify-center gap-2 py-10 text-muted">
                   <Loader2 className="size-4 animate-spin" aria-hidden /> {t("Memuat…", "Loading…")}
                 </p>
               ) : daftar.length === 0 ? (
                 <div className="px-6 py-10 text-center">
                   <Bell className="mx-auto size-6 text-faint" aria-hidden />
-                  <p className="mt-2 text-[13px] font-semibold">{t("Belum ada notifikasi", "No notifications yet")}</p>
-                  <p className="mt-1 text-[12.5px] text-muted">{t("Pembayaran, kuota AI, paket, dan aktivitas penting lain akan muncul di sini.", "Payments, AI quota, plans, and other important activity will show up here.")}</p>
+                  <p className="t-lk mt-2">{t("Belum ada notifikasi", "No notifications yet")}</p>
+                  <p className="t-ik mt-1 text-muted">{t("Pembayaran, kuota AI, paket, dan aktivitas penting lain akan muncul di sini.", "Payments, AI quota, plans, and other important activity will show up here.")}</p>
                 </div>
               ) : (
                 <ul className="divide-y divide-line">
@@ -236,7 +237,7 @@ export function LoncengNotifikasi({ gelap = false, awal = 0, push = false }: { g
               {memuat && daftar !== null && <p className="sr-only">{t("Memuat…", "Loading…")}</p>}
             </div>
             {push && <PengaturPush />}
-            <Link href="/notifikasi" onClick={() => setBuka(false)} className="block border-t border-line px-4 py-3 text-center text-[12.5px] font-semibold text-accent hover:bg-subtle/60">
+            <Link href="/notifikasi" onClick={() => setBuka(false)} className="t-lk block border-t border-line px-4 py-3 text-center text-accent hover:bg-santan">
               {t("Lihat semua notifikasi", "View all notifications")}
             </Link>
           </div>,

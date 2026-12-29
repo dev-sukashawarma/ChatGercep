@@ -199,7 +199,7 @@ function teksKomisi(jenis: Paket["komisi_jenis"], nilai: number, harga: number |
 function teksPercobaan(d: DataCg): string {
   const p = d.percobaan;
   if (p.balasan === 0)
-    return `- *Tanpa free trial*: daftar akun gratis, bisa menyambungkan ${angka(d.nomorGratis)} nomor WhatsApp, mengisi Informasi Usaha, dan mencoba bot di menu Uji bot, tetapi AI baru membalas pelanggan sungguhan setelah berlangganan paket berbayar. Sebagai gantinya ada jaminan uang kembali ${MASA_ID}.`;
+    return `- *Tanpa free trial*: daftar akun gratis, bisa menyambungkan ${angka(d.nomorGratis)} nomor WhatsApp, mengisi Informasi Usaha, dan mencoba bot lewat tombol Coba tanya AI, tetapi AI baru membalas pelanggan sungguhan setelah berlangganan paket berbayar. Sebagai gantinya ada jaminan uang kembali ${MASA_ID}.`;
   const masa =
     p.ulang === "bulanan"
       ? "per bulan, diperbarui tiap awal bulan"
@@ -327,10 +327,10 @@ export function susunTeksCg(d: DataCg, per: string): string {
         `Program afiliasi ${MEREK}: cara kerja`,
         [catatan],
         [
-          `- Siapa saja yang punya akun ${MEREK} bisa bergabung gratis dari menu Afiliasi di dashboard, tanpa harus membeli paket. ${a.persetujuan === "otomatis" ? "Akun afiliasi langsung aktif." : "Pendaftaran afiliasi ditinjau dan diaktifkan admin dulu."}`,
+          `- Siapa saja yang punya akun ${MEREK} bisa bergabung gratis dari menu Afiliasi (di komputer: klik nama akun di kiri bawah; di HP: Lainnya) di dashboard, tanpa harus membeli paket. ${a.persetujuan === "otomatis" ? "Akun afiliasi langsung aktif." : "Pendaftaran afiliasi ditinjau dan diaktifkan admin dulu."}`,
           `- Afiliator membagikan link referral (berakhiran ?ref=kode-afiliator). Orang yang membuka link itu lalu mendaftar akun (email atau Google) dalam ${Math.round(UMUR_COOKIE_REF / 86400)} hari tercatat sebagai referralnya.`,
           `- Komisi masuk ke saldo otomatis begitu pembayaran paket pelanggan referral lunas, dan bisa ditarik ${MASA_ID} kemudian (masa jaminan uang kembali; bila pembelinya minta uang kembali, komisinya batal). ${a.siklus === "berulang" ? "Komisi didapat dari setiap pembayaran pelanggan referral, termasuk perpanjangan." : "Komisi hanya dari pembelian pertama tiap pelanggan referral; perpanjangan berikutnya tidak memberi komisi lagi."}`,
-          `- Pencairan: minimal saldo ${rp(a.minTarik)}, ajukan dari menu Afiliasi ke rekening bank atau e-wallet (${DAFTAR_BANK.map((b) => b.nama.replace(/ \(.*\)$/, "")).join(", ")}). Satu pengajuan diproses admin sebelum bisa mengajukan lagi; bila ditolak, saldonya kembali.`,
+          `- Pencairan: minimal saldo ${rp(a.minTarik)}, ajukan dari menu Afiliasi (di komputer: klik nama akun di kiri bawah; di HP: Lainnya) ke rekening bank atau e-wallet (${DAFTAR_BANK.map((b) => b.nama.replace(/ \(.*\)$/, "")).join(", ")}). Satu pengajuan diproses admin sebelum bisa mengajukan lagi; bila ditolak, saldonya kembali.`,
           "- Statistik klik link, pendaftar, komisi, dan status pencairan bisa dipantau langsung di menu Afiliasi.",
         ],
         "afiliasi, affiliate, cara gabung afiliasi, daftar afiliasi, referral, link referral, ref, reseller, mitra, bagi hasil, pencairan, cairkan, tarik saldo, withdraw, minimal penarikan, rekening"
@@ -357,8 +357,8 @@ export function susunTeksCg(d: DataCg, per: string): string {
         `- Katalog produk berfoto (maks ${angka(BATAS_KATALOG.produk)} produk, paket berbayar): AI mengirim foto, nama, dan harga produk saat diminta.`,
         "- AI hanya membalas chat yang masuk dan tidak pernah mengirim pesan duluan ke nomor lain. Untuk pesanan, bukti bayar, atau keluhan, AI merapikan datanya di chat itu lalu pemilik membalas langsung dari HP.",
         "- AI bisa melihat foto dari pelanggan dan menyaring spam (spam tidak memotong kuota). Ada juga penyaring prospek yang bisa dinyalakan per nomor supaya kuota tidak habis untuk chat iseng.",
-        "- Jangan balas kontak yang tersimpan di HP (bawaan mati, dinyalakan per nomor di tab Pengaturan): chat dari nomor yang disimpan di buku telepon HP (keluarga, teman, supplier) tidak dibalas AI dan dibalas pemilik sendiri, sedangkan nomor baru tetap dilayani AI. Pemilik bisa memilih kontak tersimpan yang tetap dibalas AI. Daftar kontak diambil otomatis dari WhatsApp di HP; hanya untuk nomor yang disambungkan lewat scan QR.",
-        `- Histori percakapan tampil di dashboard dan disimpan ${UMUR_HISTORI_HARI} hari. Ada menu Uji bot untuk mencoba jawaban AI sebelum dipakai.`,
+        "- Jangan balas kontak yang tersimpan di HP (bawaan mati, dinyalakan per nomor di menu Ajari AI > Cara menjawab): chat dari nomor yang disimpan di buku telepon HP (keluarga, teman, supplier) tidak dibalas AI dan dibalas pemilik sendiri, sedangkan nomor baru tetap dilayani AI. Pemilik bisa memilih kontak tersimpan yang tetap dibalas AI. Daftar kontak diambil otomatis dari WhatsApp di HP; hanya untuk nomor yang disambungkan lewat scan QR.",
+        `- Histori percakapan tampil di dashboard dan disimpan ${UMUR_HISTORI_HARI} hari. Ada tombol Coba tanya AI di menu Ajari AI untuk mencoba jawaban AI sebelum dipakai.`,
         "- Data tiap akun terpisah: nomor, Informasi Usaha, katalog, dan histori tidak bisa dilihat akun lain.",
       ],
       "fitur, bisa apa, kelebihan, cara kerja, scan qr, sambung nomor, banyak nomor, informasi usaha, knowledge, pdf, upload, katalog, foto produk, pesanan, notifikasi, histori, riwayat chat, uji bot, spam, belajar, 24 jam, keamanan, data aman, kontak tersimpan, kontak hp, keluarga, teman, chat pribadi, jangan dibalas, tidak dibalas, nomor tersimpan, pengecualian"

@@ -416,7 +416,7 @@ export async function setIzinFollowup(pelaku: User, id: number, nyala: boolean):
     await kirimNotif(id, {
       jenis: "bonus",
       judul: { id: "Follow-up otomatis sudah aktif", en: "Automatic follow-up is now enabled" },
-      isi: { id: "Buka nomor WhatsApp-mu, pilih tab Follow-up, lalu nyalakan saklarnya.", en: "Open your WhatsApp number, go to the Follow-up tab, then turn it on." },
+      isi: { id: "Pilih nomor WhatsApp Anda, buka menu Follow-up (di HP: Lainnya > Follow-up), lalu nyalakan saklarnya.", en: "Choose your WhatsApp number, open the Follow-up menu (on a phone: More > Follow-up), then turn it on." },
       tautan: "/nomor",
     });
 }

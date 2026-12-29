@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FileText, ImagePlus, Loader2, RotateCcw, Send, X } from "lucide-react";
+import { FileText, ImagePlus, Loader2, RobotIsi, RotateCcw, Send, X } from "@/components/ikon";
+import { jamWib } from "@/lib/format";
 import { useBahasa } from "./bahasa";
 
 interface Gelembung {
@@ -9,6 +10,8 @@ interface Gelembung {
   dari: "saya" | "bot" | "galat" | "info";
   teks: string;
   meta?: string;
+  /** Detik epoch saat gelembung muncul, untuk jam di bawahnya. */
+  waktu?: number;
   foto?: string;
   /** Materi Katalog Pintar: video atau dokumen PDF yang di WhatsApp dikirim setelah jawaban. */
   video?: string;
@@ -32,6 +35,8 @@ function gelembungMateri(m: MateriUji): Gelembung {
   if (m.jenis === "dokumen") return { dari: "bot", teks: m.caption, dokumen: { url: urlMateri(m), nama: m.nama ?? "Brosur.pdf" } };
   return { dari: "bot", teks: m.caption };
 }
+
+const kini = () => Math.floor(Date.now() / 1000);
 
 const sesiBaru = () => Math.random().toString(36).slice(2, 14).padEnd(8, "0");
 
@@ -93,7 +98,7 @@ export function TestChat({ numberId }: { numberId: number }) {
     if ((!isi && !lampiran) || tunggu) return;
     setTeks("");
     setFoto(null);
-    setPesan((p) => [...p, { dari: "saya", teks: isi, foto: lampiran ?? undefined }]);
+    setPesan((p) => [...p, { dari: "saya", teks: isi, foto: lampiran ?? undefined, waktu: kini() }]);
     setTunggu(true);
     try {
       const res = await fetch("/api/uji", {
@@ -153,7 +158,8 @@ export function TestChat({ numberId }: { numberId: number }) {
               ...(kat.materi ?? []).map(gelembungMateri),
             ]
           : [];
-        setPesan((p) => [...p, { dari: "bot", teks: d.teks!, meta }, ...kiriman]);
+        const waktu = kini();
+        setPesan((p) => [...p, ...[{ dari: "bot" as const, teks: d.teks!, meta }, ...kiriman].map((g) => ({ ...g, waktu }))]);
       } else setPesan((p) => [...p, { dari: "galat", teks: d.error ?? t(`Gagal (HTTP ${res.status}).`, `Failed (HTTP ${res.status}).`) }]);
     } catch {
       setPesan((p) => [...p, { dari: "galat", teks: t("Koneksi terputus.", "Connection lost.") }]);
@@ -163,74 +169,81 @@ export function TestChat({ numberId }: { numberId: number }) {
   }
 
   return (
-    <section className="card flex flex-col">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-        <div>
-          <h2 className="text-[15px] font-bold tracking-tight">{t("Uji bot", "Test the bot")}</h2>
-          <p className="hint mt-0.5">{t("Sama persis dengan jawaban di WhatsApp, tanpa mengirim pesan.", "Exactly the same answers as on WhatsApp, without sending any message.")}</p>
-        </div>
+    <section>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="t-ik text-muted">{t("Jawabannya sama persis dengan di WhatsApp.", "Exactly the same answers as on WhatsApp.")}</p>
         <button
           type="button"
           data-analitik="Uji bot: mulai baru"
           aria-label={t("Mulai percakapan baru", "Start a new conversation")}
           title={t("Mulai percakapan baru", "Start a new conversation")}
-          className="grid size-9 shrink-0 place-items-center rounded-lg text-faint hover:bg-subtle hover:text-fg"
+          className="btn btn-ghost btn-kecil shrink-0"
           onClick={() => {
             sesi.current = sesiBaru();
             lalu.current = "";
             setPesan([]);
           }}
         >
-          <RotateCcw className="size-4" aria-hidden />
+          <RotateCcw aria-hidden /> {t("Mulai baru", "Start over")}
         </button>
       </div>
 
-      <div data-analitik-privat className="flex h-[26rem] flex-col gap-2 overflow-y-auto bg-subtle/40 px-4 py-4 lg:h-[30rem]" aria-live="polite">
-        {pesan.length === 0 && !tunggu && <p className="m-auto max-w-56 text-center text-[13px] text-faint">
+      <div data-analitik-privat className="flex h-[min(30rem,55svh)] min-h-72 flex-col gap-3.5 overflow-y-auto rounded-[20px] bg-santan p-4 sm:p-7" aria-live="polite">
+        {pesan.length === 0 && !tunggu && (
+          <p className="t-ik m-auto max-w-64 text-center text-muted">
             {t("Coba tanyakan sesuatu yang ada di Informasi Usaha, lalu yang tidak ada.", "Ask something that's in your Business Info, then something that isn't.")}
-          </p>}
-        {pesan.map((g, i) => (
-          <div key={i} className={`max-w-[85%] animate-masuk ${g.dari === "saya" ? "self-end" : "self-start"}`}>
-            <div
-              className={`rounded-2xl px-3.5 py-2 text-[13.5px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] ${
-                g.dari === "saya" ? "rounded-br-md bg-accent text-on-accent" : g.dari === "bot" ? "rounded-bl-md border border-line bg-surface" : g.dari === "info" ? "border border-dashed border-line-strong bg-surface text-[12.5px] text-muted" : "bg-danger-soft text-danger"
-              }`}
-            >
-              {g.foto && (
-                // eslint-disable-next-line @next/next/no-img-element -- data URL lokal / foto katalog privat, bukan aset yang perlu dioptimasi
-                <img src={g.foto} alt={g.dari === "bot" ? t("Foto produk", "Product photo") : t("Foto uji", "Test photo")} className={`max-h-48 rounded-lg object-cover ${g.teks ? "mb-1.5" : ""}`} />
-              )}
-              {g.video && <video src={g.video} controls preload="metadata" className={`max-h-56 w-full rounded-lg bg-black ${g.teks ? "mb-1.5" : ""}`} />}
-              {g.dokumen && (
-                <a href={g.dokumen.url} target="_blank" rel="noopener" className={`flex items-center gap-2 rounded-lg border border-line bg-subtle px-3 py-2 text-[12.5px] font-semibold text-fg hover:bg-subtle/70 ${g.teks ? "mb-1.5" : ""}`}>
-                  <FileText className="size-4 shrink-0 text-danger" aria-hidden />
-                  <span className="min-w-0 truncate">{g.dokumen.nama}</span>
-                </a>
-              )}
-              {g.dari === "bot" ? <TeksWa teks={g.teks} /> : g.teks}
+          </p>
+        )}
+        {pesan.map((g, i) =>
+          g.dari === "info" || g.dari === "galat" ? (
+            <p key={i} className={`t-ik max-w-md animate-masuk self-center rounded-[14px] px-4 py-3 text-center ${g.dari === "galat" ? "bg-danger-soft text-danger" : "bg-surface text-muted"}`}>
+              {g.teks}
+            </p>
+          ) : (
+            <div key={i} className={`flex max-w-[min(420px,88%)] animate-masuk flex-col gap-1 ${g.dari === "saya" ? "items-start self-start" : "items-end self-end"}`}>
+              <div className={`flex max-w-full flex-col gap-1.5 rounded-[18px] px-4 py-3 ${g.dari === "saya" ? "rounded-bl-[4px] border-[1.5px] border-line bg-surface" : "rounded-br-[4px] bg-accent-soft"}`}>
+                {g.dari === "bot" && (
+                  <p className="t-lm flex items-center gap-1.5 text-accent-hover">
+                    <RobotIsi className="size-4 text-accent" aria-hidden /> AI
+                  </p>
+                )}
+                {g.foto && (
+                  // eslint-disable-next-line @next/next/no-img-element -- data URL lokal / foto katalog privat, bukan aset yang perlu dioptimasi
+                  <img src={g.foto} alt={g.dari === "bot" ? t("Foto produk", "Product photo") : t("Foto uji", "Test photo")} className="max-h-48 rounded-xl object-cover" />
+                )}
+                {g.video && <video src={g.video} controls preload="metadata" className="max-h-56 w-full rounded-xl bg-black" />}
+                {g.dokumen && (
+                  <a href={g.dokumen.url} target="_blank" rel="noopener" className="t-lk flex items-center gap-2 rounded-xl bg-surface px-3 py-2">
+                    <FileText className="size-4 shrink-0 text-danger" aria-hidden />
+                    <span className="min-w-0 truncate">{g.dokumen.nama}</span>
+                  </a>
+                )}
+                {g.teks && <p className="t-in whitespace-pre-wrap [overflow-wrap:anywhere]">{g.dari === "bot" ? <TeksWa teks={g.teks} /> : g.teks}</p>}
+                {g.waktu && <time dateTime={new Date(g.waktu * 1000).toISOString()} className="t-im text-muted">{jamWib(g.waktu, b)}</time>}
+              </div>
+              {g.meta && <p className="t-im text-muted">{g.meta}</p>}
             </div>
-            {g.meta && <p className="mt-1 pl-1 text-[11px] text-faint">{g.meta}</p>}
-          </div>
-        ))}
+          ),
+        )}
         {tunggu && (
-          <div className="flex items-center gap-2 self-start rounded-2xl rounded-bl-md border border-line bg-surface px-3.5 py-2 text-[13px] text-muted">
-            <Loader2 className="size-3.5 animate-spin" aria-hidden /> {t("mengetik…", "typing…")}
+          <div className="t-ik flex items-center gap-2 self-end rounded-[18px] rounded-br-[4px] bg-accent-soft px-4 py-3 text-accent-hover">
+            <Loader2 className="size-4 animate-spin" aria-hidden /> {t("mengetik…", "typing…")}
           </div>
         )}
         <div ref={bawah} />
       </div>
 
-      <form onSubmit={kirim} className="border-t border-line p-3">
+      <form onSubmit={kirim} className="mt-4">
         {foto && (
           <div className="mb-2 flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau data URL lokal */}
-            <img src={foto} alt={t("Foto yang akan dikirim", "Photo to send")} className="size-14 rounded-lg object-cover" />
-            <button type="button" data-analitik="Uji bot: batalkan foto" onClick={() => setFoto(null)} aria-label={t("Batalkan foto", "Remove photo")} className="grid size-8 place-items-center rounded-lg text-faint hover:bg-subtle hover:text-fg">
+            <img src={foto} alt={t("Foto yang akan dikirim", "Photo to send")} className="size-14 rounded-xl object-cover" />
+            <button type="button" data-analitik="Uji bot: batalkan foto" onClick={() => setFoto(null)} aria-label={t("Batalkan foto", "Remove photo")} className="grid size-9 place-items-center rounded-xl text-faint hover:bg-subtle hover:text-fg">
               <X className="size-4" aria-hidden />
             </button>
           </div>
         )}
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             data-analitik="Uji bot: lampirkan foto"
@@ -238,9 +251,9 @@ export function TestChat({ numberId }: { numberId: number }) {
             disabled={tunggu}
             aria-label={t("Lampirkan foto", "Attach photo")}
             title={t("Lampirkan foto", "Attach photo")}
-            className="btn btn-ghost h-auto w-11 shrink-0 px-0"
+            className="btn btn-ghost shrink-0"
           >
-            <ImagePlus className="size-4" aria-hidden />
+            <ImagePlus aria-hidden />
           </button>
           <input
             ref={inputFoto}
@@ -265,9 +278,9 @@ export function TestChat({ numberId }: { numberId: number }) {
                 ? t("Keterangan foto (opsional)…", "Photo caption (optional)…")
                 : t("Tulis pesan seperti orang yang chat ke nomor ini…", "Write a message as if you were a customer chatting this number…")
             }
-            aria-label={t("Pesan uji", "Test message")} className="field" />
-          <button type="submit" data-analitik="Uji bot: kirim" disabled={tunggu || (!teks.trim() && !foto)} aria-label={t("Kirim", "Send")} className="btn btn-primary h-auto w-11 shrink-0 px-0">
-            <Send className="size-4" aria-hidden />
+            aria-label={t("Pesan uji", "Test message")} className="field min-w-0 flex-1" />
+          <button type="submit" data-analitik="Uji bot: kirim" disabled={tunggu || (!teks.trim() && !foto)} aria-label={t("Kirim", "Send")} className="btn btn-primary shrink-0">
+            <Send aria-hidden /> <span className="max-sm:hidden">{t("Kirim", "Send")}</span>
           </button>
         </div>
       </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { kelasButir } from "@/components/pola";
 import { useActionState, useState, useTransition } from "react";
 import {
   Ban,
@@ -12,7 +13,7 @@ import {
   Smartphone,
   Sparkles,
   X,
-} from "lucide-react";
+} from "@/components/ikon";
 import {
   adminBatalVoucherAction,
   adminBuatVoucherAction,
@@ -138,43 +139,37 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
   return (
     <div className="space-y-6">
       {/* Metrik Ringkasan Voucher */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-line bg-subtle/40 p-3.5">
-          <div className="text-[11.5px] font-medium text-muted">Total Voucher Terbit</div>
-          <div className="mt-1 text-xl font-bold tabular-nums text-fg">{angka(ringkasan.total)}</div>
-          <div className="mt-0.5 text-[11.5px] text-muted">
-            {angka(ringkasan.dari_panduan)} panduan · {angka(ringkasan.dari_admin)} manual
+      <dl className="border-t border-line">
+        {(
+          [
+            ["Total Voucher Terbit", ringkasan.total, `${angka(ringkasan.dari_panduan)} panduan · ${angka(ringkasan.dari_admin)} manual`],
+            ["Belum Diklaim", ringkasan.belum_diklaim, "Siap diaktifkan pembeli"],
+            ["Sudah Diklaim", ringkasan.diklaim, "Paket & kuota aktif"],
+            ["Dibatalkan", ringkasan.dibatalkan, "Tidak berlaku lagi"],
+          ] as const
+        ).map(([judul, n, ket]) => (
+          <div key={judul} className="flex items-center justify-between gap-4 border-b border-line py-3">
+            <dt className="min-w-0">
+              <span className="t-ln block">{judul}</span>
+              <span className="t-ik block text-muted">{ket}</span>
+            </dt>
+            <dd className="t-lb tabular-nums">{angka(n)}</dd>
           </div>
-        </div>
-        <div className="rounded-xl border border-line bg-subtle/40 p-3.5">
-          <div className="text-[11.5px] font-medium text-muted">Belum Diklaim</div>
-          <div className="mt-1 text-xl font-bold tabular-nums text-warning">{angka(ringkasan.belum_diklaim)}</div>
-          <div className="mt-0.5 text-[11.5px] text-muted">Siap diaktifkan pembeli</div>
-        </div>
-        <div className="rounded-xl border border-line bg-subtle/40 p-3.5">
-          <div className="text-[11.5px] font-medium text-muted">Sudah Diklaim</div>
-          <div className="mt-1 text-xl font-bold tabular-nums text-success">{angka(ringkasan.diklaim)}</div>
-          <div className="mt-0.5 text-[11.5px] text-muted">Paket & kuota aktif</div>
-        </div>
-        <div className="rounded-xl border border-line bg-subtle/40 p-3.5">
-          <div className="text-[11.5px] font-medium text-muted">Dibatalkan</div>
-          <div className="mt-1 text-xl font-bold tabular-nums text-muted">{angka(ringkasan.dibatalkan)}</div>
-          <div className="mt-0.5 text-[11.5px] text-muted">Tidak berlaku lagi</div>
-        </div>
-      </div>
+        ))}
+      </dl>
 
       {/* Form Pengaturan Paket Voucher Panduan */}
-      <form action={aksiSetelan} className="rounded-xl border border-line bg-subtle/25 p-4 sm:p-5 space-y-5">
+      <form action={aksiSetelan} className="space-y-5 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <div>
-            <h3 className="text-[14.5px] font-bold text-fg">Spesifikasi Paket Voucher Panduan (Default)</h3>
-            <p className="mt-0.5 text-[12.5px] text-muted">
+            <h3 className="t-k">Spesifikasi Paket Voucher Panduan (Default)</h3>
+            <p className="mt-0.5 t-ik text-muted">
               Setiap kali ada pembelian Panduan ChatGerCep di akbaralatas.com, voucher yang terbit otomatis membawa kuota & durasi di bawah ini.
             </p>
           </div>
           <div className="flex items-center gap-2.5">
             {aktif && <input type="hidden" name="aktif" value="on" />}
-            <span className="text-[12.5px] font-semibold text-fg">
+            <span className="t-lk text-fg">
               {aktif ? "Klaim Voucher Aktif" : "Klaim Voucher Nonaktif"}
             </span>
             <Saklar
@@ -224,7 +219,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                   key={n}
                   type="button"
                   onClick={() => setKuotaBalasan(n)}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                  className={`rounded-md px-2 py-0.5 t-lm transition-colors ${
                     kuotaBalasan === n
                       ? "bg-accent text-on-accent"
                       : "border border-line bg-surface text-muted hover:text-fg"
@@ -257,7 +252,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                   key={n}
                   type="button"
                   onClick={() => setKuotaNomor(n)}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                  className={`rounded-md px-2 py-0.5 t-lm transition-colors ${
                     kuotaNomor === n
                       ? "bg-accent text-on-accent"
                       : "border border-line bg-surface text-muted hover:text-fg"
@@ -290,7 +285,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                   key={n}
                   type="button"
                   onClick={() => setDurasiHari(n)}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                  className={`rounded-md px-2 py-0.5 t-lm transition-colors ${
                     durasiHari === n
                       ? "bg-accent text-on-accent"
                       : "border border-line bg-surface text-muted hover:text-fg"
@@ -311,10 +306,10 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
             <button
               type="button"
               onClick={() => setModeKlaim("tambah")}
-              className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors ${
+              className={`flex items-start gap-3 rounded-[14px] px-4 py-3.5 text-left transition-colors ${
                 modeKlaim === "tambah"
-                  ? "border-accent bg-accent-soft/40 text-fg"
-                  : "border-line bg-surface text-muted hover:border-line-strong"
+                  ? "bg-accent-soft text-fg"
+                  : "bg-santan text-muted"
               }`}
             >
               <span
@@ -325,10 +320,10 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                 {modeKlaim === "tambah" && <Check className="size-2.5 stroke-[3]" />}
               </span>
               <div>
-                <div className="text-[13px] font-semibold text-fg">
+                <div className="t-lk text-fg">
                   Akumulasi Kuota & Perpanjang Masa Aktif (Disarankan)
                 </div>
-                <div className="mt-0.5 text-[12px] text-muted">
+                <div className="mt-0.5 t-im text-muted">
                   Sisa kuota balasan AI pengguna saat ini tidak hangus; kuota dan durasi hari dari voucher ditambahkan ke paket aktifnya.
                 </div>
               </div>
@@ -337,10 +332,10 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
             <button
               type="button"
               onClick={() => setModeKlaim("ganti")}
-              className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors ${
+              className={`flex items-start gap-3 rounded-[14px] px-4 py-3.5 text-left transition-colors ${
                 modeKlaim === "ganti"
-                  ? "border-accent bg-accent-soft/40 text-fg"
-                  : "border-line bg-surface text-muted hover:border-line-strong"
+                  ? "bg-accent-soft text-fg"
+                  : "bg-santan text-muted"
               }`}
             >
               <span
@@ -351,8 +346,8 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                 {modeKlaim === "ganti" && <Check className="size-2.5 stroke-[3]" />}
               </span>
               <div>
-                <div className="text-[13px] font-semibold text-fg">Mulai Paket Baru</div>
-                <div className="mt-0.5 text-[12px] text-muted">
+                <div className="t-lk text-fg">Mulai Paket Baru</div>
+                <div className="mt-0.5 t-im text-muted">
                   Mengganti paket aktif yang sedang berjalan dan memulai periode baru sesuai kuota & durasi voucher.
                 </div>
               </div>
@@ -361,25 +356,25 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="text-[12.5px] text-muted">
+          <div className="t-ik text-muted">
             Ringkasan hadiah voucher saat ini:{" "}
-            <b className="font-semibold text-fg">{namaPaket || "Paket Panduan"}</b> ·{" "}
-            <b className="font-semibold text-accent">+{angka(kuotaBalasan)} balasan AI</b> ·{" "}
-            <b className="font-semibold text-fg">{kuotaNomor} nomor WA</b> ·{" "}
-            <b className="font-semibold text-fg">{durasiHari} hari</b>
+            <b className="t-lk text-fg">{namaPaket || "Paket Panduan"}</b> ·{" "}
+            <b className="t-lk text-accent">+{angka(kuotaBalasan)} balasan AI</b> ·{" "}
+            <b className="t-lk text-fg">{kuotaNomor} nomor WA</b> ·{" "}
+            <b className="t-lk text-fg">{durasiHari} hari</b>
           </div>
-          <SubmitButton className="btn btn-primary">Simpan Pengaturan Voucher</SubmitButton>
+          <SubmitButton>Simpan Pengaturan Voucher</SubmitButton>
         </div>
         <Pesan ok={hasilSetelan?.ok ?? false}>{hasilSetelan?.pesan}</Pesan>
       </form>
 
       {/* Buat Voucher Manual */}
-      <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+      <div className="border-t border-line pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-[14.5px] font-bold text-fg">Buat Kode Voucher Manual (Giveaway / Promo / Pembeli Langsung)</h3>
-            <p className="mt-0.5 text-[12.5px] text-muted">
-              Buat kode voucher <code className="font-mono font-semibold text-fg">CG-XXXX-XXXX</code> kapan saja dengan kuota khusus. Jika email pembeli diisi, voucher otomatis terdeteksi saat mereka login.
+            <h3 className="t-k">Buat Kode Voucher Manual (Giveaway / Promo / Pembeli Langsung)</h3>
+            <p className="mt-0.5 t-ik text-muted">
+              Buat kode voucher <code className="font-mono t-lk text-fg">CG-XXXX-XXXX</code> kapan saja dengan kuota khusus. Jika email pembeli diisi, voucher otomatis terdeteksi saat mereka login.
             </p>
           </div>
           <button
@@ -393,7 +388,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                 setHariBuat(durasiHari);
               }
             }}
-            className="btn btn-secondary h-9 px-3.5 text-[13px]"
+            className="btn btn-ghost btn-kecil"
           >
             <Plus className="size-4" />
             {bukaBuat ? "Tutup Form" : "Buat Voucher Baru"}
@@ -532,17 +527,17 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
             {pesanBuat && <Pesan ok={pesanBuat.ok}>{pesanBuat.teks}</Pesan>}
 
             {voucherBaru.length > 0 && (
-              <div className="rounded-xl border border-success/30 bg-success-soft p-3.5">
-                <div className="text-[12.5px] font-semibold text-fg">
+              <div className="rounded-[14px] bg-accent-soft px-5 py-4">
+                <div className="t-lk text-fg">
                   Kode Voucher Baru Siap Dibagikan ({voucherBaru.length}):
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {voucherBaru.map((v) => (
                     <div
                       key={v.id}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1 text-[13px]"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1 t-ik"
                     >
-                      <span className="font-mono font-bold text-accent">{v.kode}</span>
+                      <span className="font-mono t-lk text-accent">{v.kode}</span>
                       <TombolSalin teks={v.kode} label={`Salin kode ${v.kode}`} />
                     </div>
                   ))}
@@ -556,7 +551,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
       {/* Daftar & Filter Voucher */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-xl bg-subtle p-1">
             {(
               [
                 { nilai: "semua", label: "Semua" },
@@ -572,11 +567,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                   setStatusFilter(tab.nilai);
                   muatUlangDaftar(tab.nilai, kataKunci);
                 }}
-                className={`rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
-                  statusFilter === tab.nilai
-                    ? "bg-accent text-on-accent"
-                    : "bg-subtle text-muted hover:text-fg"
-                }`}
+                className={kelasButir(statusFilter === tab.nilai)}
               >
                 {tab.label}
               </button>
@@ -597,7 +588,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                 value={kataKunci}
                 onChange={(e) => setKataKunci(e.target.value)}
                 placeholder="Cari kode, email, order ID…"
-                className="field h-9 w-56 pl-8 pr-8 text-[12.5px] sm:w-64"
+                className="field w-56 pr-8 pl-9! sm:w-64"
               />
               {kataKunci && (
                 <button
@@ -613,15 +604,15 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                 </button>
               )}
             </div>
-            <button type="submit" disabled={sedangCari} className="btn btn-secondary h-9 px-3 text-[12.5px]">
+            <button type="submit" disabled={sedangCari} className="btn btn-ghost">
               {sedangCari ? "Mencari…" : "Cari"}
             </button>
           </form>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-line">
-          <table className="w-full text-left text-[13px]">
-            <thead className="border-b border-line bg-subtle/60 text-[11.5px] font-semibold uppercase tracking-wider text-muted">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left t-ik">
+            <thead className="border-b border-line t-ik text-muted">
               <tr>
                 <th className="px-4 py-3">Kode Voucher</th>
                 <th className="px-4 py-3">Sumber & Pembeli</th>
@@ -635,12 +626,12 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                 <tr key={v.id} className="hover:bg-subtle/30">
                   <td className="px-4 py-3 align-top">
                     <div className="flex items-center gap-1">
-                      <span className="font-mono text-[13.5px] font-bold tracking-wider text-accent">
+                      <span className="font-mono t-ln text-accent">
                         {v.kode}
                       </span>
                       <TombolSalin teks={v.kode} label={`Salin voucher ${v.kode}`} />
                     </div>
-                    <div className="mt-0.5 text-[11.5px] text-muted">
+                    <div className="mt-0.5 t-im text-muted">
                       {waktuSingkatWib(v.dibuat)}
                     </div>
                   </td>
@@ -648,7 +639,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                   <td className="px-4 py-3 align-top">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+                        className={`rounded-md px-1.5 py-0.5 t-lm ${
                           v.sumber === "panduan"
                             ? "bg-accent-soft text-accent"
                             : "bg-subtle text-muted"
@@ -657,27 +648,27 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                         {v.sumber === "panduan" ? "Web Panduan" : "Manual Admin"}
                       </span>
                       {v.order_id && (
-                        <span className="font-mono text-[11.5px] font-semibold text-fg">
+                        <span className="font-mono t-lm text-fg">
                           #{v.order_id}
                         </span>
                       )}
                     </div>
                     {(v.pembeli_nama || v.pembeli_email) && (
-                      <div className="mt-1 text-[12px] text-fg">
-                        {v.pembeli_nama && <span className="font-medium">{v.pembeli_nama}</span>}
+                      <div className="mt-1 t-im text-fg">
+                        {v.pembeli_nama && <span className="">{v.pembeli_nama}</span>}
                         {v.pembeli_nama && v.pembeli_email && " · "}
                         {v.pembeli_email && <span className="text-muted">{v.pembeli_email}</span>}
                       </div>
                     )}
                     {v.catatan && (
-                      <div className="mt-0.5 text-[11.5px] text-muted">{v.catatan}</div>
+                      <div className="mt-0.5 t-im text-muted">{v.catatan}</div>
                     )}
                   </td>
 
                   <td className="px-4 py-3 align-top">
-                    <div className="font-semibold text-fg">{v.nama_paket}</div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
-                      <span className="inline-flex items-center gap-1 font-medium text-fg">
+                    <div className="t-lk text-fg">{v.nama_paket}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 t-im text-muted">
+                      <span className="inline-flex items-center gap-1 text-fg">
                         <MessageSquare className="size-3 text-accent" />
                         +{angka(v.kuota_balasan)} AI
                       </span>
@@ -695,24 +686,24 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                   <td className="px-4 py-3 align-top">
                     {v.status === "diklaim" ? (
                       <div>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-0.5 text-[11.5px] font-semibold text-success">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-2.5 py-1 t-lm text-accent-hover">
                           <Check className="size-3" /> Sudah Diklaim
                         </span>
-                        <div className="mt-1 text-[12px] font-medium text-fg">
+                        <div className="mt-1 t-im text-fg">
                           {v.diklaim_email ?? `User #${v.diklaim_oleh}`}
                         </div>
                         {v.diklaim_pada && (
-                          <div className="text-[11.5px] text-muted">
+                          <div className="t-im text-muted">
                             {waktuSingkatWib(v.diklaim_pada)}
                           </div>
                         )}
                       </div>
                     ) : v.status === "dibatalkan" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2.5 py-0.5 text-[11.5px] font-semibold text-muted">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-subtle px-2.5 py-1 t-lm text-muted">
                         Dibatalkan
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2.5 py-0.5 text-[11.5px] font-semibold text-warning">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-kunyit-soft px-2.5 py-1 t-lm text-kunyit-tua">
                         Belum Diklaim
                       </span>
                     )}
@@ -724,12 +715,12 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                         <button
                           type="button"
                           onClick={() => salinTautanKlaim(v)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[12px] font-medium text-fg hover:bg-subtle"
+                          className="btn btn-ghost btn-kecil"
                           title="Salin link klaim langsung"
                         >
                           {tautanDisalinId === v.id ? (
                             <>
-                              <Check className="size-3.5 text-success" /> Tersalin
+                              <Check className="size-3.5 text-accent" /> Tersalin
                             </>
                           ) : (
                             <>
@@ -739,20 +730,20 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                         </button>
 
                         {konfirmasiBatalId === v.id ? (
-                          <div className="inline-flex items-center gap-1 rounded-lg border border-danger/30 bg-danger-soft px-2 py-1 text-[11.5px]">
-                            <span className="font-semibold text-danger">Batalkan?</span>
+                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-danger-soft px-2.5 py-1.5 t-im">
+                            <span className="t-lk text-danger">Batalkan?</span>
                             <button
                               type="button"
                               disabled={sedangBatalId === v.id}
                               onClick={() => tanganiBatalVoucher(v.id)}
-                              className="rounded bg-danger px-2 py-0.5 font-semibold text-white"
+                              className="rounded bg-danger px-2 py-0.5 t-lk text-white"
                             >
                               {sedangBatalId === v.id ? "…" : "Ya"}
                             </button>
                             <button
                               type="button"
                               onClick={() => setKonfirmasiBatalId(null)}
-                              className="px-1.5 font-medium text-muted hover:text-fg"
+                              className="px-1.5 text-muted hover:text-fg"
                             >
                               Tidak
                             </button>
@@ -761,7 +752,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
                           <button
                             type="button"
                             onClick={() => setKonfirmasiBatalId(v.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[12px] text-muted hover:border-danger/40 hover:text-danger"
+                            className="btn btn-danger btn-kecil"
                             title="Batalkan voucher ini"
                           >
                             <Ban className="size-3.5" /> Batalkan
@@ -774,7 +765,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
               ))}
               {daftar.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-[13px] text-muted">
+                  <td colSpan={5} className="px-4 py-8 text-center t-ik text-muted">
                     Belum ada data voucher yang sesuai filter.
                   </td>
                 </tr>

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { ArrowRight, BadgeCheck, Bot, Clock, Lock, MessageCircle, Moon, PauseCircle, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bot, Clock, Lock, MessageCircle, Moon, PauseCircle, ShieldCheck, Zap } from "@/components/ikon";
 import Link from "@/components/link";
+import { Avatar, JudulBagian, KepalaHalaman, Pemberitahuan } from "@/components/pola";
 import { angka, waktuSingkatWib } from "@/lib/format";
 import { tautanChatCs } from "@/lib/followup";
 import { labelKanal } from "@/lib/harga";
@@ -36,9 +37,9 @@ export default function HalamanTrialHabis() {
 function Kerangka() {
   return (
     <div aria-hidden className="space-y-6">
-      <div className="h-80 animate-denyut rounded-3xl bg-ink" />
-      <div className="card h-72 animate-denyut" />
-      <div className="card h-96 animate-denyut" />
+      <div className="h-40 animate-denyut rounded-[20px] bg-subtle" />
+      <div className="h-72 animate-denyut rounded-[20px] bg-subtle" />
+      <div className="h-96 animate-denyut rounded-[20px] bg-subtle" />
     </div>
   );
 }
@@ -73,141 +74,135 @@ async function Isi() {
     {
       q: t("“Saya bisa balas sendiri kok.”", "“I can reply myself.”"),
       a: t(
-        "Bisa, selama kamu sedang pegang HP. Tapi chat paling banyak masuk malam hari dan saat kamu sibuk melayani. Dengan biaya beberapa ribu rupiah per hari, tidak ada pelanggan yang kabur karena menunggu.",
+        "Bisa, selama Anda sedang pegang HP. Tapi chat paling banyak masuk malam hari dan saat Anda sibuk melayani. Dengan biaya beberapa ribu rupiah per hari, tidak ada pelanggan yang kabur karena menunggu.",
         "Sure, while you're holding your phone. But most chats arrive at night and while you're busy serving. For a few thousand rupiah a day, no customer walks away because they waited.",
       ),
     },
     {
       q: t("“Takut AI jawab ngawur.”", "“What if the AI makes things up?”"),
       a: t(
-        "AI hanya menjawab dari Informasi Usaha yang kamu isi (menu, harga, FAQ). Kalau tidak tahu, AI bilang terus terang dan bisa meneruskannya ke WhatsApp pribadimu.",
+        "AI hanya menjawab dari Informasi Usaha yang Anda isi (menu, harga, FAQ). Kalau tidak tahu, AI bilang terus terang dan bisa meneruskannya ke WhatsApp pribadi Anda.",
         "The AI only answers from the Business Info you provide (menu, prices, FAQ). If it doesn't know, it says so and can forward the chat to your personal WhatsApp.",
       ),
     },
     {
       q: t("“Nomor saya aman?”", "“Is my number safe?”"),
       a: t(
-        "Tersambung seperti WhatsApp Web (perangkat tertaut). Bisa diputus kapan saja dari dashboard atau dari HP-mu sendiri, dan percakapan hanya bisa dilihat di akunmu.",
+        "Tersambung seperti WhatsApp Web (perangkat tertaut). Bisa diputus kapan saja dari dashboard atau dari HP Anda sendiri, dan percakapan hanya bisa dilihat di akun Anda.",
         "It connects like WhatsApp Web (linked device). You can disconnect anytime from the dashboard or your own phone, and conversations are only visible in your account.",
       ),
     },
     {
       q: t("“Kalau kuotanya habis di tengah jalan?”", "“What if the quota runs out mid-way?”"),
       a: t(
-        "AI berhenti sementara, chat tetap masuk ke HP-mu. Perpanjang atau naikkan paket kapan saja, kuota langsung bertambah. Tanpa kontrak dan tanpa tagihan otomatis.",
+        "AI berhenti sementara, chat tetap masuk ke HP Anda. Perpanjang atau naikkan paket kapan saja, kuota langsung bertambah. Tanpa kontrak dan tanpa tagihan otomatis.",
         "The AI pauses and chats still reach your phone. Renew or upgrade anytime and the quota is topped up right away. No contract, no automatic billing.",
       ),
     },
   ];
 
   return (
-    <div className="space-y-6 lg:space-y-8">
+    <div className="space-y-10">
       {/* 1. Kehilangan yang sedang terjadi */}
-      <section className="relative overflow-hidden rounded-3xl bg-ink px-5 py-8 text-ink-fg sm:px-10 sm:py-12">
-        <span aria-hidden className="kisi-tinta absolute inset-0" />
-        <div className="relative max-w-3xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-danger px-3 py-1 text-[11.5px] font-bold tracking-wide text-white uppercase">
-            <PauseCircle className="size-3.5" aria-hidden /> {pil}
-          </span>
-          <h1 className="mt-4 text-[26px] leading-tight font-extrabold tracking-tight sm:text-4xl">
-            {t("AI di WhatsApp kamu sudah berhenti membalas pelanggan.", "The AI on your WhatsApp has stopped replying to customers.")}
-          </h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-ink-muted sm:text-base">
-            {t(
-              "Chat pelanggan tetap masuk ke HP kamu, tapi sekarang harus kamu balas sendiri. Aktifkan paket dan AI langsung menyala lagi, tanpa scan ulang dan tanpa ganti nomor.",
-              "Customer chats still reach your phone, but now you have to answer them yourself. Activate a plan and the AI turns back on instantly, no rescan and no new number.",
-            )}
-          </p>
-          {data.pesanMasukSejakBerhenti > 0 && (
-            <div className="mt-5 flex w-fit max-w-full items-start gap-3 rounded-2xl border border-danger/50 bg-danger/15 px-4 py-3 text-[14px]">
-              <span className="relative mt-1.5 flex size-2.5 shrink-0">
-                <span className="absolute inset-0 animate-ping rounded-full bg-danger opacity-70" />
-                <span className="relative size-2.5 rounded-full bg-danger" />
-              </span>
-              <p className="leading-snug">
-                <b className="tabular-nums">{angka(data.pesanMasukSejakBerhenti, b)}</b> {t("pesan pelanggan masuk sejak AI berhenti", "customer messages arrived since the AI stopped")}
-                {data.chatMenunggu > 0 && (
-                  <span className="block text-[13px] text-ink-muted">{t(`${angka(data.chatMenunggu, b)} chat belum dibalas sama sekali`, `${angka(data.chatMenunggu, b)} chats still unanswered`)}</span>
-                )}
-              </p>
-            </div>
+      <section>
+        <KepalaHalaman
+          judul={t("AI di WhatsApp Anda sudah berhenti membalas pelanggan.", "The AI on your WhatsApp has stopped replying to customers.")}
+          teks={t(
+            "Chat pelanggan tetap masuk ke HP Anda, tapi sekarang harus Anda balas sendiri. Aktifkan paket dan AI langsung menyala lagi, tanpa scan ulang dan tanpa ganti nomor.",
+            "Customer chats still reach your phone, but now you have to answer them yourself. Activate a plan and the AI turns back on instantly, no rescan and no new number.",
           )}
-          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-            <a href="#paket" className="btn btn-primary min-h-12 px-6 text-[15px]">
-              {t("Nyalakan AI lagi", "Turn the AI back on")} <ArrowRight className="size-4" aria-hidden />
+        />
+        <Pemberitahuan
+          jenis="kuning"
+          ikon={<PauseCircle aria-hidden />}
+          judul={pil}
+          teks={
+            data.pesanMasukSejakBerhenti > 0 && (
+              <>
+                <b className="tabular-nums">{angka(data.pesanMasukSejakBerhenti, b)}</b> {t("pesan pelanggan masuk sejak AI berhenti", "customer messages arrived since the AI stopped")}
+                {data.chatMenunggu > 0 && <span className="block">{t(`${angka(data.chatMenunggu, b)} chat belum dibalas sama sekali`, `${angka(data.chatMenunggu, b)} chats still unanswered`)}</span>}
+              </>
+            )
+          }
+        />
+        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+          <a href="#paket" className="btn btn-primary">
+            {t("Nyalakan AI lagi", "Turn the AI back on")} <ArrowRight aria-hidden />
+          </a>
+          {chatCs && (
+            <a href={chatCs} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+              <MessageCircle aria-hidden /> {t("Tanya CS dulu", "Ask support first")}
             </a>
-            {chatCs && (
-              <a href={chatCs} target="_blank" rel="noopener noreferrer" className="btn min-h-12 border border-ink-line bg-white/[0.06] px-6 text-[15px] text-white hover:bg-white/[0.1]">
-                <MessageCircle className="size-4" aria-hidden /> {t("Tanya CS dulu", "Ask support first")}
-              </a>
-            )}
-          </div>
+          )}
         </div>
       </section>
 
       {/* 2. Hasil nyata selama trial */}
-      <section className="card p-5 sm:p-7">
-        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-          {data.namaUsaha
-            ? t(`Selama free trial, AI sudah bekerja untuk ${data.namaUsaha}`, `During the free trial, the AI worked for ${data.namaUsaha}`)
-            : t("Selama free trial, AI sudah bekerja untukmu", "During the free trial, the AI worked for you")}
-        </h2>
-        <div className={`mt-5 grid grid-cols-2 gap-3 ${stat.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+      <section>
+        <JudulBagian
+          className="pb-2"
+          judul={
+            data.namaUsaha
+              ? t(`Selama free trial, AI sudah bekerja untuk ${data.namaUsaha}`, `During the free trial, the AI worked for ${data.namaUsaha}`)
+              : t("Selama free trial, AI sudah bekerja untuk Anda", "During the free trial, the AI worked for you")
+          }
+        />
+        <ul>
           {stat.map((s) => (
-            <div key={s.label} className="rounded-2xl bg-subtle p-4">
-              <s.ikon className="size-4 text-accent" aria-hidden />
-              <p className="mt-2 text-2xl font-extrabold text-accent tabular-nums sm:text-[28px]">{s.nilai}</p>
-              <p className="text-[12.5px] text-muted">{s.label}</p>
-            </div>
+            <li key={s.label} className="flex min-h-[76px] items-center gap-4 border-b border-line py-3">
+              <s.ikon className="size-6 shrink-0 text-accent" aria-hidden />
+              <p className="t-in min-w-0 flex-1">{s.label}</p>
+              <p className="t-h shrink-0 text-accent tabular-nums">{s.nilai}</p>
+            </li>
           ))}
-        </div>
+        </ul>
+      </section>
 
-        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
-          <div>
-            <h3 className="text-[15px] font-bold">
-              {data.contohMenunggu.length
-                ? t("Pelanggan yang sedang menunggu balasanmu", "Customers waiting for your reply")
-                : t("Begini yang terjadi sekarang", "Here's what happens now")}
-            </h3>
-            <ul data-analitik-privat className="mt-3 space-y-2" aria-label={t("Chat belum dibalas", "Unanswered chats")}>
-              {data.contohMenunggu.length ? (
-                data.contohMenunggu.map((c, i) => (
-                  <li key={i} className="max-w-md rounded-2xl rounded-tl-sm bg-subtle px-3.5 py-2.5 text-[13.5px]">
-                    <p className="line-clamp-2 break-words">{c.cuplikan}</p>
-                    <p className="mt-0.5 text-[11.5px] text-danger">
-                      {c.nama || t("Pelanggan", "Customer")} · {waktuSingkatWib(c.waktu, kini, b)} · {t("belum dibalas", "unanswered")}
-                    </p>
-                  </li>
-                ))
-              ) : (
-                <>
-                  <li className="max-w-md rounded-2xl rounded-tl-sm bg-subtle px-3.5 py-2.5 text-[13.5px]">
-                    {t("Kak masih buka? Ada promo nggak?", "Are you still open? Any promos?")}
-                    <p className="mt-0.5 text-[11.5px] text-muted">{t("Pelanggan · 22.41", "Customer · 10:41 PM")}</p>
-                  </li>
-                  <li className="mx-auto w-fit rounded-full bg-danger-soft px-3 py-1 text-[12px] font-semibold text-danger">
-                    {t("AI berhenti, kuota gratis habis", "AI paused, free quota used up")}
-                  </li>
-                  <li className="max-w-md rounded-2xl rounded-tl-sm bg-subtle px-3.5 py-2.5 text-[13.5px]">
-                    {t("Kak? Halo? 🙏", "Hello? Anyone? 🙏")}
-                    <p className="mt-0.5 text-[11.5px] text-danger">{t("Pelanggan · 22.58 · belum dibalas", "Customer · 10:58 PM · unanswered")}</p>
-                  </li>
-                </>
-              )}
-            </ul>
-          </div>
-          <div className="rounded-2xl border border-danger/30 bg-danger-soft p-5">
-            <p className="text-[15px] font-bold text-fg">{t("Pelanggan yang menunggu lama biasanya pindah ke toko lain.", "Customers who wait too long usually go elsewhere.")}</p>
-            <p className="mt-1.5 text-[13.5px] text-muted">
+      <section>
+        <JudulBagian
+          className="pb-2"
+          judul={
+            data.contohMenunggu.length
+              ? t("Pelanggan yang sedang menunggu balasan Anda", "Customers waiting for your reply")
+              : t("Begini yang terjadi sekarang", "Here's what happens now")
+          }
+        />
+        <ul data-analitik-privat aria-label={t("Chat belum dibalas", "Unanswered chats")}>
+          {(data.contohMenunggu.length
+            ? data.contohMenunggu.map((c) => ({
+                nama: c.nama || t("Pelanggan", "Customer"),
+                isi: c.cuplikan,
+                ket: `${waktuSingkatWib(c.waktu, kini, b)} · ${t("belum dibalas", "unanswered")}`,
+              }))
+            : [
+                { nama: t("Pelanggan", "Customer"), isi: t("Kak masih buka? Ada promo nggak?", "Are you still open? Any promos?"), ket: t("22.41", "10:41 PM") },
+                { nama: t("Pelanggan", "Customer"), isi: t("Kak? Halo? 🙏", "Hello? Anyone? 🙏"), ket: t("22.58 · belum dibalas", "10:58 PM · unanswered") },
+              ]
+          ).map((c, i) => (
+            <li key={i} className="flex min-h-20 items-center gap-4 border-b border-line py-3">
+              <Avatar nama={c.nama} nada="tunggu" />
+              <div className="min-w-0 flex-1">
+                <p className="t-lb truncate">{c.nama}</p>
+                <p className="t-in line-clamp-2 break-words text-muted">{c.isi}</p>
+              </div>
+              <p className="t-ik shrink-0 text-right text-danger max-sm:max-w-24">{c.ket}</p>
+            </li>
+          ))}
+        </ul>
+        {!data.contohMenunggu.length && <p className="t-lk mt-3 text-danger">{t("AI berhenti, kuota gratis habis", "AI paused, free quota used up")}</p>}
+        <div className="mt-4 flex flex-col gap-3 rounded-[14px] bg-santan px-5 py-4 sm:flex-row sm:items-center sm:gap-5">
+          <div className="min-w-0 flex-1">
+            <p className="t-ln">{t("Pelanggan yang menunggu lama biasanya pindah ke toko lain.", "Customers who wait too long usually go elsewhere.")}</p>
+            <p className="t-ik mt-0.5 text-muted">
               {t(
                 "Setiap chat yang telat dibalas adalah calon pesanan yang bisa hilang. AI membalas dalam hitungan detik, siang maupun malam.",
                 "Every late reply is a potential order you could lose. The AI answers in seconds, day or night.",
               )}
             </p>
-            <a href="#paket" className="btn btn-primary mt-4 min-h-11">
-              {t("Balas semua chat lagi", "Answer every chat again")} <ArrowRight className="size-4" aria-hidden />
-            </a>
           </div>
+          <a href="#paket" className="btn btn-ghost btn-kecil shrink-0">
+            {t("Balas semua chat lagi", "Answer every chat again")} <ArrowRight aria-hidden />
+          </a>
         </div>
       </section>
 
@@ -215,30 +210,30 @@ async function Isi() {
       <HitungPaket paket={data.paket} chatAwal={data.pesanPerHari} kurs={kurs} />
 
       {/* 5. Rasa aman membayar */}
-      <section className="card p-5 sm:p-7">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <section>
+        <ul>
           {[
             { ikon: Zap, judul: t("AI langsung aktif", "AI back on instantly"), isi: t("begitu pembayaran lunas, tanpa scan ulang", "as soon as payment clears, no rescan") },
             { ikon: BadgeCheck, judul: t("Tanpa kontrak", "No contract"), isi: t("tanpa tagihan otomatis, perpanjang kapan saja", "no auto-billing, renew anytime") },
-            { ikon: Lock, judul: t("Data tetap privat", "Your data stays private"), isi: t("percakapan hanya terlihat di akunmu", "conversations only show in your account") },
+            { ikon: Lock, judul: t("Data tetap privat", "Your data stays private"), isi: t("percakapan hanya terlihat di akun Anda", "conversations only show in your account") },
           ].map((x) => (
-            <div key={x.judul} className="flex gap-3 rounded-2xl bg-subtle p-4">
-              <x.ikon className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
-              <div>
-                <p className="text-[13.5px] font-bold">{x.judul}</p>
-                <p className="text-[12.5px] text-muted">{x.isi}</p>
+            <li key={x.judul} className="flex min-h-[76px] items-center gap-4 border-b border-line py-3">
+              <x.ikon className="size-6 shrink-0 text-accent" aria-hidden />
+              <div className="min-w-0">
+                <p className="t-lb">{x.judul}</p>
+                <p className="t-in text-muted">{x.isi}</p>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
         {kanal.length > 0 && (
           <div className="mt-5">
-            <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-muted">
+            <p className="t-lk flex items-center gap-1.5 text-muted">
               <ShieldCheck className="size-4" aria-hidden /> {t("Bayar aman lewat Midtrans:", "Pay securely via Midtrans:")}
             </p>
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {kanal.map((x) => (
-                <li key={x} className="rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold text-muted">
+                <li key={x} className="t-lm inline-flex h-7 items-center rounded-lg bg-subtle px-2.5 text-muted">
                   {labelKanal(x, b)}
                 </li>
               ))}
@@ -246,29 +241,29 @@ async function Isi() {
           </div>
         )}
         {chatCs && (
-          <a href={chatCs} target="_blank" rel="noopener noreferrer" className="btn btn-ghost mt-5 min-h-11 w-full border border-line sm:w-auto">
-            <MessageCircle className="size-4 text-accent" aria-hidden /> {t("Bingung pilih paket? Chat CS dulu", "Not sure which plan? Chat with support")}
+          <a href={chatCs} target="_blank" rel="noopener noreferrer" className="btn btn-ghost mt-5 w-full sm:w-auto">
+            <MessageCircle aria-hidden /> {t("Bingung pilih paket? Chat CS dulu", "Not sure which plan? Chat with support")}
           </a>
         )}
       </section>
 
       {/* 6. Menjawab keraguan */}
-      <section className="card p-5 sm:p-7">
-        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{t("Masih ragu?", "Still unsure?")}</h2>
-        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <section>
+        <JudulBagian className="pb-2" judul={t("Masih ragu?", "Still unsure?")} />
+        <div>
           {keberatan.map((x) => (
-            <details key={x.q} className="group rounded-2xl border border-line px-4 py-3 open:bg-subtle/50">
-              <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-3 text-[14px] font-bold select-none [&::-webkit-details-marker]:hidden">
+            <details key={x.q} className="group border-b border-line">
+              <summary className="t-lb flex min-h-[76px] cursor-pointer list-none items-center justify-between gap-3 py-3 select-none [&::-webkit-details-marker]:hidden">
                 {x.q}
-                <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent transition-transform group-open:rotate-45">+</span>
+                <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-accent transition-transform group-open:rotate-45">+</span>
               </summary>
-              <p className="mt-2 text-[13.5px] leading-relaxed text-muted">{x.a}</p>
+              <p className="t-in max-w-2xl pb-4 text-muted">{x.a}</p>
             </details>
           ))}
         </div>
       </section>
 
-      <p className="pb-4 text-center text-[13px]">
+      <p className="t-ik pb-4 text-center">
         <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-1.5 text-muted hover:text-fg hover:underline">
           <Clock className="size-4" aria-hidden /> {t("Nanti dulu, saya balas manual", "Not now, I'll reply manually")}
         </Link>

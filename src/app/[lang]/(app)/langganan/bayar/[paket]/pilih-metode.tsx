@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Building2, Check, Loader2, QrCode, ShieldCheck, Wallet } from "lucide-react";
+import { Building2 } from "lucide-react";
+import { Check, Loader2, QrCode, ShieldCheck, Wallet } from "@/components/ikon";
 import { bayarPaketAction, bayarTautanAction } from "@/app/actions";
 import { bayarApiAction } from "@/app/actions-developer";
 import { LogoKanal } from "@/components/logo-kanal";

@@ -1,4 +1,4 @@
-import { Ban, ChevronDown, MessageSquareOff, TriangleAlert, Unplug } from "lucide-react";
+import { Ban, ChevronDown, MessageSquareOff, Unplug } from "lucide-react";
 import { type Bahasa, type T, pembuatT } from "@/lib/bahasa";
 
 /**
@@ -47,39 +47,32 @@ export const SYARAT_NOMOR = syaratNomor(tId);
 export const JUDUL_SYARAT = judulSyarat(tId);
 export const ALASAN_SYARAT = alasanSyarat(tId);
 
-/** Dashboard: satu baris peringatan yang rapi; rinciannya dibuka bila perlu supaya ringkasan tetap lega. */
+/** Halaman Pengaturan nomor: satu baris yang bisa dibuka untuk membaca syaratnya. */
 export function PanelSyaratNomor({ b = "id" }: { b?: Bahasa }) {
   const t = pembuatT(b);
   return (
-    <details className="group rounded-2xl border border-warning/30 bg-warning-soft/60">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 sm:px-5 [&::-webkit-details-marker]:hidden">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-warning-soft text-warning">
-          <TriangleAlert className="size-[18px]" aria-hidden />
-        </span>
+    <details className="group border-y border-line">
+      <summary className="flex min-h-20 cursor-pointer list-none items-center gap-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
-          <span className="block text-[13.5px] font-bold text-fg">{judulSyarat(t)}</span>
-          <span className="block text-[12.5px] text-muted">
-            {t(
-              "Matikan auto-reply WhatsApp Business & layanan bot lain sebelum menyambungkan nomor.",
-              "Turn off WhatsApp Business auto-replies and any other bots before connecting your number.",
-            )}
+          <span className="t-lb block">{judulSyarat(t)}</span>
+          <span className="t-in block text-muted">
+            {t("Matikan auto-reply WhatsApp Business & layanan bot lain sebelum menyambungkan nomor.", "Turn off WhatsApp Business auto-replies and any other bots before connecting your number.")}
           </span>
         </span>
-        <span className="hidden shrink-0 text-[12.5px] font-semibold text-warning sm:inline group-open:hidden">{t("Lihat syarat", "View requirements")}</span>
-        <ChevronDown className="size-4 shrink-0 text-warning transition-transform group-open:rotate-180" aria-hidden />
+        <ChevronDown className="size-5 shrink-0 text-faint transition-transform group-open:rotate-180" aria-hidden />
       </summary>
-      <div className="border-t border-warning/20 px-4 pt-4 pb-4 sm:px-5">
-        <ul className="grid gap-3 md:grid-cols-3">
-          {syaratNomor(t).map((s) => (
-            <li key={s.judul} className="rounded-xl border border-line bg-surface p-4">
-              <s.ikon className="size-[18px] text-warning" aria-hidden />
-              <p className="mt-2.5 text-[13.5px] font-bold">{s.judul}</p>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{s.teks}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-[12.5px] text-muted">{alasanSyarat(t)}</p>
-      </div>
+      <ul className="space-y-4 pb-5">
+        {syaratNomor(t).map((s) => (
+          <li key={s.judul} className="flex gap-3">
+            <s.ikon className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
+            <span>
+              <span className="t-ln block">{s.judul}</span>
+              <span className="t-ik block text-muted">{s.teks}</span>
+            </span>
+          </li>
+        ))}
+        <li className="t-ik text-muted">{alasanSyarat(t)}</li>
+      </ul>
     </details>
   );
 }
@@ -88,16 +81,14 @@ export function PanelSyaratNomor({ b = "id" }: { b?: Bahasa }) {
 export function SyaratNomorRingkas({ b = "id" }: { b?: Bahasa }) {
   const t = pembuatT(b);
   return (
-    <div className="rounded-xl border border-warning/30 bg-warning-soft/60 p-3.5">
-      <p className="flex items-center gap-2 text-[13px] font-bold text-fg">
-        <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden /> {judulSyarat(t)}
-      </p>
-      <ul className="mt-2.5 space-y-2">
+    <div className="rounded-[14px] bg-warning-soft px-[18px] py-3.5">
+      <p className="t-ln">{judulSyarat(t)}</p>
+      <ul className="mt-2 space-y-2">
         {syaratNomor(t).map((s) => (
-          <li key={s.judul} className="flex gap-2.5 text-[12.5px] leading-snug text-muted">
-            <s.ikon className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+          <li key={s.judul} className="t-ik flex gap-2.5 text-muted">
+            <s.ikon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
             <span>
-              <span className="font-semibold text-fg">{s.judul}.</span> {s.teks}
+              <span className="t-lk text-fg">{s.judul}.</span> {s.teks}
             </span>
           </li>
         ))}

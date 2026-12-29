@@ -15,7 +15,7 @@ export const LABEL_PERIODE: Record<PeriodeNomor, Record<Bahasa, string>> = {
   "7": { id: "7 hari", en: "7 days" },
   "30": { id: "30 hari", en: "30 days" },
   bulan: { id: "Bulan ini", en: "This month" },
-  custom: { id: "Custom", en: "Custom" },
+  custom: { id: "Pilih tanggal", en: "Pick dates" },
 };
 
 export const bacaPeriodeNomor = (x: unknown): PeriodeNomor => (x === "custom" || (PERIODE_TETAP as readonly unknown[]).includes(x) ? (x as PeriodeNomor) : "hari");
@@ -96,6 +96,8 @@ export interface AngkaPeriode extends Rentang {
    * perkiraan (chat yang dinilai ulang belakangan pindah ke rentang terbarunya).
    */
   prospek: { hot: number; warm: number; cold: number };
+  /** Prospek yang menyatakan sudah membeli dalam rentang (percakapan.beli_pada); tidak lagi dihitung di hot/warm/cold. */
+  beli: number;
   /** Deret harian untuk grafik kecil (satu hari: 7 hari yang berakhir di hari itu). */
   deret: { tanggal: string; masuk: number; dibalas: number }[];
 }

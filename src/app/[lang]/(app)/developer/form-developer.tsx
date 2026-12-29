@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, KeyRound, Loader2, Unplug } from "lucide-react";
+import { AlertTriangle, KeyRound, Loader2, Unplug } from "@/components/ikon";
 import { ajukanAction, buatKunciAction, lepasInstalasiAction } from "@/app/actions-developer";
 import { useBahasa, useRouterBahasa } from "@/components/bahasa";
 import { TombolSalin } from "@/components/tombol-salin";
@@ -32,9 +32,9 @@ export function FormAjukan({ fitur }: { fitur: FiturApi[] }) {
         const fd = new FormData(e.currentTarget);
         mulai(() => aksi(fd));
       }}
-      className="space-y-4"
+      className="max-w-xl space-y-5"
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-5">
         <div>
           <label htmlFor="dev-nama" className="label">
             {t("Nama aplikasi", "App name")}
@@ -63,7 +63,7 @@ export function FormAjukan({ fitur }: { fitur: FiturApi[] }) {
           className="field"
         />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-5">
         <div>
           <label htmlFor="dev-alamat" className="label">
             {t("Domain aplikasi Anda", "Your app domain")}
@@ -80,7 +80,7 @@ export function FormAjukan({ fitur }: { fitur: FiturApi[] }) {
             aria-describedby="dev-alamat-bantu"
             className="field"
           />
-          <p id="dev-alamat-bantu" className="mt-1 text-[12px] text-muted">
+          <p id="dev-alamat-bantu" className="t-im mt-1 text-muted">
             {t("Cukup domainnya, tanpa https://. Wajib HTTPS.", "Just the domain, no https://. HTTPS required.")}
           </p>
         </div>
@@ -100,17 +100,17 @@ export function FormAjukan({ fitur }: { fitur: FiturApi[] }) {
       <fieldset>
         <legend className="label">{t("Fitur yang dibutuhkan", "Features you need")}</legend>
         {grup.length ? (
-          <div className="mt-1 space-y-3">
+          <div className="mt-1 space-y-4">
             {grup.map((g) => (
               <div key={g.kode}>
-                <p className="mb-1.5 text-[11.5px] font-bold tracking-wide text-faint uppercase">{g.label}</p>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <p className="t-lm text-faint">{g.label}</p>
+                <div>
                   {g.fitur.map((f) => (
-                    <label key={f.kode} className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-surface px-3 py-2.5 transition-colors hover:bg-subtle has-checked:border-accent has-checked:bg-accent-soft">
+                    <label key={f.kode} className="flex cursor-pointer items-start gap-3 border-b border-line py-3">
                       <input type="checkbox" name="fitur" value={f.kode} defaultChecked className="centang mt-0.5" />
                       <span className="min-w-0">
-                        <span className="block text-[13.5px] font-semibold">{f.label}</span>
-                        <span className="block text-[12px] leading-snug text-muted">{f.keterangan}</span>
+                        <span className="t-ln block">{f.label}</span>
+                        <span className="t-im block text-muted">{f.keterangan}</span>
                       </span>
                     </label>
                   ))}
@@ -119,12 +119,12 @@ export function FormAjukan({ fitur }: { fitur: FiturApi[] }) {
             ))}
           </div>
         ) : (
-          <p className="mt-1 rounded-xl border border-line bg-subtle/50 px-3 py-3 text-[13px] text-muted">
+          <p className="t-ik mt-1 rounded-[14px] bg-santan px-5 py-4 text-muted">
             {t("Belum ada fitur yang dibuka untuk pengajuan. Coba lagi nanti.", "No features are open for applications yet. Please check back later.")}
           </p>
         )}
       </fieldset>
-      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-subtle/50 px-3 py-3 text-[13px]">
+      <label className="t-ik flex cursor-pointer items-start gap-2.5 rounded-[14px] bg-santan px-5 py-4">
         <input type="checkbox" name="setuju" required className="centang mt-0.5" />
         <span>
           {t(
@@ -135,7 +135,7 @@ export function FormAjukan({ fitur }: { fitur: FiturApi[] }) {
       </label>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <button type="submit" disabled={mengirim} className="btn btn-primary">
-          {mengirim && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {mengirim && <Loader2 className="animate-spin" aria-hidden />}
           {t("Kirim pengajuan", "Submit application")}
         </button>
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
@@ -163,12 +163,12 @@ export function KelolaKunci({ aplikasiId, adaKunci, boleh }: { aplikasiId: numbe
   return (
     <div className="space-y-3">
       {key && (
-        <div className="rounded-xl border border-warning/40 bg-warning-soft p-3.5 text-[13px]">
-          <p className="flex items-center gap-1.5 font-semibold text-warning">
+        <div className="t-ik rounded-[14px] bg-kunyit-soft px-5 py-4">
+          <p className="t-lk flex items-center gap-1.5 text-kunyit-tua">
             <AlertTriangle className="size-4 shrink-0" aria-hidden /> {t("Salin sekarang: key ini hanya tampil sekali.", "Copy it now: this key is shown only once.")}
           </p>
           <div className="mt-2 flex items-center gap-1.5">
-            <code className="min-w-0 flex-1 rounded-lg bg-surface px-2.5 py-2 font-mono text-[12.5px] break-all select-all">{key.key}</code>
+            <code className="min-w-0 flex-1 rounded-lg bg-surface px-2.5 py-2 font-mono break-all select-all">{key.key}</code>
             <TombolSalin teks={key.key} label={t("Salin API key", "Copy API key")} className="size-9" />
           </div>
           <p className="mt-2 text-muted">
@@ -183,14 +183,14 @@ export function KelolaKunci({ aplikasiId, adaKunci, boleh }: { aplikasiId: numbe
       )}
       {boleh &&
         (adaKunci && !yakin ? (
-          <button type="button" className="btn btn-ghost border border-line" disabled={tunggu} onClick={() => setYakin(true)}>
-            <KeyRound className="size-4" aria-hidden /> {t("Ganti key", "Rotate key")}
+          <button type="button" className="btn btn-ghost btn-kecil" disabled={tunggu} onClick={() => setYakin(true)}>
+            <KeyRound aria-hidden /> {t("Ganti key", "Rotate key")}
           </button>
         ) : adaKunci ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] text-muted">{t("Buat key baru? Key lama berlaku 24 jam lagi.", "Create a new key? The old one works for 24 more hours.")}</span>
+            <span className="t-ik text-muted">{t("Buat key baru? Key lama berlaku 24 jam lagi.", "Create a new key? The old one works for 24 more hours.")}</span>
             <button type="button" className="btn btn-primary" disabled={tunggu} onClick={jalankan}>
-              {tunggu && <Loader2 className="size-4 animate-spin" aria-hidden />}
+              {tunggu && <Loader2 className="animate-spin" aria-hidden />}
               {t("Ya, buat key baru", "Yes, create a new key")}
             </button>
             <button type="button" className="btn btn-ghost" disabled={tunggu} onClick={() => setYakin(false)}>
@@ -199,7 +199,7 @@ export function KelolaKunci({ aplikasiId, adaKunci, boleh }: { aplikasiId: numbe
           </div>
         ) : (
           <button type="button" className="btn btn-primary" disabled={tunggu} onClick={jalankan}>
-            {tunggu ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <KeyRound className="size-4" aria-hidden />}
+            {tunggu ? <Loader2 className="animate-spin" aria-hidden /> : <KeyRound aria-hidden />}
             {t("Buat API key", "Create API key")}
           </button>
         ))}
@@ -214,8 +214,8 @@ export function TombolLepasInstalasi({ aplikasiId, instalasiId }: { aplikasiId: 
     <TombolKonfirmasi
       label={t("Lepas", "Release")}
       tanya={t("Lepas mesin ini?", "Release this engine?")}
-      className="btn btn-ghost border border-line"
-      ikon={<Unplug className="size-4" aria-hidden />}
+      className="btn btn-ghost btn-kecil"
+      ikon={<Unplug aria-hidden />}
       aksi={() => lepasInstalasiAction(aplikasiId, instalasiId)}
     />
   );

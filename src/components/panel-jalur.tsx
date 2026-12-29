@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState, useTransition } from "react";
-import { BadgeCheck, Check, Copy, ExternalLink, FileText, Loader2, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Loader2, RefreshCw, ShieldCheck, Trash2 } from "@/components/ikon";
 import {
   type HasilJalur,
   hapusTemplatAction,
@@ -17,9 +17,16 @@ import type { BarisTemplat, StatusResmi } from "@/lib/wa-resmi";
 import { TEMPLAT_BAWAAN, isiVariabel, periksaIsiTemplat, renderTemplat } from "@/lib/wa-resmi-def";
 import { useBahasa } from "./bahasa";
 import { PilihOpsi } from "./pilih-opsi";
-import { Pesan, Pill, SubmitButton, TombolKonfirmasi } from "./ui";
+import { JudulBagian } from "./pola";
+import { Pesan, SubmitButton, TombolKonfirmasi } from "./ui";
 
 type T = ReturnType<typeof useBahasa>["t"];
+
+const NADA_LENCANA = { hijau: "bg-accent-soft text-accent-hover", kuning: "bg-kunyit-soft text-kunyit-tua", merah: "bg-danger-soft text-danger", abu: "bg-subtle text-muted" } as const;
+
+function Lencana({ nada, children }: { nada: keyof typeof NADA_LENCANA; children: React.ReactNode }) {
+  return <span className={`t-lm inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 ${NADA_LENCANA[nada]}`}>{children}</span>;
+}
 
 function TombolSalin({ teks, label }: { teks: string; label: string }) {
   const { t } = useBahasa();
@@ -27,7 +34,7 @@ function TombolSalin({ teks, label }: { teks: string; label: string }) {
   return (
     <button
       type="button"
-      className="btn btn-ghost h-9 shrink-0 px-2.5 text-[12.5px]"
+      className="btn btn-ghost btn-kecil shrink-0"
       aria-label={`${t("Salin", "Copy")} ${label}`}
       onClick={() => {
         void navigator.clipboard?.writeText(teks).then(() => {
@@ -36,7 +43,7 @@ function TombolSalin({ teks, label }: { teks: string; label: string }) {
         });
       }}
     >
-      {ok ? <Check className="size-4 text-success" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+      {ok ? <Check aria-hidden /> : <Copy aria-hidden />}
       {ok ? t("Tersalin", "Copied") : t("Salin", "Copy")}
     </button>
   );
@@ -45,9 +52,9 @@ function TombolSalin({ teks, label }: { teks: string; label: string }) {
 function BarisSalin({ label, nilai }: { label: string; nilai: string }) {
   return (
     <div>
-      <p className="text-[12px] font-semibold text-muted">{label}</p>
-      <div className="mt-1 flex items-center gap-2 rounded-xl border border-line bg-subtle/60 py-1 pr-1 pl-3">
-        <code className="min-w-0 flex-1 truncate text-[12.5px]" title={nilai}>
+      <p className="t-lk">{label}</p>
+      <div className="mt-1 flex items-center gap-2 rounded-xl bg-santan py-1 pr-1 pl-3">
+        <code className="t-ik min-w-0 flex-1 truncate" title={nilai}>
           {nilai}
         </code>
         <TombolSalin teks={nilai} label={label} />
@@ -75,10 +82,10 @@ function Langkah({ t }: { t: T }) {
     t("Isi form di bawah. Setelah tersimpan, tempel URL webhook & verify token di WhatsApp → Configuration, lalu centang field messages, message_template_status_update, dan phone_number_quality_update.", "Fill in the form below. Once saved, paste the webhook URL & verify token in WhatsApp → Configuration and subscribe to messages, message_template_status_update and phone_number_quality_update."),
   ];
   return (
-    <ol className="space-y-2 text-[12.5px] text-muted">
+    <ol className="t-ik space-y-3 text-muted">
       {langkah.map((l, i) => (
         <li key={i} className="flex gap-2.5">
-          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent-soft text-[11px] font-bold text-accent tabular-nums">{i + 1}</span>
+          <span className="t-lm grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-hover">{i + 1}</span>
           <span>{l}</span>
         </li>
       ))}
@@ -101,7 +108,7 @@ function FormKredensial({ numberId, onHasil }: { numberId: number; onHasil: (h: 
     { name: "pin", label: t("PIN verifikasi dua langkah (opsional, 6 angka)", "Two-step verification PIN (optional, 6 digits)"), contoh: "123456", mode: "numeric" as const },
   ];
   return (
-    <form action={aksi} className="space-y-3.5">
+    <form action={aksi} className="max-w-xl space-y-5">
       <input type="hidden" name="number_id" value={numberId} />
       {kolom.map((k) => (
         <div key={k.name}>
@@ -121,12 +128,12 @@ function FormKredensial({ numberId, onHasil }: { numberId: number; onHasil: (h: 
           />
         </div>
       ))}
-      <p className="text-[12px] text-faint">
+      <p className="t-ik text-muted">
         {t("Token & app secret disimpan terenkripsi dan tidak pernah ditampilkan lagi. Biaya pesan template ditagih Meta ke akun Meta Anda.", "The token & app secret are stored encrypted and never shown again. Template message fees are billed by Meta to your Meta account.")}
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton>
-          <ShieldCheck className="size-4" aria-hidden />
+          <ShieldCheck aria-hidden />
           {t("Periksa & pasang", "Verify & connect")}
         </SubmitButton>
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
@@ -151,13 +158,11 @@ export function PanelJalurResmi({ numberId, awal, boleh }: { numberId: number; a
   if (s.jalur !== "resmi") {
     if (!boleh) return null;
     return (
-      <section className="card p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="max-w-xl">
-            <h2 className="flex items-center gap-2 text-[15px] font-bold">
-              <BadgeCheck className="size-4 text-accent" aria-hidden /> {t("Pakai WhatsApp resmi (Cloud API Meta)", "Use official WhatsApp (Meta Cloud API)")}
-            </h2>
-            <p className="mt-1 text-[13px] text-muted">
+      <section>
+        <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3">
+          <div className="min-w-[16rem] flex-1">
+            <h2 className="t-lb">{t("Pakai WhatsApp resmi (Cloud API Meta)", "Use official WhatsApp (Meta Cloud API)")}</h2>
+            <p className="t-in text-muted">
               {t(
                 "Lebih aman dari blokir, tanpa scan QR. Balasan dalam 24 jam setelah pelanggan chat tetap ditulis AI; follow-up di luar 24 jam memakai template yang disetujui Meta (berbayar per pesan).",
                 "Safer from bans, no QR scan. Replies within 24 hours of the customer's message are still written by AI; follow-ups outside 24 hours use Meta-approved templates (paid per message).",
@@ -165,13 +170,13 @@ export function PanelJalurResmi({ numberId, awal, boleh }: { numberId: number; a
             </p>
           </div>
           {!buka && (
-            <button type="button" className="btn btn-ghost" onClick={() => setBuka(true)}>
+            <button type="button" className="btn btn-ghost btn-kecil shrink-0" onClick={() => setBuka(true)}>
               {t("Pasang", "Set up")}
             </button>
           )}
         </div>
         {buka && (
-          <div className="mt-5 grid gap-6 lg:grid-cols-2">
+          <div className="mt-5 grid gap-8 lg:grid-cols-2">
             <Langkah t={t} />
             <FormKredensial
               numberId={numberId}
@@ -189,50 +194,52 @@ export function PanelJalurResmi({ numberId, awal, boleh }: { numberId: number; a
   const batas = s.kuota?.batas ?? null;
   const pakai = s.kuota?.terpakai ?? 0;
   return (
-    <section className="card p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-[11.5px] font-semibold tracking-[0.08em] text-accent uppercase">{t("WhatsApp resmi · Cloud API", "Official WhatsApp · Cloud API")}</p>
-          <h2 className="mt-1 text-lg font-bold tabular-nums">{s.nomor ? formatNomor(s.nomor) : "-"}</h2>
-          <p className="text-[13px] text-muted">{s.nama ?? t("Nama tampilan belum disetujui Meta", "Display name not yet approved by Meta")}</p>
+    <section>
+      <JudulBagian judul={t("WhatsApp resmi · Cloud API", "Official WhatsApp · Cloud API")} />
+      <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3">
+        <div className="min-w-0 flex-1">
+          <p className="t-lb tabular-nums">{s.nomor ? formatNomor(s.nomor) : "-"}</p>
+          <p className="t-in text-muted">{s.nama ?? t("Nama tampilan belum disetujui Meta", "Display name not yet approved by Meta")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Pill nada={nadaKualitas(s.kualitas)}>{labelKualitas(s.kualitas, t)}</Pill>
-          <Pill nada={(s.status ?? "").toUpperCase() === "CONNECTED" ? "hijau" : "kuning"}>{s.status ?? t("Status belum ada", "No status yet")}</Pill>
+          <Lencana nada={nadaKualitas(s.kualitas)}>{labelKualitas(s.kualitas, t)}</Lencana>
+          <Lencana nada={(s.status ?? "").toUpperCase() === "CONNECTED" ? "hijau" : "kuning"}>{s.status ?? t("Status belum ada", "No status yet")}</Lencana>
         </div>
       </div>
 
       {pasang?.peringatan?.length ? (
-        <ul className="mt-4 space-y-1 rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-[12.5px] text-fg">
+        <ul className="t-ik mt-4 space-y-1 rounded-[14px] bg-kunyit-soft px-5 py-4">
           {pasang.peringatan.map((p) => (
             <li key={p}>{p}</li>
           ))}
         </ul>
       ) : null}
-      {s.alasan && <p className="mt-4 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-[12.5px] text-fg">{s.alasan}</p>}
+      {s.alasan && <p className="t-ik mt-4 rounded-[14px] bg-danger-soft px-5 py-4">{s.alasan}</p>}
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-line p-3.5">
-          <p className="text-[12px] font-semibold text-muted">{t("Penerima template 24 jam", "Template recipients (24h)")}</p>
-          <p className="mt-1 text-lg font-bold tabular-nums">
-            {angka(pakai)} <span className="text-[13px] font-semibold text-muted">/ {batas === null ? "∞" : angka(batas)}</span>
+      <div className="border-b border-line py-3">
+        <div className="flex items-baseline justify-between gap-4">
+          <p className="t-lb">{t("Penerima template 24 jam", "Template recipients (24h)")}</p>
+          <p className="t-lb tabular-nums">
+            {angka(pakai)} <span className="t-ik text-muted">/ {batas === null ? "∞" : angka(batas)}</span>
           </p>
-          {batas !== null && (
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-subtle">
-              <div className={`h-full rounded-full ${pakai / batas > 0.8 ? "bg-warning" : "bg-accent"}`} style={{ width: `${Math.min(100, (pakai / Math.max(1, batas)) * 100)}%` }} />
-            </div>
-          )}
         </div>
-        <div className="rounded-xl border border-line p-3.5">
-          <p className="text-[12px] font-semibold text-muted">{t("Batas harian Meta", "Meta daily limit")}</p>
-          <p className="mt-1 text-lg font-bold">{s.tier ?? "-"}</p>
-          <p className="text-[11.5px] text-faint">{t("Naik otomatis bila kualitas bagus", "Rises automatically with good quality")}</p>
-        </div>
-        <div className="rounded-xl border border-line p-3.5">
-          <p className="text-[12px] font-semibold text-muted">Phone number ID</p>
-          <p className="mt-1 truncate text-[13.5px] font-semibold tabular-nums">{s.phone_number_id}</p>
-          <p className="text-[11.5px] text-faint">Token {s.token}</p>
-        </div>
+        {batas !== null && (
+          <div className="mt-2 h-3 overflow-hidden rounded-md bg-subtle">
+            <div className={`h-full rounded-md ${pakai / batas > 0.8 ? "bg-kunyit" : "bg-accent"}`} style={{ width: `${Math.min(100, (pakai / Math.max(1, batas)) * 100)}%` }} />
+          </div>
+        )}
+      </div>
+      <div className="border-b border-line py-3">
+        <p className="t-lb">
+          {t("Batas harian Meta", "Meta daily limit")}: {s.tier ?? "-"}
+        </p>
+        <p className="t-ik text-muted">{t("Naik otomatis bila kualitas bagus", "Rises automatically with good quality")}</p>
+      </div>
+      <div className="border-b border-line py-3">
+        <p className="t-lb">Phone number ID</p>
+        <p className="t-ik break-all text-muted tabular-nums">
+          {s.phone_number_id} · Token {s.token}
+        </p>
       </div>
 
       <div className="mt-5 space-y-3">
@@ -240,7 +247,7 @@ export function PanelJalurResmi({ numberId, awal, boleh }: { numberId: number; a
         {s.verify_token && <BarisSalin label="Verify token" nilai={s.verify_token} />}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -254,18 +261,18 @@ export function PanelJalurResmi({ numberId, awal, boleh }: { numberId: number; a
               })
             }
           >
-            {tunggu ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <RefreshCw className="size-4" aria-hidden />}
+            {tunggu ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />}
             {t("Segarkan status", "Refresh status")}
           </button>
           <a href="https://business.facebook.com/wa/manage/" target="_blank" rel="noreferrer" className="btn btn-ghost">
-            <ExternalLink className="size-4" aria-hidden /> WhatsApp Manager
+            <ExternalLink aria-hidden /> WhatsApp Manager
           </a>
           {pesan && <Pesan ok={pesan.ok}>{pesan.teks}</Pesan>}
         </div>
         <TombolKonfirmasi
           label={t("Kembali ke scan QR", "Back to QR scan")}
           tanya={t("Lepas WhatsApp resmi dari nomor ini?", "Disconnect official WhatsApp from this number?")}
-          className="btn btn-ghost text-danger"
+          className="btn btn-danger"
           aksi={async () => {
             const h = await lepasJalurResmiAction(numberId);
             if (h.ok && h.status) setS(h.status);
@@ -329,29 +336,24 @@ export function PanelTemplatWa({ numberId, awal, contohUsaha }: { numberId: numb
   };
 
   return (
-    <section className="card p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-2xl">
-          <h2 className="flex items-center gap-2 text-[15px] font-bold">
-            <FileText className="size-4 text-accent" aria-hidden /> {t("Template WhatsApp resmi", "Official WhatsApp templates")}
-          </h2>
-          <p className="mt-1 text-[13px] text-muted">
-            {t(
-              "Dipakai follow-up bila pelanggan terakhir chat lebih dari 24 jam lalu (aturan Meta). Di dalam 24 jam, pesan tetap ditulis AI per orang. Tahap tanpa template yang disetujui tidak mengirim apa pun di luar 24 jam.",
-              "Used by follow-up when the customer last messaged more than 24 hours ago (Meta's rule). Within 24 hours, messages are still written by AI per person. Stages without an approved template send nothing outside 24 hours.",
-            )}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-ghost" disabled={tunggu} onClick={() => jalankan(() => sinkronTemplatAction(numberId))}>
-            <RefreshCw className="size-4" aria-hidden /> {t("Segarkan dari Meta", "Refresh from Meta")}
+    <section>
+      <JudulBagian
+        judul={t("Template WhatsApp resmi", "Official WhatsApp templates")}
+        teks={t(
+          "Dipakai follow-up bila pelanggan terakhir chat lebih dari 24 jam lalu (aturan Meta). Di dalam 24 jam, pesan tetap ditulis AI per orang. Tahap tanpa template yang disetujui tidak mengirim apa pun di luar 24 jam.",
+          "Used by follow-up when the customer last messaged more than 24 hours ago (Meta's rule). Within 24 hours, messages are still written by AI per person. Stages without an approved template send nothing outside 24 hours.",
+        )}
+      />
+      <div className="flex flex-wrap gap-2.5">
+          <button type="button" className="btn btn-ghost btn-kecil" disabled={tunggu} onClick={() => jalankan(() => sinkronTemplatAction(numberId))}>
+            <RefreshCw aria-hidden /> {t("Segarkan dari Meta", "Refresh from Meta")}
           </button>
-          <button type="button" className="btn btn-primary" disabled={tunggu} onClick={() => jalankan(() => pasangTemplatBawaanAction(numberId))}>
-            {tunggu && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          <button type="button" className="btn btn-primary btn-kecil" disabled={tunggu} onClick={() => jalankan(() => pasangTemplatBawaanAction(numberId))}>
+            {tunggu && <Loader2 className="animate-spin" aria-hidden />}
             {t("Ajukan template bawaan", "Submit default templates")}
           </button>
         </div>
-      </div>
+
       {pesan?.teks && (
         <div className="mt-3">
           <Pesan ok={pesan.ok}>{pesan.teks}</Pesan>
@@ -359,35 +361,35 @@ export function PanelTemplatWa({ numberId, awal, contohUsaha }: { numberId: numb
       )}
 
       {daftar.length ? (
-        <ul className="mt-5 divide-y divide-line rounded-xl border border-line">
+        <ul className="mt-3">
           {daftar.map((x) => (
-            <li key={`${x.nama}-${x.bahasa}`} className="flex flex-wrap items-start justify-between gap-3 p-3.5">
+            <li key={`${x.nama}-${x.bahasa}`} className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-line py-3">
               <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold">
+                <p className="t-lb flex flex-wrap items-center gap-2">
                   <code>{x.nama}</code>
-                  {x.kode_tahap && <span className="rounded-md bg-subtle px-1.5 py-0.5 text-[11px] font-semibold text-muted">{TEMPLAT_BAWAAN.find((b) => b.kode === x.kode_tahap)?.label ?? x.kode_tahap}</span>}
+                  {x.kode_tahap && <span className="t-lm inline-flex h-7 items-center rounded-lg bg-subtle px-2.5 text-muted">{TEMPLAT_BAWAAN.find((b) => b.kode === x.kode_tahap)?.label ?? x.kode_tahap}</span>}
                 </p>
-                <p className="mt-1 line-clamp-2 text-[12.5px] text-muted">{x.isi}</p>
-                {x.alasan && <p className="mt-1 text-[12px] text-danger">{x.alasan}</p>}
-                <p className="mt-1 text-[11px] text-faint">{waktuSingkatWib(x.diperbarui)}</p>
+                <p className="t-ik mt-1 line-clamp-2 text-muted">{x.isi}</p>
+                {x.alasan && <p className="t-im mt-1 text-danger">{x.alasan}</p>}
+                <p className="t-im mt-1 text-faint">{waktuSingkatWib(x.diperbarui)}</p>
               </div>
               <div className="flex items-center gap-1.5">
-                <Pill nada={NADA_STATUS[x.status] ?? "abu"}>{labelStatus(x.status, t)}</Pill>
-                <button type="button" className="btn btn-ghost h-9 px-2" aria-label={t(`Hapus template ${x.nama}`, `Delete template ${x.nama}`)} disabled={tunggu} onClick={() => jalankan(() => hapusTemplatAction(numberId, x.nama))}>
-                  <Trash2 className="size-4" aria-hidden />
+                <Lencana nada={NADA_STATUS[x.status] ?? "abu"}>{labelStatus(x.status, t)}</Lencana>
+                <button type="button" className="btn btn-ghost btn-kecil" aria-label={t(`Hapus template ${x.nama}`, `Delete template ${x.nama}`)} disabled={tunggu} onClick={() => jalankan(() => hapusTemplatAction(numberId, x.nama))}>
+                  <Trash2 aria-hidden />
                 </button>
               </div>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-5 rounded-xl border border-dashed border-line px-4 py-6 text-center text-[13px] text-muted">
+        <p className="t-in mt-3 border-y border-line py-7 text-muted">
           {t("Belum ada template. Ajukan template bawaan atau tulis sendiri di bawah.", "No templates yet. Submit the defaults or write your own below.")}
         </p>
       )}
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <div className="space-y-3.5">
+      <div className="mt-8 grid gap-8 lg:grid-cols-2">
+        <div className="space-y-5">
           <div>
             <p className="label">{t("Tahap follow-up", "Follow-up stage")}</p>
             <PilihOpsi nilai={kode} onUbah={pilih} label={t("Tahap follow-up", "Follow-up stage")} opsi={TEMPLAT_BAWAAN.map((x) => ({ id: x.kode, label: x.label }))} />
@@ -402,20 +404,20 @@ export function PanelTemplatWa({ numberId, awal, contohUsaha }: { numberId: numb
             <label htmlFor="tw-isi" className="label">
               {t("Isi (variabel: {{nama}} dan {{usaha}})", "Body (variables: {{nama}} and {{usaha}})")}
             </label>
-            <textarea id="tw-isi" className="field min-h-32 w-full font-[inherit] leading-relaxed" value={isi} onChange={(e) => setIsi(e.target.value)} maxLength={1024} />
-            <p className={`mt-1 text-[12px] ${salah ? "text-danger" : "text-faint"}`}>{salah ?? `${isi.length} / 1024`}</p>
+            <textarea id="tw-isi" className="field min-h-32 w-full font-[inherit]" value={isi} onChange={(e) => setIsi(e.target.value)} maxLength={1024} />
+            <p className={`t-im mt-1 ${salah ? "text-danger" : "text-faint"}`}>{salah ?? `${isi.length} / 1024`}</p>
           </div>
           <button type="button" className="btn btn-primary" disabled={tunggu || !!salah} onClick={() => jalankan(() => simpanTemplatAction(numberId, { nama, isi, kode_tahap: kode }))}>
-            {tunggu && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {tunggu && <Loader2 className="animate-spin" aria-hidden />}
             {ada ? t("Ajukan ulang ke Meta", "Resubmit to Meta") : t("Ajukan ke Meta", "Submit to Meta")}
           </button>
         </div>
         <div>
           <p className="label">{t("Pratinjau di WhatsApp", "WhatsApp preview")}</p>
           <div className="rounded-2xl bg-[#e7ddd3] p-4 dark:bg-[#0b141a]">
-            <div className="ml-auto max-w-[90%] rounded-xl rounded-tr-sm bg-[#d9fdd3] px-3 py-2 text-[13px] whitespace-pre-wrap text-[#111b21] shadow-sm dark:bg-[#005c4b] dark:text-[#e9edef]">{pratinjau}</div>
+            <div className="t-ik ml-auto max-w-[90%] rounded-xl rounded-tr-sm bg-[#d9fdd3] px-3 py-2 whitespace-pre-wrap text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef]">{pratinjau}</div>
           </div>
-          <p className="mt-2 text-[12px] text-faint">{t("Contoh: nama pelanggan Rina. Kategori MARKETING, bahasa Indonesia.", "Example: customer named Rina. Category MARKETING, Indonesian.")}</p>
+          <p className="t-im mt-2 text-faint">{t("Contoh: nama pelanggan Rina. Kategori MARKETING, bahasa Indonesia.", "Example: customer named Rina. Category MARKETING, Indonesian.")}</p>
         </div>
       </div>
     </section>

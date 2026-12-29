@@ -36,26 +36,21 @@ export function FormModeGateway({ mode, opsi }: { mode: ModeGateway; opsi: OpsiG
   };
   return (
     <form key={mode} action={aksi} className="space-y-3">
-      <div role="radiogroup" aria-label="Cara memakai payment gateway" className="grid gap-2 md:grid-cols-3">
+      <div role="radiogroup" aria-label="Cara memakai payment gateway">
         {(Object.keys(MODE_GATEWAY) as ModeGateway[]).map((m) => (
-          <label
-            key={m}
-            className={`flex gap-2.5 rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${
-              !bisa(m) ? "cursor-not-allowed border-line opacity-60" : pilih === m ? "cursor-pointer border-accent bg-accent-soft" : "cursor-pointer border-line hover:border-line-strong"
-            }`}
-          >
-            <input type="radio" name="mode" value={m} checked={pilih === m} disabled={!bisa(m)} onChange={() => setPilih(m)} className="bulat mt-0.5" />
+          <label key={m} className={`flex min-h-20 items-center gap-3.5 border-b border-line py-3 ${!bisa(m) ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
+            <input type="radio" name="mode" value={m} checked={pilih === m} disabled={!bisa(m)} onChange={() => setPilih(m)} className="bulat shrink-0" />
             <span className="min-w-0">
-              <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold">
+              <span className="t-lb flex flex-wrap items-center gap-2">
                 {MODE_GATEWAY[m].judul}
-                {mode === m && <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">Aktif</span>}
+                {mode === m && <span className="t-lm inline-flex h-7 items-center rounded-lg bg-accent-soft px-2.5 text-accent-hover">Aktif</span>}
                 {lencana(m).map((l) => (
-                  <span key={l} className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">
+                  <span key={l} className="t-lm inline-flex h-7 items-center rounded-lg bg-kunyit-soft px-2.5 text-kunyit-tua">
                     {l}
                   </span>
                 ))}
               </span>
-              <span className="mt-0.5 block text-[12px] leading-snug text-muted">{MODE_GATEWAY[m].isi}</span>
+              <span className="t-ik block text-muted">{MODE_GATEWAY[m].isi}</span>
             </span>
           </label>
         ))}
@@ -86,19 +81,19 @@ export interface DataBarisKanal {
 /** Lencana status satu provider untuk satu metode: hijau aktif, abu-abu belum aktif, kuning gagal dibaca. */
 function LencanaStatus({ g, s, kanal }: { g: Gateway; s: StatusMetode; kanal: KanalBayar }) {
   const [menunggu, mulai] = useTransition();
-  const warna = s.aktif === true ? "bg-success/12 text-success" : s.aktif === false ? "bg-line text-muted" : "bg-warning/15 text-warning";
+  const warna = s.aktif === true ? "bg-accent-soft text-accent-hover" : s.aktif === false ? "bg-subtle text-muted" : "bg-kunyit-soft text-kunyit-tua";
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <span title={s.catatan} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${warna}`}>
+      <span title={s.catatan} className={`t-lm rounded-lg px-2.5 py-1 ${warna}`}>
         {GATEWAY[g].label}: {s.aktif === true ? "aktif" : s.aktif === false ? "belum aktif" : "gagal dibaca"}
       </span>
-      {s.aktif !== true && <span className="text-[11px] text-faint">{s.catatan}</span>}
+      {s.aktif !== true && <span className="t-im text-faint">{s.catatan}</span>}
       {s.ditolak && (
         <button
           type="button"
           disabled={menunggu}
           onClick={() => mulai(async () => void (await adminCobaLagiKanalAction(kanal, g)))}
-          className="text-[11px] font-semibold text-accent hover:underline disabled:opacity-50"
+          className="t-lm text-accent hover:underline disabled:opacity-50"
         >
           Coba lagi
         </button>
@@ -119,13 +114,13 @@ export function BarisKanal({ d, mode }: { d: DataBarisKanal; mode: ModeGateway }
   const dilayani = (Object.keys(d.status) as Gateway[]).sort();
   const pilihProvider = mode === "hybrid" && dilayani.length > 1;
   return (
-    <li className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 ${tersedia ? "" : "bg-subtle/60"}`}>
+    <li className={`flex min-h-20 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3`}>
       <span className={tersedia ? "" : "opacity-50"}>
         <LogoKanal kanal={d.kanal} />
       </span>
       <span className="min-w-0 flex-1 basis-48">
-        <span className={`block text-[13.5px] font-semibold ${tersedia ? "" : "text-muted"}`}>{d.label}</span>
-        <span className={`block text-[12px] ${galat ? "text-danger" : !tersedia ? "text-muted" : tampil ? "text-muted" : "text-warning"}`}>
+        <span className={`block t-lb ${tersedia ? "" : "text-muted"}`}>{d.label}</span>
+        <span className={`block t-im ${galat ? "text-danger" : !tersedia ? "text-muted" : tampil ? "text-muted" : "text-warning"}`}>
           {galat ||
             (!tersedia
               ? !dilayani.length
@@ -148,7 +143,7 @@ export function BarisKanal({ d, mode }: { d: DataBarisKanal; mode: ModeGateway }
         )}
       </span>
       {pilihProvider && (
-        <span role="radiogroup" aria-label={`Provider ${d.label}`} className="inline-flex rounded-lg border border-line p-0.5 text-[12px] font-semibold">
+        <span role="radiogroup" aria-label={`Provider ${d.label}`} className="inline-flex rounded-lg border border-line p-0.5 t-lm">
           {dilayani.map((g) => {
             const bisa = d.pilihan.includes(g);
             return (
@@ -202,7 +197,7 @@ export function BarisKanal({ d, mode }: { d: DataBarisKanal; mode: ModeGateway }
 export function TombolPerbaruiStatus() {
   const [menunggu, mulai] = useTransition();
   return (
-    <button type="button" disabled={menunggu} onClick={() => mulai(async () => void (await adminSegarkanStatusKanalAction()))} className="btn btn-ghost h-9 shrink-0 text-[13px]">
+    <button type="button" disabled={menunggu} onClick={() => mulai(async () => void (await adminSegarkanStatusKanalAction()))} className="btn btn-ghost btn-kecil shrink-0">
       {menunggu ? "Membaca status…" : "Perbarui status dari provider"}
     </button>
   );

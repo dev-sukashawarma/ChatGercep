@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CircleAlert, CircleCheck, Clock, RefreshCw, X } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, Clock, RefreshCw, X } from "@/components/ikon";
 import Link from "@/components/link";
 import { klaimVoucherAction, tutupModalVoucherAction } from "@/app/actions";
 import { useBahasa } from "@/components/bahasa";
@@ -70,29 +70,29 @@ export function ModalVoucher({ info }: { info: InfoModalVoucher }) {
       aria-labelledby={`${id}-judul`}
       // Esc / ketuk latar tidak menutup: pilihan menutup dibuat jelas lewat tombol (kode tidak hilang tanpa sengaja).
       onCancel={(e) => e.preventDefault()}
-      className="m-auto w-[min(440px,calc(100vw-2rem))] max-w-none rounded-2xl bg-surface p-0 text-fg shadow-pop backdrop:bg-black/50 backdrop:backdrop-blur-[2px] max-sm:mb-0 max-sm:w-full max-sm:rounded-b-none"
+      className="m-auto w-[min(440px,calc(100vw-2rem))] max-w-none rounded-3xl bg-surface p-0 text-fg shadow-pop backdrop:bg-black/50 backdrop:backdrop-blur-[2px] max-sm:mb-0 max-sm:w-full max-sm:rounded-b-none"
     >
       <div className="animate-masuk p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[12.5px] font-medium text-muted">{t("Voucher Panduan ChatGerCep", "ChatGerCep Guide Voucher")}</p>
-            <h2 id={`${id}-judul`} className="mt-1 text-[18px] leading-snug font-semibold tracking-tight">
+            <h2 id={`${id}-judul`} className="t-g">
               {judul}
             </h2>
+            <p className="t-ik mt-1 text-muted">{t("Voucher Panduan ChatGerCep", "ChatGerCep Guide Voucher")}</p>
           </div>
           <button
             type="button"
             onClick={tutup}
             aria-label={t("Tutup", "Close")}
-            className="-mt-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-lg text-faint transition-colors hover:bg-subtle hover:text-fg"
+            className="-mt-2 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted transition-colors hover:text-fg"
           >
-            <X className="size-4" aria-hidden />
+            <X className="size-5" aria-hidden />
           </button>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-subtle/60 px-4 py-3">
-          <span className="text-[12.5px] text-muted">{t("Kode voucher", "Voucher code")}</span>
-          <span className="font-mono text-[15px] font-semibold tracking-[0.1em]">{info.kode}</span>
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-[14px] bg-santan px-5 py-4">
+          <span className="t-ik text-muted">{t("Kode voucher", "Voucher code")}</span>
+          <span className="t-lb font-mono">{info.kode}</span>
         </div>
 
         {sukses ? (
@@ -100,7 +100,7 @@ export function ModalVoucher({ info }: { info: InfoModalVoucher }) {
         ) : (
           <>
             {info.kuota_balasan != null && (
-              <dl className="mt-4 divide-y divide-line rounded-xl border border-line text-[13.5px]">
+              <dl className="mt-2">
                 <Baris label={t("Paket", "Plan")} nilai={info.nama_paket ?? "-"} />
                 <Baris label={t("Kuota balasan AI", "AI reply quota")} nilai={`+${angka(info.kuota_balasan, b)}`} />
                 <Baris label={t("Nomor WhatsApp", "WhatsApp numbers")} nilai={String(info.kuota_nomor)} />
@@ -111,13 +111,13 @@ export function ModalVoucher({ info }: { info: InfoModalVoucher }) {
             <Keterangan info={info} t={t} />
 
             {galat && (
-              <div role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-[13px] font-medium text-danger">
+              <div role="alert" className="t-lk mt-4 flex items-start gap-2 rounded-[14px] bg-danger-soft px-4 py-3 text-danger">
                 <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span>{galat}</span>
               </div>
             )}
 
-            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
               <button type="button" onClick={tutup} disabled={sibuk} className="btn btn-ghost">
                 {bisaKlaim ? t("Nanti saja", "Maybe later") : t("Tutup", "Close")}
               </button>
@@ -125,7 +125,7 @@ export function ModalVoucher({ info }: { info: InfoModalVoucher }) {
                 <button type="button" onClick={klaim} disabled={sibuk} className="btn btn-primary">
                   {sibuk ? (
                     <>
-                      <RefreshCw className="size-4 animate-spin" aria-hidden /> {t("Mengaktifkan…", "Activating…")}
+                      <RefreshCw className="animate-spin" aria-hidden /> {t("Mengaktifkan…", "Activating…")}
                     </>
                   ) : galat ? (
                     t("Coba lagi", "Try again")
@@ -136,7 +136,7 @@ export function ModalVoucher({ info }: { info: InfoModalVoucher }) {
               )}
               {info.status === "milik_anda" && (
                 <Link href="/langganan" onClick={tutup} className="btn btn-primary">
-                  {t("Lihat paket saya", "View my plan")} <ArrowRight className="size-4" aria-hidden />
+                  {t("Lihat paket saya", "View my plan")} <ArrowRight aria-hidden />
                 </Link>
               )}
             </div>
@@ -149,16 +149,16 @@ export function ModalVoucher({ info }: { info: InfoModalVoucher }) {
 
 function Baris({ label, nilai }: { label: string; nilai: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-      <dt className="text-muted">{label}</dt>
-      <dd className="text-right font-medium text-fg tabular-nums">{nilai}</dd>
+    <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line py-2">
+      <dt className="t-ik text-muted">{label}</dt>
+      <dd className="t-ln text-right tabular-nums">{nilai}</dd>
     </div>
   );
 }
 
 function Keterangan({ info, t }: { info: InfoModalVoucher; t: T }) {
   const baris = (ikon: React.ReactNode, teks: string) => (
-    <p className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed text-muted">
+    <p className="t-ik mt-4 flex items-start gap-2 text-muted">
       <span className="mt-0.5 shrink-0">{ikon}</span>
       <span>{teks}</span>
     </p>
@@ -209,13 +209,13 @@ function Keterangan({ info, t }: { info: InfoModalVoucher; t: T }) {
 function IsiSukses({ sukses, b, t, tutup }: { sukses: Sukses; b: "id" | "en"; t: T; tutup: () => void }) {
   return (
     <>
-      <dl className="mt-4 divide-y divide-line rounded-xl border border-line text-[13.5px]">
+      <dl className="mt-2">
         <Baris label={t("Paket", "Plan")} nilai={sukses.nama_paket} />
         <Baris label={t("Kuota balasan AI", "AI reply quota")} nilai={angka(sukses.kuota_balasan, b)} />
         <Baris label={t("Nomor WhatsApp", "WhatsApp numbers")} nilai={String(sukses.kuota_nomor)} />
         <Baris label={t("Aktif sampai", "Active until")} nilai={tanggal(sukses.sampai, b)} />
       </dl>
-      <p className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed text-muted">
+      <p className="t-ik mt-4 flex items-start gap-2 text-muted">
         <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
         <span>
           {sukses.diperpanjang
@@ -229,12 +229,12 @@ function IsiSukses({ sukses, b, t, tutup }: { sukses: Sukses; b: "id" | "en"; t:
               )}
         </span>
       </p>
-      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
         <button type="button" onClick={tutup} className="btn btn-ghost">
           {t("Tutup", "Close")}
         </button>
         <Link href="/dashboard" onClick={tutup} className="btn btn-primary">
-          {t("Hubungkan Nomor WhatsApp", "Connect WhatsApp Number")} <ArrowRight className="size-4" aria-hidden />
+          {t("Hubungkan Nomor WhatsApp", "Connect WhatsApp Number")} <ArrowRight aria-hidden />
         </Link>
       </div>
     </>

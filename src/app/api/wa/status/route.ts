@@ -8,6 +8,7 @@ import { getUser } from "@/lib/session";
 import type { StatusWa } from "@/lib/types";
 import { infoSesi } from "@/lib/wa";
 import { teksPermintaan } from "@/lib/bahasa-server";
+import { jumlahMenunggu } from "@/lib/menunggu";
 import { jumlahBelum } from "@/lib/notifikasi";
 import { staf } from "@/lib/peran";
 
@@ -40,7 +41,16 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: (await teksPermintaan()).t("Sesi berakhir.", "Your session has ended.") }, { status: 401 });
 
   // Jumlah notifikasi belum dibaca ikut di polling ini (dari memori): lonceng tidak butuh permintaan sendiri.
-  const [ai, notif] = await Promise.all([aiCache(), jumlahBelum(user.id).catch(() => 0)]);
+  // Chat yang menunggu jawaban: dimemo 30 detik per akun, jadi polling tidak menambah query tiap kali.
+  const [ai, notif, menunggu] = await Promise.all([
+    aiCache(),
+    jumlahBelum(user.id).catch(() => 0),
+    fiturBoleh("percakapan")
+      ? nomorMilik(user.id)
+          .then((n) => jumlahMenunggu(user.id, n.map((x) => x.id)))
+          .catch(() => ({}))
+      : {},
+  ]);
   // Galat AI berisi detail teknis server (termasuk nama mesin/model): hanya untuk admin.
   const galatMentah = staf(user.peran) ? await getSetting("galat_terakhir") : null;
   const galatAi = galatMentah ? (JSON.parse(galatMentah) as { at: number; pesan: string }) : null;
@@ -50,6 +60,7 @@ export async function GET() {
     galatAi: galatAi && sekarang() - galatAi.at < 86400 ? galatAi : null,
     nomor: {},
     notif,
+    menunggu,
     aktivitas: ringkasAktivitas(daftar),
   };
 

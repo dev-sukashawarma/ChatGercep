@@ -1,8 +1,13 @@
-import { Pill } from "@/components/ui";
 import type { StatusAplikasi, StatusLisensi } from "@/lib/api-def";
 import type { T } from "@/lib/bahasa";
 
 /** Potongan tampilan bersama halaman portal developer (server component). */
+
+const WARNA = { hijau: "bg-accent-soft text-accent-hover", kuning: "bg-kunyit-soft text-kunyit-tua", merah: "bg-danger-soft text-danger", abu: "bg-subtle text-muted" } as const;
+
+export function Label({ nada, children }: { nada: keyof typeof WARNA; children: React.ReactNode }) {
+  return <span className={`t-lm inline-flex h-7 items-center rounded-lg px-2.5 ${WARNA[nada]}`}>{children}</span>;
+}
 
 const STATUS: Record<StatusAplikasi, { nada: "hijau" | "kuning" | "merah" | "abu"; id: string; en: string }> = {
   menunggu: { nada: "kuning", id: "Menunggu tinjauan", en: "Under review" },
@@ -14,7 +19,7 @@ const STATUS: Record<StatusAplikasi, { nada: "hijau" | "kuning" | "merah" | "abu
 
 export function PillStatus({ status, t }: { status: StatusAplikasi; t: T }) {
   const s = STATUS[status];
-  return <Pill nada={s.nada}>{t(s.id, s.en)}</Pill>;
+  return <Label nada={s.nada}>{t(s.id, s.en)}</Label>;
 }
 
 const LISENSI: Record<StatusLisensi, { nada: "hijau" | "kuning" | "merah"; id: string; en: string }> = {
@@ -26,5 +31,5 @@ const LISENSI: Record<StatusLisensi, { nada: "hijau" | "kuning" | "merah"; id: s
 
 export function PillLisensi({ status, t }: { status: StatusLisensi; t: T }) {
   const s = LISENSI[status];
-  return <Pill nada={s.nada}>{t(s.id, s.en)}</Pill>;
+  return <Label nada={s.nada}>{t(s.id, s.en)}</Label>;
 }

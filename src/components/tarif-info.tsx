@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Loader2, RefreshCw } from "lucide-react";
+import { ExternalLink, Loader2, RefreshCw } from "@/components/ikon";
 import { jamWib, tanggal } from "@/lib/format";
 import { HALAMAN_HARGA, type InfoTarif } from "@/lib/tarif-def";
 import { useBahasa } from "./bahasa";
@@ -55,7 +55,7 @@ export function TarifInfo({ info }: { info: InfoTarif }) {
     });
 
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2 rounded-xl bg-subtle/60 px-3 py-2.5 text-[12px]">
+    <div className="t-im flex flex-wrap items-start justify-between gap-2 rounded-[14px] bg-santan px-5 py-4">
       <p className={info.sumber === "resmi" ? "text-muted" : "text-warning"}>
         {info.sumber === "cadangan" ? (
           t(
@@ -76,12 +76,12 @@ export function TarifInfo({ info }: { info: InfoTarif }) {
               )}
           </>
         )}{" "}
-        <a href={HALAMAN_HARGA} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-accent hover:underline">
+        <a href={HALAMAN_HARGA} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 t-lm text-accent hover:underline">
           {t("Halaman harga", "Pricing page")} <ExternalLink className="size-3" aria-hidden />
         </a>
         {galat && <span className="block text-warning">{t("Gagal memperbarui; coba lagi sebentar.", "Couldn't refresh; try again in a moment.")}</span>}
       </p>
-      <button type="button" onClick={perbarui} disabled={sedang} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 font-semibold text-accent transition-colors hover:bg-accent-soft disabled:opacity-60">
+      <button type="button" onClick={perbarui} disabled={sedang} className="t-lm inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-accent transition-colors hover:bg-accent-soft disabled:opacity-60">
         {sedang ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <RefreshCw className="size-3.5" aria-hidden />}
         {t("Perbarui", "Refresh")}
       </button>

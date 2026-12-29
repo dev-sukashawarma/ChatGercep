@@ -3,7 +3,8 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CircleAlert, Loader2, MapPin, Search } from "lucide-react";
+import { CircleAlert, Loader2, MapPin, Search } from "@/components/ikon";
+import { JudulBagian } from "@/components/pola";
 import { kecamatanAction, leadsBatalCariAction, leadsCariAction } from "@/app/actions-leads";
 import { JENIS_USAHA, KOTA_SEMUA, PILIHAN_MAKS } from "@/lib/leads/def";
 import type { Pencarian } from "@/lib/leads/leads";
@@ -38,7 +39,8 @@ export function FormCari({ kota, riwayat, pakai, batas, siap }: { kota: string[]
   }, [pilihKota]);
 
   return (
-    <section className="card overflow-hidden">
+    <section>
+      <JudulBagian judul="1. Cari usaha" />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -47,9 +49,9 @@ export function FormCari({ kota, riwayat, pakai, batas, siap }: { kota: string[]
             setGalat(r.ok ? "" : (r.pesan ?? "Gagal mencari."));
           });
         }}
-        className="p-5 sm:p-6"
+        className="max-w-2xl"
       >
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.3fr_1.1fr_1.1fr_0.7fr_auto] lg:items-end">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="leads-jenis" className="label">
               Jenis usaha
@@ -105,8 +107,8 @@ export function FormCari({ kota, riwayat, pakai, batas, siap }: { kota: string[]
               ))}
             </select>
           </div>
-          <button type="submit" disabled={sibuk || !siap} className="btn btn-primary min-h-[2.75rem] sm:max-lg:col-span-2">
-            {sibuk ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Search className="size-4" aria-hidden />} Cari di Maps
+          <button type="submit" disabled={sibuk || !siap} className="btn btn-primary justify-self-start sm:col-span-2">
+            {sibuk ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Search aria-hidden />} Cari di Maps
           </button>
         </div>
         {jenis === "lain" && (
@@ -118,29 +120,29 @@ export function FormCari({ kota, riwayat, pakai, batas, siap }: { kota: string[]
           </div>
         )}
         {galat && (
-          <p role="alert" className="mt-3 text-[13px] text-danger">
+          <p role="alert" className="t-ik mt-3 text-danger">
             {galat}
           </p>
         )}
         {!siap && (
-          <p className="mt-3 flex items-start gap-2 text-[13px] text-warning">
+          <p className="t-ik mt-3 flex items-start gap-2 text-kunyit-tua">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> Kunci Google Maps belum dipasang di server (GOOGLE_PLACES_API_KEY).
           </p>
         )}
-        <p className="mt-3 text-[12.5px] text-muted">
+        <p className="t-ik mt-3 text-muted">
           Hanya usaha buka yang punya nomor HP. Permintaan Google bulan ini {angka(pakai)} dari {angka(batas)}.
         </p>
       </form>
       {riwayat.length > 0 && (
-        <ul aria-label="Pencarian terakhir" className="divide-y divide-line border-t border-line">
+        <ul aria-label="Pencarian terakhir" className="mt-4 border-t border-line">
           {riwayat.map((r) => {
             const aktif = r.status === "antre" || r.status === "jalan";
             return (
-              <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-[13px] sm:px-6">
+              <li key={r.id} className="t-ik flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-2.5">
                 <span className="flex min-w-0 flex-1 basis-56 items-center gap-2">
                   {aktif ? <Loader2 className="size-4 shrink-0 animate-spin text-accent" aria-hidden /> : <MapPin className="size-4 shrink-0 text-muted" aria-hidden />}
                   <span className="truncate">
-                    <b className="font-semibold">{r.kata}</b> <span className="text-muted">di {tempat(r)}</span>
+                    <b className="t-ln">{r.kata}</b> <span className="text-muted">di {tempat(r)}</span>
                   </span>
                 </span>
                 <span className={r.status === "gagal" ? "text-danger" : "text-muted"}>
@@ -151,12 +153,12 @@ export function FormCari({ kota, riwayat, pakai, batas, siap }: { kota: string[]
                       : `${angka(r.baru)} lead baru dari ${angka(r.dilihat)} usaha${r.status === "batal" ? ", dibatalkan" : ""}`}
                 </span>
                 {aktif ? (
-                  <button type="button" disabled={sibuk} onClick={() => mulai(async () => void (await leadsBatalCariAction(r.id)))} className="min-h-8 font-semibold text-muted hover:text-danger">
+                  <button type="button" disabled={sibuk} onClick={() => mulai(async () => void (await leadsBatalCariAction(r.id)))} className="t-lk min-h-8 text-muted hover:text-danger">
                     Hentikan
                   </button>
                 ) : (
                   r.baru > 0 && (
-                    <Link prefetch={false} href={`/admin/leads?cari=${r.id}`} className="inline-flex min-h-8 items-center font-semibold text-accent hover:underline">
+                    <Link prefetch={false} href={`/admin/leads?cari=${r.id}`} className="t-lk inline-flex min-h-8 items-center text-accent hover:underline">
                       Lihat hasil
                     </Link>
                   )

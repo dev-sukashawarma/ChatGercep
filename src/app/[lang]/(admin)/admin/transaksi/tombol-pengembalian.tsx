@@ -23,20 +23,20 @@ export function AksiPengembalian({ id, bisaUlangi }: { id: number; bisaUlangi: b
           <button type="button" className="btn btn-primary" onClick={() => setBuka("selesai")}>
             Sudah ditransfer
           </button>
-          <button type="button" className="btn btn-ghost border border-line" onClick={() => setBuka("tolak")}>
+          <button type="button" className="btn btn-ghost" onClick={() => setBuka("tolak")}>
             Tolak
           </button>
           {bisaUlangi && <TombolKonfirmasi label="Coba lagi lewat Midtrans" tanya="Kirim ulang refund ke Midtrans?" ya="Kirim" className="btn btn-ghost" aksi={() => adminUlangiPengembalianAction(id)} />}
         </div>
       )}
       {buka === "selesai" && (
-        <form action={aksiSelesai} className="space-y-2 sm:w-80">
+        <form action={aksiSelesai} className="space-y-3 sm:w-80">
           <input type="hidden" name="id" value={id} />
           <label htmlFor={`ref-${id}`} className="label">
             Referensi transfer (opsional)
           </label>
           <input id={`ref-${id}`} name="referensi" maxLength={100} placeholder="mis. no. referensi m-banking" className="field" />
-          <p className="text-[12px] text-muted">Pastikan dana sudah benar-benar terkirim. Paket pembeli langsung dicabut dan komisi afiliasinya batal.</p>
+          <p className="t-im text-muted">Pastikan dana sudah benar-benar terkirim. Paket pembeli langsung dicabut dan komisi afiliasinya batal.</p>
           <div className="flex flex-wrap gap-2">
             <SubmitButton>Ya, tandai selesai</SubmitButton>
             <button type="button" className="btn btn-ghost" onClick={() => setBuka(null)}>
@@ -46,14 +46,14 @@ export function AksiPengembalian({ id, bisaUlangi }: { id: number; bisaUlangi: b
         </form>
       )}
       {buka === "tolak" && (
-        <form action={aksiTolak} className="space-y-2 sm:w-80">
+        <form action={aksiTolak} className="space-y-3 sm:w-80">
           <input type="hidden" name="id" value={id} />
           <label htmlFor={`tolak-${id}`} className="label">
             Alasan penolakan (dikirim ke pemilik akun)
           </label>
           <textarea id={`tolak-${id}`} name="catatan" rows={2} minLength={3} maxLength={300} required className="field" />
           <div className="flex flex-wrap gap-2">
-            <SubmitButton className="btn bg-danger text-white hover:opacity-90">Tolak pengajuan</SubmitButton>
+            <SubmitButton className="btn btn-danger">Tolak pengajuan</SubmitButton>
             <button type="button" className="btn btn-ghost" onClick={() => setBuka(null)}>
               Batal
             </button>
@@ -85,18 +85,13 @@ export function FormModeRefund({ mode }: { mode: ModeRefund }) {
   const [hasil, aksi] = useActionState(adminModeRefundAction, null);
   return (
     <form action={aksi} className="space-y-3">
-      <div role="radiogroup" aria-label="Cara pengembalian dana" className="grid gap-2 sm:grid-cols-2">
+      <div role="radiogroup" aria-label="Cara pengembalian dana">
         {OPSI_MODE.map((o) => (
-          <label
-            key={o.nilai}
-            className={`flex cursor-pointer gap-2.5 rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${
-              pilih === o.nilai ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"
-            }`}
-          >
-            <input type="radio" name="mode" value={o.nilai} checked={pilih === o.nilai} onChange={() => setPilih(o.nilai)} className="bulat mt-0.5" />
+          <label key={o.nilai} className="flex min-h-20 cursor-pointer items-center gap-3.5 border-b border-line py-3">
+            <input type="radio" name="mode" value={o.nilai} checked={pilih === o.nilai} onChange={() => setPilih(o.nilai)} className="bulat shrink-0" />
             <span>
-              <span className="block text-[13px] font-semibold">{o.judul}</span>
-              <span className="mt-0.5 block text-[12px] leading-snug text-muted">{o.isi}</span>
+              <span className="t-lb block">{o.judul}</span>
+              <span className="t-ik block text-muted">{o.isi}</span>
             </span>
           </label>
         ))}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BellOff, BellRing, Loader2, Send, Smartphone } from "lucide-react";
+import { BellOff, BellRing, Loader2, Send, Smartphone } from "@/components/ikon";
 
 /**
  * Push notification di perangkat admin (lihat src/lib/push.ts). Service worker /sw.js hanya didaftarkan saat admin
@@ -58,8 +58,8 @@ export function useSinkronPush(aktif: boolean) {
   }, [aktif]);
 }
 
-/** Baris pengaturan push di panel lonceng admin. */
-export function PengaturPush() {
+/** Baris pengaturan push di panel lonceng admin, atau (`baris`) di halaman /notifikasi untuk staf. */
+export function PengaturPush({ baris = false }: { baris?: boolean }) {
   const [keadaan, setKeadaan] = useState<Keadaan>("memuat");
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState<string | null>(null);
@@ -171,9 +171,8 @@ export function PengaturPush() {
 
   if (keadaan === "memuat" || keadaan === "tidak-didukung") return null;
 
-  const tombol = "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold disabled:opacity-60";
   return (
-    <div className="border-t border-line bg-subtle/50 px-4 py-2.5 text-[12.5px]">
+    <div className={`t-ik ${baris ? "mb-6 rounded-[14px] bg-santan px-5 py-4" : "border-t border-line bg-santan px-4 py-3"}`}>
       {keadaan === "ios-pasang" ? (
         <p className="flex items-start gap-2 text-muted">
           <Smartphone className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -185,8 +184,8 @@ export function PengaturPush() {
           <span>Notifikasi diblokir di browser ini. Izinkan lewat ikon gembok di bilah alamat, lalu muat ulang halaman.</span>
         </p>
       ) : (
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 font-medium text-fg">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="t-lk flex items-center gap-2">
             {keadaan === "aktif" ? <BellRing className="size-4 text-accent" aria-hidden /> : <BellOff className="size-4 text-muted" aria-hidden />}
             {keadaan === "aktif" ? "Push aktif di perangkat ini" : "Push di perangkat ini"}
           </span>
@@ -194,15 +193,15 @@ export function PengaturPush() {
             {sibuk && <Loader2 className="size-3.5 animate-spin text-muted" aria-hidden />}
             {keadaan === "aktif" ? (
               <>
-                <button type="button" disabled={sibuk} onClick={uji} className={`${tombol} text-accent hover:bg-accent-soft`}>
-                  <Send className="size-3.5" aria-hidden /> Uji
+                <button type="button" disabled={sibuk} onClick={uji} className="btn btn-ghost btn-kecil">
+                  <Send aria-hidden /> Uji
                 </button>
-                <button type="button" disabled={sibuk} onClick={matikan} className={`${tombol} text-muted hover:bg-subtle hover:text-fg`}>
+                <button type="button" disabled={sibuk} onClick={matikan} className="btn btn-ghost btn-kecil">
                   Matikan
                 </button>
               </>
             ) : (
-              <button type="button" disabled={sibuk} onClick={aktifkan} className={`${tombol} bg-accent text-white hover:opacity-90`}>
+              <button type="button" disabled={sibuk} onClick={aktifkan} className="btn btn-primary btn-kecil">
                 Aktifkan
               </button>
             )}
@@ -210,12 +209,12 @@ export function PengaturPush() {
         </div>
       )}
       {pesan && (
-        <p role="status" className="mt-1.5 text-[12px] text-muted">
+        <p role="status" className="t-im mt-1.5 text-muted">
           {pesan}
         </p>
       )}
       {hasilUji && hasilUji.length > 0 && (
-        <ul className="mt-1.5 space-y-0.5 text-[12px]">
+        <ul className="t-im mt-1.5 space-y-0.5">
           {hasilUji.map((p) => (
             <li key={p.id} className="flex items-start justify-between gap-2">
               <span className="text-fg">

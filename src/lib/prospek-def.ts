@@ -222,6 +222,12 @@ export function penutupSaja(teks: string): boolean {
 }
 
 /**
+ * Pesan terakhir pelanggan yang tidak menunggu jawaban siapa pun ("ok makasih", "terima kasih infonya"). Sedikit lebih longgar
+ * dari penutupSaja dan hanya dipakai tampilan (chat menunggu), tidak pernah menentukan apakah AI membalas.
+ */
+export const tidakPerluJawab = (teks: string): boolean => penutupSaja(teks) || penutupSaja(teks.replace(/\b(?:info(?:nya|rmasinya)?|atas|untuk|bantuan(?:nya)?|jawaban(?:nya)?)\b/gi, " "));
+
+/**
  * Kata minat yang jelas: membangunkan chat yang dibisukan tanpa perlu ML maupun AI. Umum untuk berbagai usaha
  * (dagang, jasa, booking); arah salahnya aman (paling buruk AI menjawab satu pesan lagi).
  */

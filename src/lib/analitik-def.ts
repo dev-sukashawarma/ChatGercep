@@ -90,6 +90,7 @@ export const POLA_HALAMAN = [
   "/admin/pengguna",
   "/admin/pengguna/[id]",
   "/admin/pixel",
+  "/admin/rincian",
   "/admin/transaksi",
   "/admin/transaksi/[order]",
 ] as const;

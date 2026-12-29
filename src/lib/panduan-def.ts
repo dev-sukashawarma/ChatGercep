@@ -49,8 +49,8 @@ export const PANDUAN: KategoriPanduan[] = [
         id: "Buka chatgercep.com lalu klik Daftar. Isi nama, email, dan password (minimal 10 karakter, campur huruf dan angka). Centang persetujuan, lalu klik Buat akun.",
         en: "Open chatgercep.com and click Sign up. Fill in your name, email, and a password (at least 10 characters, mixing letters and numbers). Tick the agreement, then click Create account.",
       }),
-      D("02-dashboard-tambah-nomor", 937, { id: "Masuk ke halaman Ringkasan", en: "You land on the Overview page" }, {
-        id: "Setelah daftar, Anda langsung masuk ke halaman Ringkasan. Untuk mulai, klik tombol hijau Tambah nomor.",
+      D("02-dashboard-tambah-nomor", 937, { id: "Masuk ke Beranda", en: "You land on the Overview page" }, {
+        id: "Setelah daftar, Anda langsung masuk ke Beranda. Untuk mulai, klik tombol hijau Tambah nomor.",
         en: "Right after signing up you land on the Overview page. To start, click the green Add number button.",
       }),
     ],
@@ -90,8 +90,8 @@ export const PANDUAN: KategoriPanduan[] = [
         en: "Open the ChatGerCep dashboard in your phone's browser (e.g. Chrome), tap Add number and give it a name.",
       }),
       H("hp-02-pilih-nomor-hp", { id: "Pilih Nomor HP", en: "Choose Phone number" }, {
-        id: "Di bagian Koneksi, ketuk tab Nomor HP (bukan Kode QR).",
-        en: "In the Connection section, tap the Phone number tab (not QR code).",
+        id: "Di halaman Pengaturan nomor itu, ketuk Nomor HP (bukan Kode QR).",
+        en: "On that number's Settings page, tap Phone number (not QR code).",
       }),
       H("hp-03-isi-nomor", { id: "Tulis nomor WhatsApp", en: "Enter your WhatsApp number" }, {
         id: "Tulis nomor WhatsApp yang mau disambungkan (boleh diawali 08), lalu ketuk Dapatkan kode 8 digit.",
@@ -113,9 +113,9 @@ export const PANDUAN: KategoriPanduan[] = [
     ringkas: { id: "Ajari AI tentang usaha Anda: produk, harga, jam buka, cara pesan.", en: "Teach the AI about your business: products, prices, hours, how to order." },
     kataKunci: "cara isi informasi usaha, informasi usaha, isi info usaha, cara isi knowledge, product knowledge, base knowledge, ajari ai, harga produk, menu, upload pdf, unggah pdf, daftar harga, rapikan dengan ai",
     langkah: [
-      D("09-buka-knowledge", 937, { id: "Buka tab Informasi Usaha", en: "Open the Business Info tab" }, {
-        id: "Di halaman nomor Anda, klik tab Informasi Usaha lalu pilih Tulis dengan bantuan AI.",
-        en: "On your number's page, click the Business Info tab and choose Write with AI.",
+      D("09-buka-knowledge", 937, { id: "Buka Ajari AI", en: "Open Teach the AI" }, {
+        id: "Klik menu Ajari AI, lalu Informasi Usaha. Yang bertanda kuning belum diisi: klik Isi. Untuk menulis semuanya sekaligus, klik Unggah berkas lalu pilih Tulis dengan bantuan AI.",
+        en: "Click Teach the AI in the menu, then Business Info. Items marked yellow are still empty: click Add. To write everything at once, click Upload files and choose Write with AI help.",
       }),
       D("10-tulis-info-usaha", 937, { id: "Tulis info usaha seperti chat biasa", en: "Write your business info like a normal chat" }, {
         id: "Tulis apa yang dijual, harga, jam buka, alamat, cara pesan, dan cara bayar. Tidak perlu rapi. Lalu klik Rapikan dengan AI.",
@@ -137,13 +137,13 @@ export const PANDUAN: KategoriPanduan[] = [
   },
   {
     id: "uji-bot",
-    judul: { id: "Coba dulu di Uji bot", en: "Try it in Test bot" },
+    judul: { id: "Coba tanya AI dulu", en: "Try the AI first" },
     ringkas: { id: "Tanya seperti pelanggan sebelum AI membalas pelanggan sungguhan.", en: "Ask like a customer before the AI replies to real ones." },
     kataKunci: "uji bot, test bot, coba bot, coba ai, simulasi, tes jawaban, jawaban ai salah, cek jawaban",
     langkah: [
       D("15-uji-bot", 937, { id: "Tanya seperti pelanggan", en: "Ask like a customer" }, {
-        id: "Klik tab Uji bot, ketik pertanyaan seperti pelanggan (misalnya harganya berapa?), lalu kirim. Uji bot tidak mengirim pesan ke WhatsApp siapa pun. Jawaban kurang pas? Perbaiki di tab Informasi Usaha.",
-        en: "Click the Test bot tab, type a question like a customer would (e.g. how much is it?) and send. Test bot never messages anyone on WhatsApp. Answer not quite right? Fix it in the Business Info tab.",
+        id: "Buka Ajari AI, lalu klik Coba tanya AI di kanan atas. Ketik pertanyaan seperti pelanggan (misalnya harganya berapa?), lalu kirim. Tidak ada pesan yang terkirim ke WhatsApp siapa pun. Jawaban kurang pas? Perbaiki di Informasi Usaha.",
+        en: "Open Teach the AI, then click Try asking the AI at the top right. Type a question like a customer would (e.g. how much is it?) and send. Nothing is sent to anyone on WhatsApp. Answer not quite right? Fix it in Business Info.",
       }),
     ],
   },
@@ -185,13 +185,13 @@ export const PANDUAN: KategoriPanduan[] = [
     ringkas: { id: "Pastikan saklar menyala, lalu AI membalas pelanggan 24 jam.", en: "Make sure the switch is on, and the AI replies to customers 24/7." },
     kataKunci: "nyalakan ai, aktifkan bot, saklar, balasan otomatis, ai tidak membalas, bot diam, matikan ai, pantau, statistik, ringkasan",
     langkah: [
-      D("16-saklar-balasan-otomatis", 937, { id: "Saklar Balasan otomatis harus hijau", en: "The Auto-reply switch must be green" }, {
-        id: "Buka nomor Anda. Di kanan atas ada saklar Balasan otomatis: hijau berarti AI membalas chat. Ingin AI berhenti sementara? Matikan saklarnya.",
-        en: "Open your number. At the top right there's the Auto-reply switch: green means the AI replies. Want it to pause? Turn the switch off.",
+      D("16-saklar-balasan-otomatis", 937, { id: "Saklar AI membalas harus hijau", en: "The AI switch must be green" }, {
+        id: "Buka Beranda dan pilih nomornya di kiri atas. Di kanan atas ada saklar AI membalas: hijau berarti AI membalas chat. Ingin AI berhenti sementara? Matikan saklarnya.",
+        en: "Open the Overview and pick your number at the top left. The switch at the top right is green when the AI replies. Want it to pause? Turn the switch off.",
       }),
-      D("22-dashboard-siap", 937, { id: "Pantau dari Ringkasan", en: "Track it from the Overview" }, {
-        id: "Di halaman Ringkasan terlihat paket aktif, sisa kuota balasan AI, dan jumlah pesan yang masuk serta dibalas AI setiap hari.",
-        en: "The Overview page shows your active plan, remaining AI replies, and how many messages came in and got answered each day.",
+      D("22-dashboard-siap", 937, { id: "Pantau dari Beranda", en: "Track it from the Overview" }, {
+        id: "Di Beranda terlihat berapa chat yang masuk, berapa yang sudah dijawab, siapa yang siap beli, dan siapa yang menunggu jawaban Anda. Paket dan sisa kuota ada di menu Langganan.",
+        en: "The Overview shows how many chats came in, how many were answered, who is ready to buy, and who is waiting for you. Your plan and remaining replies are under Subscription.",
       }),
     ],
   },

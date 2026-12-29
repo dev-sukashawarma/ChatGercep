@@ -255,8 +255,8 @@ const TIPS_PENGGUNA = (t: T, d: DataPengguna): Pesan[] => {
       id: "tip-uji",
       pose: "membalas",
       nada: "info",
-      teks: t("Tips: coba saya dulu di Uji bot. Ketik pertanyaan seperti pelanggan, jawabannya sama persis dengan yang akan terkirim.", "Tip: try me in the bot test first. Ask like a customer would; my answer is exactly what would be sent."),
-      aksi: n ? { label: t("Uji bot", "Bot test"), href: `/nomor/${n.id}#uji` } : undefined,
+      teks: t("Tips: coba tanya saya dulu. Ketik pertanyaan seperti pelanggan, jawabannya sama persis dengan yang akan terkirim.", "Tip: try me out first. Ask like a customer would; my answer is exactly what would be sent."),
+      aksi: n ? { label: t("Coba tanya AI", "Try the AI"), href: `/nomor/${n.id}#uji-bot` } : undefined,
     },
     {
       id: "tip-ambil-alih",

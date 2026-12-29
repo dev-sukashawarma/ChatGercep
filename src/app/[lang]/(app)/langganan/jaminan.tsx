@@ -26,7 +26,7 @@ export function FormJaminan({ jumlah, mode, kanal }: { jumlah: string; mode: Mod
   if (!buka)
     return (
       <div className="space-y-2">
-        <button type="button" onClick={() => setBuka(true)} data-analitik="Jaminan: buka minta uang kembali" className="btn btn-ghost border border-line">
+        <button type="button" onClick={() => setBuka(true)} data-analitik="Jaminan: buka minta uang kembali" className="btn btn-ghost">
           {t("Minta uang kembali", "Request a refund")}
         </button>
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
@@ -34,11 +34,11 @@ export function FormJaminan({ jumlah, mode, kanal }: { jumlah: string; mode: Mod
     );
 
   return (
-    <form action={aksi} className="space-y-3">
+    <form action={aksi} className="max-w-xl space-y-5">
       {manual && (
-        <fieldset className="space-y-3">
-          <legend className="text-[13px] font-semibold">{t("Kirim uangnya ke mana?", "Where should we send the money?")}</legend>
-          <div className="grid gap-3 sm:grid-cols-3">
+        <fieldset className="space-y-5">
+          <legend className="t-lb mb-3">{t("Kirim uangnya ke mana?", "Where should we send the money?")}</legend>
+          <div className="space-y-5">
             <div>
               <label htmlFor="jaminan-bank" className="label">
                 {t("Bank / e-wallet", "Bank / e-wallet")}
@@ -75,7 +75,7 @@ export function FormJaminan({ jumlah, mode, kanal }: { jumlah: string; mode: Mod
           placeholder={t("Contoh: balasan AI belum sesuai produk saya.", "e.g. the AI's replies don't match my products yet.")}
         />
       </div>
-      <p className="rounded-xl bg-warning-soft px-3 py-2 text-[12.5px] text-warning">
+      <p className="t-ik rounded-[14px] bg-kunyit-soft px-5 py-4 text-kunyit-tua">
         {manual
           ? t(
               "Admin mentransfer dananya ke tujuan di atas. Begitu dana ditransfer, paket langsung dihentikan dan AI berhenti membalas pelanggan. Pastikan nomornya benar.",
@@ -86,8 +86,8 @@ export function FormJaminan({ jumlah, mode, kanal }: { jumlah: string; mode: Mod
               "The money goes back to the original payment method. The plan stops right away and the AI stops replying to customers. This can't be undone.",
             )}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <SubmitButton className="btn bg-danger text-white hover:opacity-90">{manual ? t(`Ajukan uang kembali ${jumlah}`, `Request ${jumlah} back`) : t(`Ya, kembalikan ${jumlah}`, `Yes, refund ${jumlah}`)}</SubmitButton>
+      <div className="flex flex-wrap gap-2.5">
+        <SubmitButton className="btn btn-danger">{manual ? t(`Ajukan uang kembali ${jumlah}`, `Request ${jumlah} back`) : t(`Ya, kembalikan ${jumlah}`, `Yes, refund ${jumlah}`)}</SubmitButton>
         <button type="button" onClick={() => setBuka(false)} className="btn btn-ghost">
           {t("Batal", "Cancel")}
         </button>

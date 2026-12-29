@@ -1,0 +1,144 @@
+/*
+ * Tema dashboard (workspace pengguna & panel admin), disalin persis dari design/chatgercep-desain.figcraft: warna, gaya
+ * teks, tombol, dan kolom isian. Dimuat hanya oleh kedua layout itu dan hanya berlaku selama ada [data-dasbor] di halaman
+ * (components/tema-dasbor.tsx), jadi landing page, login, dan dokumentasi tidak tersentuh. Nilai token globals.css diganti
+ * untuk seluruh dokumen, termasuk dialog yang diportalkan ke <body>; komponen tetap menulis `text-fg`, `border-line`, dst.
+ *
+ * Arti warna: pandan (hijau) = AI, kunyit (kuning) = Anda, sambal (merah) = menunggu / gagal, nila (biru) = netral.
+ */
+:root:has([data-dasbor]) {
+  --c-canvas: #ffffff; /* putih */
+  --c-surface: #ffffff;
+  --c-subtle: #f5efe6; /* kecap/100 */
+  --c-line: #e8ded2; /* kecap/200 */
+  --c-line-strong: #c6b7a9; /* kecap/300 */
+
+  --c-fg: #2a1e17; /* kecap/900 */
+  --c-muted: #5b493d; /* kecap/700 */
+  --c-faint: #7a685b; /* kecap/500, 5,4:1 di atas putih */
+
+  --c-accent: #0a7a58; /* pandan/600 */
+  --c-accent-hover: #08664a; /* pandan/700 */
+  --c-accent-soft: #e0f5eb; /* pandan/100 */
+
+  --c-success: #08664a;
+  --c-success-soft: #e0f5eb;
+  --c-warning: #855600; /* kunyit/700 */
+  --c-warning-soft: #fff2d1; /* kunyit/100 */
+  --c-danger: #bf3a21; /* sambal/600 */
+  --c-danger-soft: #fde9e3; /* sambal/100 */
+
+  --c-ink: #063d2e; /* pandan/900 */
+  --c-ink-raised: #07523c;
+  --c-ink-line: rgba(255, 255, 255, 0.14);
+  --c-ink-fg: #ffffff;
+  --c-ink-muted: #b9d8cb;
+  --c-ink-signal: #7fe3bd;
+  --c-ink-alarm: #ffb3a1;
+
+  --c-merek-tinta: #2a1e17;
+
+  --c-seri-masuk: #ffc845;
+  --c-seri-dibalas: #0a7a58;
+
+  --shadow-card: none;
+  --shadow-pop: 0 18px 48px rgba(74, 46, 18, 0.2);
+
+  scrollbar-color: var(--c-line-strong) transparent;
+}
+
+:root:has([data-dasbor]) body {
+  font-family: var(--huruf-isi), system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+@layer components {
+  /* Gaya teks (nama di FigCraft): t-h Judul/Halaman, t-g Judul/Bagian, t-k Judul/Kecil, t-ab Angka/Besar, t-in Isi/Normal,
+     t-ik Isi/Kecil, t-im Isi/Mungil, t-lb Label/Besar, t-ln Label/Normal, t-lk Label/Kecil, t-lm Label/Mungil. */
+  .t-h,
+  .t-g,
+  .t-k,
+  .t-ab,
+  :root:has([data-dasbor]) :is(h1, h2, h3, .judul) {
+    font-family: var(--huruf-judul), var(--huruf-isi), system-ui, sans-serif;
+  }
+  .t-h { font-size: 32px; line-height: 1.18; font-weight: 700; letter-spacing: -0.005em; }
+  .t-g { font-size: 22px; line-height: 1.26; font-weight: 700; }
+  .t-k { font-size: 18px; line-height: 1.3; font-weight: 600; }
+  .t-ab { font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -0.01em; }
+  .t-in { font-size: 16px; line-height: 1.5; font-weight: 400; }
+  .t-ik { font-size: 14px; line-height: 1.45; font-weight: 400; }
+  .t-im { font-size: 13px; line-height: 1.4; font-weight: 400; }
+  .t-lb { font-size: 17px; line-height: 1.3; font-weight: 600; }
+  .t-ln { font-size: 15px; line-height: 1.35; font-weight: 600; }
+  .t-lk { font-size: 14px; line-height: 1.35; font-weight: 600; }
+  .t-lm { font-size: 13px; line-height: 1.3; font-weight: 600; }
+  :root:has([data-dasbor]) .card { border-radius: 20px; }
+
+  /* Tombol: tinggi 46 (Normal) / 38 (.btn-kecil), bibir 3px di tepi bawah yang masuk saat ditekan. */
+  :root:has([data-dasbor]) .btn {
+    height: 46px;
+    padding: 0 18px 2px;
+    gap: 8px;
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 1.35;
+    font-weight: 600;
+    transition: background-color 0.15s, color 0.15s, opacity 0.15s, box-shadow 0.1s, padding 0.1s;
+  }
+  :root:has([data-dasbor]) .btn > svg { width: 20px; height: 20px; flex-shrink: 0; }
+  :root:has([data-dasbor]) .btn-kecil { height: 38px; padding: 0 14px 2px; font-size: 14px; }
+  :root:has([data-dasbor]) .btn-kecil.btn-ghost { padding-inline: 15px; }
+  :root:has([data-dasbor]) .btn-primary { background-color: #0a7a58; color: #fff; box-shadow: inset 0 -3px 0 #07523c; }
+  :root:has([data-dasbor]) .btn-primary:not(:disabled):hover { background-color: #08664a; }
+  :root:has([data-dasbor]) .btn-ghost { padding-inline: 19px; border: 1.5px solid #e8ded2; background-color: #fff; box-shadow: inset 0 -1.5px 0 #e8ded2; }
+  :root:has([data-dasbor]) .btn-ghost:not(:disabled):hover { background-color: #fff8eb; }
+  :root:has([data-dasbor]) .btn-danger { border: 0; background-color: #fde9e3; color: #bf3a21; box-shadow: inset 0 -3px 0 #f7cfc4; }
+  :root:has([data-dasbor]) .btn-danger:not(:disabled):hover { background-color: #fbdcd3; }
+  :root:has([data-dasbor]) :is(.btn-primary, .btn-ghost, .btn-danger):not(:disabled):active { box-shadow: inset 0 1px 0 rgba(42, 30, 23, 0.18); padding-top: 2px; padding-bottom: 0; }
+  :root:has([data-dasbor]) :is(.btn-primary, .btn-danger):disabled { background-color: #e8ded2; color: #7a685b; box-shadow: none; opacity: 1; }
+
+  :root:has([data-dasbor]) .field {
+    min-height: 50px;
+    /* Garis 1,5px sebagai bayangan dalam: border pecahan dibulatkan peramban menjadi 1px di layar biasa. */
+    border: 0;
+    box-shadow: inset 0 0 0 1.5px #c6b7a9;
+    border-radius: 12px;
+    padding: 0 15.5px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  :root:has([data-dasbor]) textarea.field { padding: 13px 15.5px; }
+  :root:has([data-dasbor]) .field::placeholder { color: #7a685b; }
+  :root:has([data-dasbor]) .field:focus { box-shadow: inset 0 0 0 2px #0a7a58, 0 0 0 4px #e0f5eb; }
+  :root:has([data-dasbor]) .label { margin-bottom: 7px; font-size: 14px; line-height: 1.35; font-weight: 600; }
+  :root:has([data-dasbor]) .hint { font-size: 14px; line-height: 1.45; }
+}
+
+/* Halaman yang memenuhi layar (Chat): tanpa batas lebar & jarak tepi, tingginya setinggi layar. */
+.isi-dasbor:has([data-penuh]) {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: calc(100svh - 3.5rem - 4rem - env(safe-area-inset-bottom));
+  padding: 0;
+}
+.isi-dasbor:has([data-penuh]) > :is([data-penuh], :has([data-penuh])) { min-height: 0; flex: 1; }
+@media (min-width: 1024px) {
+  .isi-dasbor:has([data-penuh]) { height: 100svh; }
+}
+
+/* Label status (Pill di components/ui.tsx dipakai juga halaman bayar publik): bentuk label FigCraft hanya di dashboard. */
+:root:has([data-dasbor]) .pil { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 13px; line-height: 1.3; }
+
+/*
+ * Komponen yang dipakai bersama halaman publik (pilih metode bayar, instruksi tagihan, kalkulator, paket custom, ...)
+ * menulis ukuran huruf lama. Di dalam dashboard ukurannya dipetakan ke skala FigCraft; di halaman publik tidak berubah.
+ */
+:root:has([data-dasbor]) :is(.isi-dasbor, dialog, [role="dialog"]) {
+  & .text-\[11px\], & .text-\[11\.5px\], & .text-\[12px\], & .text-\[12\.5px\], & .text-xs { font-size: 13px; line-height: 1.4; }
+  & .text-\[13px\] { font-size: 14px; line-height: 1.45; }
+  & .text-\[13\.5px\] { font-size: 15px; line-height: 1.45; }
+  & :is(.tracking-wide, .tracking-\[0\.06em\], .tracking-\[0\.08em\], .tracking-\[0\.1em\]) { letter-spacing: 0; text-transform: none; }
+}

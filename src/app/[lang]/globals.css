@@ -81,6 +81,15 @@
   --color-merek-tinta: var(--c-merek-tinta);
   --color-seri-masuk: var(--c-seri-masuk);
   --color-seri-dibalas: var(--c-seri-dibalas);
+  /* Warna tetap khusus dashboard (arti warnanya: app/[lang]/dasbor.css). */
+  --color-santan: #fff8eb;
+  --color-kunyit: #ffc845;
+  --color-kunyit-tua: #855600;
+  --color-kunyit-soft: #fff2d1;
+  --color-sambal: #bf3a21;
+  --color-nila: #3a5ba6;
+  --color-nila-soft: #e7edf9;
+  --color-batang: #dfd1c1;
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
   --font-sans: var(--font-plus-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;

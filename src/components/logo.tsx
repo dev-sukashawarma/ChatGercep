@@ -18,6 +18,7 @@ export function TandaMerek({ className = "" }: { className?: string }) {
 }
 
 const UKURAN = {
+  sisi: { tanda: "size-[30px]", teks: "text-[19px]", jarak: "gap-2" },
   sm: { tanda: "size-7", teks: "text-[17px]", jarak: "gap-2" },
   md: { tanda: "size-8 sm:size-10", teks: "text-[17px] sm:text-[22px]", jarak: "gap-2 sm:gap-2.5" },
   lg: { tanda: "size-12", teks: "text-[27px]", jarak: "gap-3" },

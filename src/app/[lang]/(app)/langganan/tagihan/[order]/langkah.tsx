@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/components/ikon";
 import type { Bahasa } from "@/lib/bahasa";
 import type { KanalBayar } from "@/lib/harga";
 
@@ -16,7 +16,7 @@ function antarBank(bank: string, kodeBank: string): Cara {
   return {
     judul: "Dari bank lain",
     langkah: [
-      <>Pilih menu <B>Transfer antarbank</B> (online / BI-FAST) di aplikasi bank kamu.</>,
+      <>Pilih menu <B>Transfer antarbank</B> (online / BI-FAST) di aplikasi bank Anda.</>,
       <>Pilih bank tujuan <B>{bank}</B> (kode {kodeBank}), lalu isi rekening tujuan dengan <B>nomor virtual account</B> di atas.</>,
       <>Isi nominal persis seperti total tagihan, periksa namanya, lalu konfirmasi.</>,
     ],
@@ -32,7 +32,7 @@ function caraBayar(kanal: KanalBayar, kode?: string, penyedia = "Midtrans"): Car
           langkah: [
             <>Buka aplikasi e-wallet atau m-banking yang mendukung QRIS (GoPay, OVO, DANA, ShopeePay, LinkAja, BCA mobile, Livin&apos;, BRImo, dan lainnya).</>,
             <>Pilih menu <B>Scan</B> / <B>Bayar</B>, lalu arahkan kamera ke kode QR di atas.</>,
-            <>Membayar dari HP ini? Ketuk <B>Simpan QR</B>, lalu unggah gambarnya dari galeri di menu scan aplikasi kamu.</>,
+            <>Membayar dari HP ini? Ketuk <B>Simpan QR</B>, lalu unggah gambarnya dari galeri di menu scan aplikasi Anda.</>,
             <>Periksa nama merchant dan nominal, lalu konfirmasi dengan PIN.</>,
           ],
         },
@@ -61,7 +61,7 @@ function caraBayar(kanal: KanalBayar, kode?: string, penyedia = "Midtrans"): Car
         {
           judul: "Bayar dengan DANA",
           langkah: [
-            <>Ketuk <B>Buka DANA</B>. Di HP yang terpasang aplikasi DANA, aplikasinya terbuka sendiri. Di komputer, scan kode QR di atas dengan kamera HP (atau ketuk tombolnya lalu masuk dengan nomor DANA kamu).</>,
+            <>Ketuk <B>Buka DANA</B>. Di HP yang terpasang aplikasi DANA, aplikasinya terbuka sendiri. Di komputer, scan kode QR di atas dengan kamera HP (atau ketuk tombolnya lalu masuk dengan nomor DANA Anda).</>,
             <>Periksa nominal, lalu konfirmasi dengan PIN DANA.</>,
             <>Setelah berhasil, kembali ke halaman ini: status diperbarui otomatis.</>,
           ],

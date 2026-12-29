@@ -4,7 +4,7 @@ import { tingkatPaket } from "@/lib/tingkat-paket";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Activity, ChevronRight, History, LayoutGrid, MessageCircle, Package, Receipt, Settings, ShieldAlert } from "lucide-react";
+import { Activity, ChevronRight, History, LayoutGrid, MessageCircle, Package, Receipt, Settings, ShieldAlert } from "@/components/ikon";
 import { formatNomor, tanggal, waktuSingkatWib } from "@/lib/format";
 import { nomorMilik } from "@/lib/numbers";
 import { penggunaById } from "@/lib/pengguna";
@@ -27,7 +27,8 @@ import { followupAkun } from "@/lib/followup";
 import { LABEL_ACK, LABEL_STATUS } from "@/lib/followup-def";
 import { AntrekanUlang, FormTautChatCs } from "../../followup/followup-akun";
 import { labelPeran, staf } from "@/lib/peran";
-import { TabNomor, type TabNomorDef } from "@/components/tab-nomor";
+import { JudulBagian, KepalaHalaman } from "@/components/pola";
+import { TabBilah, type TabBilahDef } from "@/components/tab-bilah";
 
 export const metadata: Metadata = { title: `Kelola pengguna · ${MEREK}` };
 
@@ -42,26 +43,9 @@ const STATUS: Record<string, string> = {
 
 export default function HalamanPengguna(props: PageProps<"/[lang]/admin/pengguna/[id]">) {
   return (
-    <div>
-      <nav aria-label="Jejak halaman" className="mb-5">
-        <ol className="flex items-center gap-1.5 text-[13px]">
-          <li>
-            <Link href="/admin/pengguna" className="font-medium text-muted transition-colors hover:text-fg">
-              Pengguna
-            </Link>
-          </li>
-          <li aria-hidden>
-            <ChevronRight className="size-3.5 text-faint" />
-          </li>
-          <li aria-current="page" className="font-medium text-fg">
-            Kelola pengguna
-          </li>
-        </ol>
-      </nav>
-      <Suspense fallback={<div aria-hidden className="card h-[520px] animate-denyut" />}>
-        <Isi params={props.params} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<div aria-hidden className="h-[520px] animate-denyut rounded-[20px] bg-santan" />}>
+      <Isi params={props.params} />
+    </Suspense>
   );
 }
 
@@ -115,282 +99,63 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
   const mesinAi = ai.penyedia === "anthropic" ? `Claude API · ${atur.model}${ai.cadanganHermes ? " (cadangan Hermes)" : ""}` : "Hermes";
 
   const kartuPerangkat = (
-    <Kartu
+    <Bagian
       judul="Perangkat WhatsApp"
       keterangan={`${nomor.length} dari ${kuotaNomor ?? "∞"} kuota${hak.nomorTambahan ? ` (+${hak.nomorTambahan} tambahan)` : ""} · ${tersambung} tersambung`}
       aksi={!terkunci ? <PutuskanWa id={u.id} jumlah={nomor.filter((n) => n.wa_id).length} /> : undefined}
-      rapat
     >
-      <ul className="max-h-[26rem] divide-y divide-line overflow-y-auto">
+      <ul className="border-t border-line">
         {nomor.map((n) => {
           const s = infoSesi(n.sesi);
           const ok = s.status === "WORKING";
           return (
-            <li key={n.id}>
-              <Link href={`/nomor/${n.id}`} className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-subtle/60">
-                <span aria-hidden className={`size-2 shrink-0 rounded-full ${ok ? "bg-success" : "bg-line"}`} />
+            <li key={n.id} className="border-b border-line">
+              <Link href={`/nomor/${n.id}`} className="group flex min-h-20 items-center gap-3 py-3">
+                <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${ok ? "bg-accent" : "bg-line-strong"}`} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-semibold">{n.label}</span>
-                  <span className="block text-[12.5px] text-muted tabular-nums">{n.wa_id ? formatNomor(n.wa_id) : "Belum ada nomor tertaut"}</span>
+                  <span className="t-lb block truncate group-hover:underline">{n.label}</span>
+                  <span className="t-in block text-muted tabular-nums">{n.wa_id ? formatNomor(n.wa_id) : "Belum ada nomor tertaut"}</span>
                 </span>
-                <span className="hidden shrink-0 text-right text-[12px] sm:block">
-                  <span className={`block font-semibold ${ok ? "text-success" : "text-muted"}`}>{STATUS[s.status] ?? s.status}</span>
-                  <span className={`block ${n.bot_aktif ? "text-accent" : "text-faint"}`}>{n.bot_aktif ? "AI aktif" : "AI mati"}</span>
+                <span className="shrink-0 text-right">
+                  <span className={`t-lk block ${ok ? "text-accent-hover" : "text-muted"}`}>{STATUS[s.status] ?? s.status}</span>
+                  <span className={`t-ik block ${n.bot_aktif ? "text-accent" : "text-muted"}`}>{n.bot_aktif ? "AI aktif" : "AI mati"}</span>
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-faint transition-colors group-hover:text-fg" aria-hidden />
+                <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
               </Link>
-              <p className="-mt-1.5 flex gap-3 px-5 pb-2.5 pl-10 text-[12px] sm:hidden">
-                <span className={ok ? "font-semibold text-success" : "text-muted"}>{STATUS[s.status] ?? s.status}</span>
-                <span className={n.bot_aktif ? "text-accent" : "text-faint"}>{n.bot_aktif ? "AI aktif" : "AI mati"}</span>
-              </p>
             </li>
           );
         })}
-        {nomor.length === 0 && <li className="px-5 py-8 text-center text-[13px] text-muted">Belum menambahkan nomor.</li>}
+        {nomor.length === 0 && <li className="t-in border-b border-line py-7 text-muted">Belum menambahkan nomor.</li>}
       </ul>
-    </Kartu>
+    </Bagian>
   );
 
   const kartuRiwayat = (
-    <Kartu judul="Riwayat langganan" keterangan={riwayat.length ? `${riwayat.length} periode` : undefined} rapat>
+    <Bagian judul="Riwayat langganan" keterangan={riwayat.length ? `${riwayat.length} periode` : undefined}>
       {riwayat.length ? (
-        <ul className="max-h-[26rem] divide-y divide-line overflow-y-auto">
+        <ul className="border-t border-line">
           {riwayat.map((l) => (
-            <li key={l.id} className="flex items-start justify-between gap-3 px-5 py-3 text-[12.5px]">
+            <li key={l.id} className="flex min-h-20 items-center justify-between gap-3 border-b border-line py-3">
               <span className="min-w-0">
-                <span className="block truncate text-[13.5px] font-semibold">{l.nama_paket}</span>
-                <span className="block text-muted tabular-nums">
-                  {tanggal(l.mulai)} – {tanggal(l.sampai)}
-                </span>
-                <span className="block text-faint tabular-nums">
-                  {angka(l.kuota_balasan)} balasan · {angka(l.kuota_nomor)} nomor · {l.sumber === "midtrans" ? "Midtrans" : "Admin"}
+                <span className="t-lb block truncate">{l.nama_paket}</span>
+                <span className="t-ik block text-muted tabular-nums">
+                  {tanggal(l.mulai)} – {tanggal(l.sampai)} · {angka(l.kuota_balasan)} balasan · {angka(l.kuota_nomor)} nomor · {l.sumber === "midtrans" ? "Midtrans" : "Admin"}
                 </span>
               </span>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${l.sampai > kini ? "bg-success-soft text-success" : "bg-subtle text-muted"}`}>{l.sampai > kini ? "Aktif" : "Berakhir"}</span>
+              <span className={`t-lm inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 ${l.sampai > kini ? "bg-accent-soft text-accent-hover" : "bg-subtle text-muted"}`}>{l.sampai > kini ? "Aktif" : "Berakhir"}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="px-5 py-8 text-center text-[13px] text-muted">Belum pernah berlangganan.</p>
+        <p className="t-in border-y border-line py-7 text-muted">Belum pernah berlangganan.</p>
       )}
-    </Kartu>
+    </Bagian>
   );
 
-  const tab: TabNomorDef[] = [
-    {
-      id: "ringkasan",
-      label: { id: "Ringkasan", en: "Overview" },
-      ikon: <LayoutGrid />,
-      isi: <div className="grid items-start gap-5 lg:grid-cols-2">{kartuPerangkat}{!staf(u.peran) && kartuRiwayat}</div>,
-    },
-  ];
-  if (!staf(u.peran)) {
-    tab.push({
-      id: "paket",
-      label: { id: "Paket & kuota", en: "Plan & quota" },
-      ikon: <Package />,
-      isi: (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <Kartu
-            judul="Berikan / perpanjang paket"
-            keterangan="Untuk pembayaran di luar gateway (transfer, tunai) atau kompensasi. Pembayarannya ikut tercatat di Transaksi."
-            aksi={aktif ? <HentikanLangganan id={u.id} /> : undefined}
-          >
-            <BerikanPaket
-              userId={u.id}
-              paket={paket.map((p) => ({ id: p.id, kode: p.kode, nama: p.nama, harga: p.harga, durasi_hari: p.durasi_hari, kuota_nomor: p.kuota_nomor, kuota_balasan: p.kuota_balasan, aktif: p.aktif }))}
-              sekarang={aktif ? { paket_id: aktif.paket_id, nama_paket: aktif.nama_paket, sampai: aktif.sampai, kuota_balasan: aktif.kuota_balasan } : null}
-              kini={kini}
-              saran={usdCustom === null ? null : { spek: custom, konteks: { usd: usdCustom, kurs, balasanPerNomorBulan: nyata.balasanPerNomorBulan } }}
-            />
-          </Kartu>
-          <div className="min-w-0 space-y-5">
-            <Kartu
-              judul="Bonus kuota balasan AI"
-              keterangan={`Gratis, tidak tercatat di Transaksi. Berlaku di periode ini (${hak.sampai ? `paket sampai ${tanggal(hak.sampai)}` : hak.percobaan ? "masa free trial" : "bulan ini"}).`}
-            >
-              <FormBonusKuota id={u.id} />
-              {bonus.length > 0 && (
-                <div className="mt-5 border-t border-line pt-4">
-                  <p className="text-[11.5px] font-semibold tracking-[0.08em] text-muted uppercase">Riwayat bonus</p>
-                  <ul className="mt-2 max-h-48 space-y-2.5 overflow-y-auto pr-1">
-                    {bonus.map((x) => (
-                      <li key={x.id} className="flex items-start justify-between gap-3 text-[12.5px]">
-                        <span className="min-w-0">
-                          <span className="block font-semibold tabular-nums">+{angka(x.jumlah)} balasan</span>
-                          {x.catatan && <span className="block truncate text-muted">{x.catatan}</span>}
-                        </span>
-                        <span className="max-w-[45%] min-w-0 shrink text-right text-[11.5px] text-faint">
-                          {tanggal(x.dibuat)}
-                          {x.oleh_email && <span className="block truncate">{x.oleh_email}</span>}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </Kartu>
-            <Kartu judul="Nomor WhatsApp tambahan" keterangan="Tambahan nomor di atas kuota paket, gratis. Bisa diberikan admin & developer, dengan masa berlaku; lewat masanya, mati otomatis.">
-              <FormNomorTambahan
-                id={u.id}
-                tambahan={hak.nomorTambahan}
-                mentah={u.nomor_tambahan}
-                sampai={u.nomor_tambahan_sampai}
-                dasar={(hak.nomor ?? 0) - hak.nomorTambahan}
-                dipakai={nomor.length}
-                kini={kini}
-              />
-            </Kartu>
-            <Kartu judul="Kuota perangkat" keterangan="Mengganti kuota dasar dari paket. Nomor tambahan di atas tetap ditambahkan.">
-              <FormKuota id={u.id} kuota={u.kuota_nomor} bawaan={bawaan} />
-            </Kartu>
-          </div>
-        </div>
-      ),
-    });
-  }
-  tab.push({
-    id: "pengaturan",
-    label: { id: "Pengaturan", en: "Settings" },
-    ikon: <Settings />,
-    isi: (
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <Kartu judul="Mesin AI akun" keterangan={`Sekarang dijawab: ${mesinAi}`}>
-          <FormAiAkun id={u.id} penyedia={u.ai_penyedia} umum={umum} adaKunci={!!kunciAnthropic()} />
-        </Kartu>
-        {!staf(u.peran) && admin.peran === "developer" && (
-          <Kartu judul="Follow-up otomatis" keterangan="Khusus developer. Nyalakan setelah pengguna memintanya lewat WhatsApp.">
-            <FormIzinFollowup id={u.id} nyala={!!u.followup_izin} berbayar={!!u.paket_nama} />
-          </Kartu>
-        )}
-        {admin.peran === "developer" && (
-          <Kartu judul="Sambungan aplikasi pengirim template" keterangan="Fitur internal, khusus developer. Aplikasi LEADS mengirim template pembuka, lalu balasannya dijawab AI nomor akun ini.">
-            <FormIzinPengirim id={u.id} nyala={!!u.pengirim_izin} />
-          </Kartu>
-        )}
-        {!staf(u.peran) && (
-          <Kartu judul="Katalog Pintar" keterangan="Izin fitur katalog per nomor WhatsApp. Pilih nomor mana saja yang boleh memakainya dan berapa lama; lewat masanya, mati otomatis.">
-            <FormKatalogPintar id={u.id} nomor={nomor.map((n) => ({ id: n.id, label: n.label, wa_id: n.wa_id, nyala: n.katalog_pintar, sampai: n.katalog_pintar_sampai }))}
-              berbayar={!!u.paket_nama}
-              kini={kini}
-            />
-          </Kartu>
-        )}
-        <Kartu judul="Funnel Lead" keterangan="Fitur custom: izin per nomor WhatsApp. Pilih nomor mana saja yang boleh memakainya dan berapa lama; lewat masanya, mati otomatis.">
-          <FormFunnel id={u.id} nomor={nomor.map((n) => ({ id: n.id, label: n.label, wa_id: n.wa_id, nyala: n.funnel, sampai: n.funnel_sampai }))}
-            berbayar={!!u.paket_nama || staf(u.peran)}
-            kini={kini}
-          />
-        </Kartu>
-      </div>
-    ),
-  });
-  if (!staf(u.peran)) {
-    tab.push({
-      id: "aktivitas",
-      label: { id: "Aktivitas", en: "Activity" },
-      ikon: <History />,
-      isi: (
-        <div className="max-w-2xl">
-          <Suspense fallback={<div aria-hidden className="card h-56 animate-denyut" />}>
-            <AktivitasAkun id={u.id} />
-          </Suspense>
-        </div>
-      ),
-    });
-    tab.push({
-      id: "followup",
-      label: { id: "Follow-up WA", en: "WA follow-up" },
-      ikon: <MessageCircle />,
-      isi: (
-        <div className="max-w-2xl">
-          <Suspense fallback={<div aria-hidden className="card h-56 animate-denyut" />}>
-            <FollowupAkun id={u.id} />
-          </Suspense>
-        </div>
-      ),
-    });
-  }
-  tab.push({
-    id: "akses",
-    label: { id: "Akses & keamanan", en: "Access & security" },
-    ikon: <ShieldAlert />,
-    isi: (
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <Kartu judul="Tindakan akun" keterangan="Peran, password, dan sesi login.">
-          <AksiAkun id={u.id} nama={u.nama} email={u.email} jumlahNomor={nomor.length} peran={u.peran} pelakuAdmin={admin.peran === "admin"} diriSendiri={diriSendiri} tanpaHapus />
-        </Kartu>
-        {!diriSendiri && !terkunci && (
-          <Kartu judul="Zona bahaya" bahaya>
-            <h3 className="text-[13.5px] font-bold">{u.status === "diblokir" ? "Akun diblokir" : "Blokir akun"}</h3>
-            <div className="mt-2">
-              <FormBlokir id={u.id} diblokir={u.status === "diblokir"} alasan={u.alasan_blokir} />
-            </div>
-            <div className="mt-5 border-t border-line pt-4">
-              <h3 className="text-[13.5px] font-bold text-danger">Hapus akun</h3>
-              <p className="mt-0.5 text-[12.5px] text-muted">Semua nomor, Informasi Usaha, dan histori percakapannya ikut terhapus permanen.</p>
-              <div className="mt-3">
-                <HapusAkun id={u.id} nama={u.nama} email={u.email} jumlahNomor={nomor.length} />
-              </div>
-            </div>
-          </Kartu>
-        )}
-      </div>
-    ),
-  });
-
-  return (
-    <div className="space-y-6">
-      <header className="flex min-w-0 items-start gap-4">
-        <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-ink text-xl font-bold text-ink-signal uppercase">
-          <span aria-hidden className="kisi-tinta absolute inset-0" />
-          <span className="relative">{(u.nama || u.email).charAt(0)}</span>
-        </span>
-        {/* Nama & email akun: klik di dalamnya tercatat "(isi privat)" (analitik tidak menyimpan teks data pribadi). */}
-        <div className="min-w-0 flex-1">
-          <div data-analitik-privat className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-2xl font-bold tracking-tight">{u.nama || "(tanpa nama)"}</h1>
-            {staf(u.peran) && <span className="rounded-md bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent uppercase">{labelPeran(u.peran)}</span>}
-            {u.paket_nama && <LencanaPaket tingkat={tingkatPaket(u.paket_kode, u.paket_nama)} nama={u.paket_nama} />}
-            {u.google && <span className="rounded-md bg-subtle px-2 py-0.5 text-[11px] font-bold text-muted uppercase">Google</span>}
-            {u.status === "diblokir" ? (
-              <span className="rounded-full bg-danger-soft px-2.5 py-1 text-[11.5px] font-semibold text-danger">Diblokir</span>
-            ) : (
-              <span className="rounded-full bg-success-soft px-2.5 py-1 text-[11.5px] font-semibold text-success">Aktif</span>
-            )}
-          </div>
-          <p data-analitik-privat className="mt-0.5 truncate text-muted">{u.email}</p>
-          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-muted">
-            <span>
-              Terdaftar <span className="font-semibold text-fg">{tanggal(u.created_at)}</span>
-            </span>
-            <span>
-              Login terakhir <span className="font-semibold text-fg">{u.login_terakhir ? waktuSingkatWib(u.login_terakhir) : "belum pernah"}</span>
-            </span>
-            <Suspense fallback={null}>
-              <AsalDaftar id={u.id} />
-            </Suspense>
-            {u.telepon && (
-              <span data-analitik-privat>
-                WhatsApp <span className="font-semibold text-fg tabular-nums">{formatNomor(u.telepon)}</span>
-              </span>
-            )}
-            <Link href={`/admin/transaksi?q=${u.id}`} className="inline-flex items-center gap-1 font-semibold text-accent hover:underline">
-              <Receipt className="size-3.5" aria-hidden /> Transaksi
-            </Link>
-            <Link href={`/admin/analitik?pengguna=${u.id}`} className="inline-flex items-center gap-1 font-semibold text-accent hover:underline">
-              <Activity className="size-3.5" aria-hidden /> Analitik
-            </Link>
-          </p>
-        </div>
-      </header>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {staf(u.peran) ? (
-          <Angka label="Peran" nilai={labelPeran(u.peran)} sub="Akses panel admin" />
-        ) : (
-          <Angka label="Paket" nilai={hak.paket} sub={masaPaket} />
-        )}
+  const ringkas = (
+    <section aria-label="Ringkasan akun">
+      <dl className="border-t border-line">
+        {staf(u.peran) ? <Angka label="Peran" nilai={labelPeran(u.peran)} sub="Akses panel admin" /> : <Angka label="Paket" nilai={hak.paket} sub={masaPaket} />}
         <Angka
           label="Balasan AI"
           nilai={`${angka(terpakai)} / ${hak.balasan === null ? "∞" : angka(hak.balasan)}`}
@@ -408,9 +173,226 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
             href={u.jumlah_order ? `/admin/transaksi?q=${u.id}&s=lunas` : undefined}
           />
         )}
-      </div>
+      </dl>
+    </section>
+  );
 
-      <TabNomor tab={tab} />
+  const tab: TabBilahDef[] = [
+    {
+      id: "ringkasan",
+      label: { id: "Ringkasan", en: "Overview" },
+      ikon: <LayoutGrid />,
+      isi: (
+        <div className="space-y-10">
+          {ringkas}
+          {kartuPerangkat}
+          {!staf(u.peran) && kartuRiwayat}
+        </div>
+      ),
+    },
+  ];
+  if (!staf(u.peran)) {
+    tab.push({
+      id: "paket",
+      label: { id: "Paket & kuota", en: "Plan & quota" },
+      ikon: <Package />,
+      isi: (
+        <div className="max-w-2xl space-y-10">
+          <Bagian
+            judul="Berikan / perpanjang paket"
+            keterangan="Untuk pembayaran di luar gateway (transfer, tunai) atau kompensasi. Pembayarannya ikut tercatat di Transaksi."
+            aksi={aktif ? <HentikanLangganan id={u.id} /> : undefined}
+          >
+            <BerikanPaket
+              userId={u.id}
+              paket={paket.map((p) => ({ id: p.id, kode: p.kode, nama: p.nama, harga: p.harga, durasi_hari: p.durasi_hari, kuota_nomor: p.kuota_nomor, kuota_balasan: p.kuota_balasan, aktif: p.aktif }))}
+              sekarang={aktif ? { paket_id: aktif.paket_id, nama_paket: aktif.nama_paket, sampai: aktif.sampai, kuota_balasan: aktif.kuota_balasan } : null}
+              kini={kini}
+              saran={usdCustom === null ? null : { spek: custom, konteks: { usd: usdCustom, kurs, balasanPerNomorBulan: nyata.balasanPerNomorBulan } }}
+            />
+          </Bagian>
+          <div className="min-w-0 space-y-10">
+            <Bagian
+              judul="Bonus kuota balasan AI"
+              keterangan={`Gratis, tidak tercatat di Transaksi. Berlaku di periode ini (${hak.sampai ? `paket sampai ${tanggal(hak.sampai)}` : hak.percobaan ? "masa free trial" : "bulan ini"}).`}
+            >
+              <FormBonusKuota id={u.id} />
+              {bonus.length > 0 && (
+                <div className="mt-5 border-t border-line pt-4">
+                  <p className="t-lk">Riwayat bonus</p>
+                  <ul className="mt-2 max-h-48 space-y-2.5 overflow-y-auto pr-1">
+                    {bonus.map((x) => (
+                      <li key={x.id} className="flex items-start justify-between gap-3 t-ik">
+                        <span className="min-w-0">
+                          <span className="block t-lk tabular-nums">+{angka(x.jumlah)} balasan</span>
+                          {x.catatan && <span className="block truncate text-muted">{x.catatan}</span>}
+                        </span>
+                        <span className="max-w-[45%] min-w-0 shrink text-right t-im text-faint">
+                          {tanggal(x.dibuat)}
+                          {x.oleh_email && <span className="block truncate">{x.oleh_email}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </Bagian>
+            <Bagian judul="Nomor WhatsApp tambahan" keterangan="Tambahan nomor di atas kuota paket, gratis. Bisa diberikan admin & developer, dengan masa berlaku; lewat masanya, mati otomatis.">
+              <FormNomorTambahan
+                id={u.id}
+                tambahan={hak.nomorTambahan}
+                mentah={u.nomor_tambahan}
+                sampai={u.nomor_tambahan_sampai}
+                dasar={(hak.nomor ?? 0) - hak.nomorTambahan}
+                dipakai={nomor.length}
+                kini={kini}
+              />
+            </Bagian>
+            <Bagian judul="Kuota perangkat" keterangan="Mengganti kuota dasar dari paket. Nomor tambahan di atas tetap ditambahkan.">
+              <FormKuota id={u.id} kuota={u.kuota_nomor} bawaan={bawaan} />
+            </Bagian>
+          </div>
+        </div>
+      ),
+    });
+  }
+  tab.push({
+    id: "pengaturan",
+    label: { id: "Pengaturan", en: "Settings" },
+    ikon: <Settings />,
+    isi: (
+      <div className="max-w-2xl space-y-10">
+        <Bagian judul="Mesin AI akun" keterangan={`Sekarang dijawab: ${mesinAi}`}>
+          <FormAiAkun id={u.id} penyedia={u.ai_penyedia} umum={umum} adaKunci={!!kunciAnthropic()} />
+        </Bagian>
+        {!staf(u.peran) && admin.peran === "developer" && (
+          <Bagian judul="Follow-up otomatis" keterangan="Khusus developer. Nyalakan setelah pengguna memintanya lewat WhatsApp.">
+            <FormIzinFollowup id={u.id} nyala={!!u.followup_izin} berbayar={!!u.paket_nama} />
+          </Bagian>
+        )}
+        {admin.peran === "developer" && (
+          <Bagian judul="Sambungan aplikasi pengirim template" keterangan="Fitur internal, khusus developer. Aplikasi LEADS mengirim template pembuka, lalu balasannya dijawab AI nomor akun ini.">
+            <FormIzinPengirim id={u.id} nyala={!!u.pengirim_izin} />
+          </Bagian>
+        )}
+        {!staf(u.peran) && (
+          <Bagian judul="Katalog Pintar" keterangan="Izin fitur katalog per nomor WhatsApp. Pilih nomor mana saja yang boleh memakainya dan berapa lama; lewat masanya, mati otomatis.">
+            <FormKatalogPintar id={u.id} nomor={nomor.map((n) => ({ id: n.id, label: n.label, wa_id: n.wa_id, nyala: n.katalog_pintar, sampai: n.katalog_pintar_sampai }))}
+              berbayar={!!u.paket_nama}
+              kini={kini}
+            />
+          </Bagian>
+        )}
+        <Bagian judul="Funnel Lead" keterangan="Fitur custom: izin per nomor WhatsApp. Pilih nomor mana saja yang boleh memakainya dan berapa lama; lewat masanya, mati otomatis.">
+          <FormFunnel id={u.id} nomor={nomor.map((n) => ({ id: n.id, label: n.label, wa_id: n.wa_id, nyala: n.funnel, sampai: n.funnel_sampai }))}
+            berbayar={!!u.paket_nama || staf(u.peran)}
+            kini={kini}
+          />
+        </Bagian>
+      </div>
+    ),
+  });
+  if (!staf(u.peran)) {
+    tab.push({
+      id: "aktivitas",
+      label: { id: "Aktivitas", en: "Activity" },
+      ikon: <History />,
+      isi: (
+        <div className="max-w-2xl">
+          <Suspense fallback={<div aria-hidden className="h-56 animate-denyut rounded-[20px] bg-santan" />}>
+            <AktivitasAkun id={u.id} />
+          </Suspense>
+        </div>
+      ),
+    });
+    tab.push({
+      id: "followup",
+      label: { id: "Follow-up WA", en: "WA follow-up" },
+      ikon: <MessageCircle />,
+      isi: (
+        <div className="max-w-2xl">
+          <Suspense fallback={<div aria-hidden className="h-56 animate-denyut rounded-[20px] bg-santan" />}>
+            <FollowupAkun id={u.id} />
+          </Suspense>
+        </div>
+      ),
+    });
+  }
+  tab.push({
+    id: "akses",
+    label: { id: "Akses & keamanan", en: "Access & security" },
+    ikon: <ShieldAlert />,
+    isi: (
+      <div className="max-w-2xl space-y-10">
+        <Bagian judul="Tindakan akun" keterangan="Peran, password, dan sesi login.">
+          <AksiAkun id={u.id} nama={u.nama} email={u.email} jumlahNomor={nomor.length} peran={u.peran} pelakuAdmin={admin.peran === "admin"} diriSendiri={diriSendiri} tanpaHapus />
+        </Bagian>
+        {!diriSendiri && !terkunci && (
+          <Bagian judul="Zona bahaya" bahaya>
+            <h3 className="t-lb">{u.status === "diblokir" ? "Akun diblokir" : "Blokir akun"}</h3>
+            <div className="mt-2">
+              <FormBlokir id={u.id} diblokir={u.status === "diblokir"} alasan={u.alasan_blokir} />
+            </div>
+            <div className="mt-5 border-t border-line pt-4">
+              <h3 className="t-lb text-danger">Hapus akun</h3>
+              <p className="mt-0.5 t-ik text-muted">Semua nomor, Informasi Usaha, dan histori percakapannya ikut terhapus permanen.</p>
+              <div className="mt-3">
+                <HapusAkun id={u.id} nama={u.nama} email={u.email} jumlahNomor={nomor.length} />
+              </div>
+            </div>
+          </Bagian>
+        )}
+      </div>
+    ),
+  });
+
+  const label = "t-lm inline-flex h-7 items-center rounded-lg px-2.5";
+  return (
+    <div>
+      {/* Nama & email akun: klik di dalamnya tercatat "(isi privat)" (analitik tidak menyimpan teks data pribadi). */}
+      <KepalaHalaman
+        judul={<span data-analitik-privat className="break-words">{u.nama || "(tanpa nama)"}</span>}
+        teks={
+          <>
+            <span data-analitik-privat className="block break-all">
+              {u.email}
+            </span>
+            <span className="t-ik mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <span className="flex flex-wrap items-center gap-2">
+                {staf(u.peran) && <span className={`${label} bg-accent-soft text-accent-hover`}>{labelPeran(u.peran)}</span>}
+                {u.paket_nama && <LencanaPaket tingkat={tingkatPaket(u.paket_kode, u.paket_nama)} nama={u.paket_nama} />}
+                {u.google && <span className={`${label} bg-subtle text-muted`}>Google</span>}
+                <span className={`${label} ${u.status === "diblokir" ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent-hover"}`}>{u.status === "diblokir" ? "Diblokir" : "Aktif"}</span>
+              </span>
+              <span>
+                Terdaftar <span className="t-lk text-fg">{tanggal(u.created_at)}</span>
+              </span>
+              <span>
+                Login terakhir <span className="t-lk text-fg">{u.login_terakhir ? waktuSingkatWib(u.login_terakhir) : "belum pernah"}</span>
+              </span>
+              <Suspense fallback={null}>
+                <AsalDaftar id={u.id} />
+              </Suspense>
+              {u.telepon && (
+                <span data-analitik-privat>
+                  WhatsApp <span className="t-lk text-fg tabular-nums">{formatNomor(u.telepon)}</span>
+                </span>
+              )}
+            </span>
+          </>
+        }
+        aksi={
+          <>
+            <Link href={`/admin/transaksi?q=${u.id}`} className="btn btn-ghost btn-kecil">
+              <Receipt aria-hidden /> Transaksi
+            </Link>
+            <Link href={`/admin/analitik?pengguna=${u.id}`} className="btn btn-ghost btn-kecil">
+              <Activity aria-hidden /> Analitik
+            </Link>
+          </>
+        }
+      />
+      <TabBilah tab={tab} />
     </div>
   );
 }
@@ -418,64 +400,59 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
 async function AktivitasAkun({ id }: { id: number }) {
   const daftar = await garisWaktu(id);
   return (
-    <Kartu judul="Aktivitas" keterangan={`${daftar.length} kejadian terbaru: pembayaran, WhatsApp, kuota, dan follow-up.`} rapat>
-      <ol data-analitik-privat className="divide-y divide-line">
+    <Bagian judul="Aktivitas" keterangan={`${daftar.length} kejadian terbaru: pembayaran, WhatsApp, kuota, dan follow-up.`}>
+      <ol data-analitik-privat className="border-t border-line">
         {daftar.map((k, i) => {
           const { teks, rinci, nada } = sebutKejadian(k);
           return (
-            <li key={i} className="flex items-start gap-3 px-5 py-3 text-[13px]">
+            <li key={i} className="t-ik flex items-start gap-3 border-b border-line py-3">
               <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${nada}`} />
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{teks}</span>
+                <span className="t-ln block">{teks}</span>
                 {rinci && <span className="line-clamp-2 block break-words text-muted">{rinci}</span>}
               </span>
-              <time className="shrink-0 text-[12px] text-faint tabular-nums">{waktuSingkatWib(k.pada)}</time>
+              <time className="shrink-0 t-im text-faint tabular-nums">{waktuSingkatWib(k.pada)}</time>
             </li>
           );
         })}
       </ol>
-    </Kartu>
+    </Bagian>
   );
 }
 
-/** Kartu bagian: judul + keterangan singkat di kepala, aksi opsional di kanan. `rapat` = isi menempel tepi (daftar). */
-function Kartu({ judul, keterangan, aksi, bahaya, rapat, children }: { judul: string; keterangan?: string; aksi?: React.ReactNode; bahaya?: boolean; rapat?: boolean; children: React.ReactNode }) {
+/** Bagian tab: judul, keterangan singkat, tindakan di kanan. */
+function Bagian({ judul, keterangan, aksi, bahaya, children }: { judul: string; keterangan?: string; aksi?: React.ReactNode; bahaya?: boolean; children: React.ReactNode }) {
   return (
-    <section className={`card min-w-0 overflow-hidden ${bahaya ? "border-danger/30" : ""}`}>
-      <div className={`flex flex-wrap items-start justify-between gap-3 px-5 pt-4 ${rapat ? "border-b border-line pb-3.5" : ""}`}>
-        <div className="min-w-0">
-          <h2 className={`text-[15px] font-bold ${bahaya ? "text-danger" : ""}`}>{judul}</h2>
-          {keterangan && <p className="mt-0.5 text-[12.5px] text-muted">{keterangan}</p>}
-        </div>
-        {aksi}
-      </div>
-      <div className={rapat ? "" : "px-5 pt-4 pb-5"}>{children}</div>
+    <section className="min-w-0">
+      <JudulBagian judul={bahaya ? <span className="text-danger">{judul}</span> : judul} teks={keterangan} aksi={aksi} />
+      <div>{children}</div>
     </section>
   );
 }
 
-/** Kotak angka ringkas di bawah kepala halaman. */
+/** Satu angka akun sebagai baris: nama di kiri, nilai dan keterangannya di kanan. */
 function Angka({ label, nilai, sub, persen, href }: { label: string; nilai: string; sub: string; persen?: number | null; href?: string }) {
-  const isi = (
-    <>
-      <p className="text-[11.5px] font-semibold tracking-[0.06em] text-muted uppercase">{label}</p>
-      <p className="mt-1 truncate text-[17px] font-bold tabular-nums">{nilai}</p>
+  return (
+    <div className="flex min-h-20 items-center gap-4 border-b border-line py-3">
+      <dt className="min-w-0 flex-1">
+        <span className="t-lb block">{label}</span>
+        <span className="t-in block text-muted">{sub}</span>
+      </dt>
       {persen != null && (
-        <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full bg-subtle">
-          <span className={`block h-full rounded-full ${persen >= 90 ? "bg-danger" : persen >= 70 ? "bg-warning" : "bg-accent"}`} style={{ width: `${Math.max(persen, 2)}%` }} />
-        </span>
+        <dd aria-hidden className="hidden h-3 w-40 overflow-hidden rounded-md bg-subtle sm:block">
+          <span className={`block h-full rounded-md ${persen >= 90 ? "bg-danger" : persen >= 70 ? "bg-kunyit" : "bg-accent"}`} style={{ width: `${Math.max(persen, 2)}%` }} />
+        </dd>
       )}
-      <p className="mt-1 truncate text-[12px] text-muted" title={sub}>
-        {sub}
-      </p>
-    </>
-  );
-  return href ? (
-    <Link href={href} className="card block min-w-0 px-4 py-3.5 transition-colors hover:border-accent/40">
-      {isi}
-    </Link>
-  ) : (
-    <div className="card min-w-0 px-4 py-3.5">{isi}</div>
+      <dd className="t-lb text-right tabular-nums">
+        {href ? (
+          <Link href={href} className="text-accent hover:underline">
+            {nilai}
+          </Link>
+        ) : (
+          nilai
+        )}
+      </dd>
+    </div>
   );
 }
 
@@ -495,7 +472,7 @@ async function AsalDaftar({ id }: { id: number }) {
   ].filter(Boolean);
   return (
     <span className="min-w-0 break-words" title={a?.utm ? JSON.stringify(a.utm) : undefined}>
-      Asal <span className="font-semibold text-fg">{bagian.length ? bagian.join(" · ") : "langsung"}</span>
+      Asal <span className="t-lk text-fg">{bagian.length ? bagian.join(" · ") : "langsung"}</span>
     </span>
   );
 }
@@ -505,9 +482,9 @@ async function FollowupAkun({ id }: { id: number }) {
   const f = await followupAkun(id);
   const b = f.baris;
   return (
-    <section className="card p-4 sm:p-5">
-      <h2 className="text-[15px] font-bold">Follow-up WhatsApp</h2>
-      <p className="mt-0.5 text-[13px] text-muted">
+    <section>
+      <h2 className="t-g">Follow-up WhatsApp</h2>
+      <p className="t-in mt-0.5 text-muted">
         {f.tanpaNomorCs
           ? "Nomor CS follow-up belum diatur (Admin › Follow-up WA)."
           : f.chat
@@ -515,10 +492,10 @@ async function FollowupAkun({ id }: { id: number }) {
             : "Belum ada chat CS yang cocok: akun ini tidak akan dikirimi follow-up sampai nomornya diisi di bawah."}
       </p>
       {b && (
-        <div className="mt-3 rounded-xl bg-subtle px-3.5 py-2.5 text-[12.5px]">
-          <p className="font-semibold">
+        <div className="t-ik mt-3 rounded-[14px] bg-santan px-5 py-4">
+          <p className="t-lk">
             {LABEL_STATUS[b.status]}
-            {b.tahap > 0 && <span className="font-normal text-muted"> · {b.tahap} pesan terkirim</span>}
+            {b.tahap > 0 && <span className="t-ik text-muted"> · {b.tahap} pesan terkirim</span>}
           </p>
           {b.terkirim1 && <p className="text-muted">Sapaan {waktuSingkatWib(b.terkirim1)} · {LABEL_ACK[Math.min(4, b.ack1)]}</p>}
           {b.terkirim2 && <p className="text-muted">Pengingat {waktuSingkatWib(b.terkirim2)} · {LABEL_ACK[Math.min(4, b.ack2)]}</p>}

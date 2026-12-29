@@ -3,14 +3,15 @@ import type { Metadata } from "next";
 import { BannerKuota } from "@/components/banner-akun";
 import { GantiBahasa } from "@/components/ganti-bahasa";
 import { KartuLangganan } from "@/components/kartu-langganan";
+import { JudulBagian, KepalaHalaman, kelasBaris } from "@/components/pola";
 import { bahasaSah, pembuatT } from "@/lib/bahasa";
 import { teksHalaman } from "@/lib/bahasa-halaman";
 import { tanggal } from "@/lib/format";
-import { nomorMilik } from "@/lib/numbers";
 import { penggunaById } from "@/lib/pengguna";
-import { kuotaNomor, requireUser } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 import { LencanaPaket } from "@/components/lencana-paket";
 import { tingkatPaket } from "@/lib/tingkat-paket";
+import { inisial } from "@/components/menu-sisi";
 import { FormKeluarSemua, FormPassword, FormProfil } from "./form-akun";
 import { MEREK } from "@/lib/merek";
 import { labelPeran, staf } from "@/lib/peran";
@@ -24,18 +25,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/akun">): P
 export default async function HalamanAkun() {
   const { t } = await teksHalaman();
   return (
-    <div className="space-y-6">
-      <Suspense fallback={null}>
-        <BannerKuota />
-      </Suspense>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">{t("Akun saya", "My account")}</h1>
-        <p className="mt-1 text-muted">{t("Profil, keamanan login, dan kuota nomor WhatsApp Anda.", "Your profile, sign-in security, and WhatsApp number quota.")}</p>
+    <div>
+      <div className="mb-6 empty:hidden">
+        <Suspense fallback={null}>
+          <BannerKuota />
+        </Suspense>
       </div>
-      <Suspense fallback={<div aria-hidden className="card h-36 animate-denyut" />}>
-        <KartuLangganan tautan />
-      </Suspense>
-      <Suspense fallback={<div aria-hidden className="card h-96 animate-denyut" />}>
+      <KepalaHalaman judul={t("Akun saya", "My account")} teks={t("Profil, keamanan login, dan kuota nomor WhatsApp Anda.", "Your profile, sign-in security, and WhatsApp number quota.")} />
+      <Suspense fallback={<div aria-hidden className="h-96 animate-denyut rounded-[20px] bg-subtle" />}>
         <Isi />
       </Suspense>
     </div>
@@ -45,87 +42,81 @@ export default async function HalamanAkun() {
 async function Isi() {
   const user = await requireUser();
   const { b, t } = await teksHalaman();
-  const [data, kuota, nomor] = await Promise.all([penggunaById(user.id), kuotaNomor(user), nomorMilik(user.id)]);
+  const data = await penggunaById(user.id);
   const tingkat = data?.paket_nama ? tingkatPaket(data.paket_kode, data.paket_nama) : null;
+  const nama = user.nama || user.email.split("@")[0];
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="space-y-6">
-        <section className="card p-6">
-          {/* Kartu identitas: avatar, nama, dan lencana paket aktif (sama dengan yang dilihat admin). */}
-          <div className="mb-5 flex flex-wrap items-center gap-4 border-b border-line pb-5">
-            <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-ink text-xl font-bold text-ink-signal uppercase">{(user.nama || user.email).charAt(0)}</span>
-            <div data-analitik-privat className="min-w-0 flex-1">
-              <p className="truncate text-lg font-bold">{user.nama || user.email.split("@")[0]}</p>
-              <p className="truncate text-[13px] text-muted">{user.email}</p>
+    <div className="space-y-10">
+      <section>
+        {/* Identitas: lingkaran inisial (sama dengan sidebar), nama, dan lencana paket aktif (sama dengan yang dilihat admin). */}
+        <div className="mb-6 flex flex-wrap items-center gap-4">
+          <span aria-hidden className="t-g grid size-14 shrink-0 place-items-center rounded-full bg-[#ffe4a3]">{inisial(nama)}</span>
+          <div data-analitik-privat className="min-w-0 flex-1">
+            <p className="t-lb truncate">{nama}</p>
+            <p className="t-in truncate text-muted">{user.email}</p>
+          </div>
+          {data?.paket_nama ? (
+            <div className="text-right">
+              <LencanaPaket tingkat={tingkat} nama={data.paket_nama} ukuran="lg" />
+              {data.paket_sampai && <p className="t-im mt-1.5 text-muted">{t(`Aktif sampai ${tanggal(data.paket_sampai)}`, `Active until ${tanggal(data.paket_sampai, b)}`)}</p>}
             </div>
-            {data?.paket_nama ? (
-              <div className="text-right">
-                <LencanaPaket tingkat={tingkat} nama={data.paket_nama} ukuran="lg" />
-                {data.paket_sampai && <p className="mt-1.5 text-[12px] text-muted">{t(`Aktif sampai ${tanggal(data.paket_sampai)}`, `Active until ${tanggal(data.paket_sampai, b)}`)}</p>}
-              </div>
-            ) : (
-              !staf(user.peran) && <LencanaPaket tingkat={null} nama={t("Gratis", "Free")} ukuran="lg" />
-            )}
-          </div>
-          <h2 className="text-[15px] font-bold">{t("Profil", "Profile")}</h2>
-          <p className="mt-0.5 text-[13px] text-muted">{t("Email dipakai untuk masuk dan tidak bisa diubah sendiri.", "Your email is used to sign in and can't be changed by you.")}</p>
-          <div className="mt-5">
-            <FormProfil nama={user.nama} email={user.email} />
-          </div>
-        </section>
-        <section className="card p-6">
-          <h2 className="text-[15px] font-bold">{data?.punya_password === false ? t("Pasang password", "Set a password") : t("Ganti password", "Change password")}</h2>
-          <p className="mt-0.5 text-[13px] text-muted">
-            {data?.punya_password === false
+          ) : (
+            !staf(user.peran) && <LencanaPaket tingkat={null} nama={t("Gratis", "Free")} ukuran="lg" />
+          )}
+        </div>
+        <JudulBagian judul={t("Profil", "Profile")} teks={t("Email dipakai untuk masuk dan tidak bisa diubah sendiri.", "Your email is used to sign in and can't be changed by you.")} />
+        <div className="mt-2">
+          <FormProfil nama={user.nama} email={user.email} />
+        </div>
+      </section>
+      <section>
+        <JudulBagian
+          judul={data?.punya_password === false ? t("Pasang password", "Set a password") : t("Ganti password", "Change password")}
+          teks={
+            data?.punya_password === false
               ? t(
                   "Akun ini dibuat lewat Google. Pasang password bila ingin bisa masuk juga dengan email.",
                   "This account was created with Google. Set a password if you also want to sign in with your email.",
                 )
-              : t("Setelah diganti, semua perangkat lain otomatis keluar.", "After you change it, all other devices are signed out automatically.")}
-          </p>
-          <div className="mt-5">
-            <FormPassword punyaPassword={data?.punya_password !== false} />
+              : t("Setelah diganti, semua perangkat lain otomatis keluar.", "After you change it, all other devices are signed out automatically.")
+          }
+        />
+        <div className="mt-2">
+          <FormPassword punyaPassword={data?.punya_password !== false} />
+        </div>
+      </section>
+      <section>
+        <JudulBagian className="" judul={t("Sesi login", "Sign-in sessions")} />
+        <div className="flex min-h-20 flex-wrap items-center justify-between gap-4 border-b border-line py-3">
+          <p className="t-in min-w-0 flex-1 basis-64 text-muted">{t("Lupa keluar di komputer lain? Keluarkan semua perangkat selain yang ini.", "Forgot to sign out on another computer? Sign out every device except this one.")}</p>
+          <FormKeluarSemua />
+        </div>
+      </section>
+      <Suspense fallback={<div aria-hidden className="h-60 animate-denyut rounded-[20px] bg-subtle" />}>
+        <KartuLangganan tautan />
+      </Suspense>
+      <section>
+        <JudulBagian className="" judul={t("Keterangan akun", "Account details")} />
+        <dl>
+          {[
+            [t("Peran", "Role"), staf(user.peran) ? labelPeran(user.peran) : t("Pengguna", "User")],
+            ["Google", data?.google ? t("Tertaut", "Linked") : t("Belum tertaut", "Not linked")],
+            [t("Terdaftar", "Joined"), data ? tanggal(data.created_at, b) : "-"],
+          ].map(([k, v]) => (
+            <div key={k} className="flex min-h-[76px] items-center justify-between gap-4 border-b border-line py-3">
+              <dt className="t-lb">{k}</dt>
+              <dd className="t-in text-muted">{v}</dd>
+            </div>
+          ))}
+          <div className={`${kelasBaris} justify-between`}>
+            <dt className="t-lb">{t("Bahasa", "Language")}</dt>
+            <dd className="t-in flex items-center gap-1 text-muted">
+              {b === "en" ? "English" : "Bahasa Indonesia"}
+              <GantiBahasa className="-mr-2.5" />
+            </dd>
           </div>
-        </section>
-      </div>
-      <div className="space-y-6">
-        <section className="card p-6">
-          <h2 className="text-[15px] font-bold">{t("Kuota nomor", "Number quota")}</h2>
-          <p className="mt-3 text-3xl font-bold tabular-nums">
-            {nomor.length}
-            <span className="text-lg text-muted"> / {kuota === null ? "∞" : kuota}</span>
-          </p>
-          <p className="mt-1 text-[13px] text-muted">{kuota === null ? t("Admin: tanpa batas nomor.", "Admin: unlimited numbers.") : t("Butuh lebih banyak nomor? Hubungi admin.", "Need more numbers? Contact the admin.")}</p>
-          <dl className="mt-5 space-y-2 border-t border-line pt-4 text-[13px]">
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">{t("Peran", "Role")}</dt>
-              <dd className="font-semibold">{staf(user.peran) ? labelPeran(user.peran) : t("Pengguna", "User")}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">Google</dt>
-              <dd className="font-semibold">{data?.google ? t("Tertaut", "Linked") : t("Belum tertaut", "Not linked")}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">{t("Terdaftar", "Joined")}</dt>
-              <dd className="font-semibold">{data ? tanggal(data.created_at, b) : "-"}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted">{t("Bahasa", "Language")}</dt>
-              <dd className="flex items-center gap-1 font-semibold">
-                {b === "en" ? "English" : "Bahasa Indonesia"}
-                <GantiBahasa className="-my-2 -mr-2.5" />
-              </dd>
-            </div>
-          </dl>
-        </section>
-        <section className="card p-6">
-          <h2 className="text-[15px] font-bold">{t("Sesi login", "Sign-in sessions")}</h2>
-          <p className="mt-0.5 text-[13px] text-muted">{t("Lupa keluar di komputer lain? Keluarkan semua perangkat selain yang ini.", "Forgot to sign out on another computer? Sign out every device except this one.")}</p>
-          <div className="mt-4">
-            <FormKeluarSemua />
-          </div>
-        </section>
-      </div>
+        </dl>
+      </section>
     </div>
   );
 }

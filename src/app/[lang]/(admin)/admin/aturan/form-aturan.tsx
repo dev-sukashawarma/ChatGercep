@@ -23,36 +23,34 @@ export function FormAturan({ nilai }: { nilai: AturanSistem }) {
   const [global, setGlobal] = useState(nilai.aturan_global);
 
   return (
-    <form action={aksi} className="space-y-6">
+    <form action={aksi} className="space-y-8">
       {KELOMPOK.map((k) => (
-        <fieldset key={k.judul} className="rounded-xl border border-line p-4">
-          <legend className="px-1.5 text-[13.5px] font-bold">{k.judul}</legend>
-          <p className="text-[12.5px] text-muted">{k.ket}</p>
-          <div className="mt-3 space-y-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {k.angka.map((a) => {
-                const d = ATURAN_ANGKA[a];
-                return (
-                  <label key={a} className="block">
-                    <span className="label">{d.label}</span>
-                    <span className="flex items-center gap-2">
-                      <input name={a} type="number" min={d.min} max={d.max} defaultValue={nilai[a]} required className="field" />
-                      <span className="shrink-0 text-[12px] text-muted">{d.satuan}</span>
-                    </span>
-                    <span className="mt-1 block text-[11.5px] text-faint">
-                      {d.bantu} Bawaan {d.bawaan.toLocaleString("id-ID")}, batas {d.min.toLocaleString("id-ID")}–{d.max.toLocaleString("id-ID")}.
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+        <fieldset key={k.judul}>
+          <legend className="t-k">{k.judul}</legend>
+          <p className="t-ik mt-1 text-muted">{k.ket}</p>
+          <div className="mt-3 max-w-xl space-y-5">
+            {k.angka.map((a) => {
+              const d = ATURAN_ANGKA[a];
+              return (
+                <label key={a} className="block">
+                  <span className="label">{d.label}</span>
+                  <span className="flex items-center gap-3">
+                    <input name={a} type="number" min={d.min} max={d.max} defaultValue={nilai[a]} required className="field" />
+                    <span className="t-ik shrink-0 text-muted">{d.satuan}</span>
+                  </span>
+                  <span className="t-im mt-1 block text-faint">
+                    {d.bantu} Bawaan {d.bawaan.toLocaleString("id-ID")}, batas {d.min.toLocaleString("id-ID")}–{d.max.toLocaleString("id-ID")}.
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </fieldset>
       ))}
 
-      <fieldset className="rounded-xl border border-line p-4">
-        <legend className="px-1.5 text-[13.5px] font-bold">Aturan untuk semua bot</legend>
-        <p className="text-[12.5px] text-muted">
+      <fieldset className="max-w-xl">
+        <legend className="t-k">Aturan untuk semua bot</legend>
+        <p className="t-ik mt-1 text-muted">
           Ditambahkan ke setiap balasan AI di semua nomor dan semua akun, di atas instruksi masing-masing nomor. Tulis satu aturan per baris, kalimat perintah yang jelas. Aturan anti-halu
           (tidak mengarang harga, tidak mengaku manusia, tidak menjanjikan hal di luar data) sudah selalu aktif dan tidak bisa dimatikan dari sini.
         </p>
@@ -63,9 +61,9 @@ export function FormAturan({ nilai }: { nilai: AturanSistem }) {
           maxLength={MAKS_ATURAN_GLOBAL}
           rows={7}
           placeholder={CONTOH_GLOBAL.join("\n")}
-          className="field mt-3 font-mono text-[12.5px]"
+          className="field mt-3 font-mono"
         />
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-faint">
+        <div className="t-im mt-2 flex flex-col gap-2 text-faint">
           <span>
             {global.length.toLocaleString("id-ID")} / {MAKS_ATURAN_GLOBAL.toLocaleString("id-ID")} karakter
           </span>
@@ -75,7 +73,7 @@ export function FormAturan({ nilai }: { nilai: AturanSistem }) {
                 key={c}
                 type="button"
                 onClick={() => setGlobal((g) => (g.includes(c) ? g : `${g.trim()}${g.trim() ? "\n" : ""}${c}`))}
-                className="min-h-9 rounded-md border border-line px-2.5 text-muted hover:border-accent/50 hover:text-fg sm:min-h-0 sm:py-1"
+                className="btn btn-ghost btn-kecil"
                 title={c}
               >
                 + {c.split(" ").slice(0, 4).join(" ")}…

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@/components/ikon";
 import { useBahasa } from "./bahasa";
 
 /** Tombol kecil penyalin teks (mis. ID pembelian). Tanda centang tampil 1,6 detik setelah berhasil. */

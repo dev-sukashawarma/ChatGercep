@@ -57,25 +57,38 @@ async function aktivitasChat(sql: Sql, numberId: number, dari: string, sampai: s
  * Tingkat minat & hari penilaian terakhir tiap chat prospek (prospek = 1, bukan spam) yang dinilai dalam rentang.
  * Lewat percakapan_nomor_waktu_idx: chat yang dinilai sejak `dari` pasti aktif sejak `dari` (terakhir_pada >= minat_pada).
  */
-async function minatProspek(sql: Sql, numberId: number, dari: string, sampai: string): Promise<{ m: number; h: number }[]> {
+async function minatProspek(sql: Sql, numberId: number, dari: string, sampai: string): Promise<BarisMinat[]> {
   const a = awalWib(dari);
   const z = awalWib(geserHari(sampai, 1));
-  return sql<{ m: number; h: number }[]>`
-    SELECT minat AS m, ((minat_pada + 25200) / 86400)::int AS h
+  return sql<BarisMinat[]>`
+    SELECT minat AS m, ((minat_pada + 25200) / 86400)::int AS h,
+           CASE WHEN beli_pada >= COALESCE(minat_pada, 0) THEN ((beli_pada + 25200) / 86400)::int END AS b
       FROM percakapan
-     WHERE number_id = ${numberId} AND terakhir_pada >= ${a}
-       AND prospek = 1 AND spam <> 1 AND minat IS NOT NULL AND minat_pada >= ${a} AND minat_pada < ${z}`;
+     WHERE number_id = ${numberId} AND terakhir_pada >= ${a} AND prospek = 1 AND spam <> 1
+       AND ((minat IS NOT NULL AND minat_pada >= ${a} AND minat_pada < ${z}) OR (beli_pada >= ${a} AND beli_pada < ${z}))`;
 }
 
-const hitungProspek = (baris: { m: number; h: number }[], r: Rentang): AngkaPeriode["prospek"] => {
+/** m = tingkat minat, h = hari dinilai, b = hari menyatakan beli (null bila belum, atau minatnya dinilai lagi sesudah itu). */
+interface BarisMinat {
+  m: number | null;
+  h: number | null;
+  b: number | null;
+}
+
+const hitungProspek = (baris: BarisMinat[], r: Rentang): Pick<AngkaPeriode, "prospek" | "beli"> => {
   const a = nomorHari(r.dari);
   const z = nomorHari(r.sampai);
-  const hasil = { hot: 0, warm: 0, cold: 0 };
-  for (const b of baris) if (b.h >= a && b.h <= z) hasil[b.m >= 2 ? "hot" : b.m === 1 ? "warm" : "cold"] += 1;
-  return hasil;
+  const prospek = { hot: 0, warm: 0, cold: 0 };
+  let beli = 0;
+  for (const x of baris) {
+    if (x.b !== null) {
+      if (x.b >= a && x.b <= z) beli += 1;
+    } else if (x.h !== null && x.m !== null && x.h >= a && x.h <= z) prospek[x.m >= 2 ? "hot" : x.m === 1 ? "warm" : "cold"] += 1;
+  }
+  return { prospek, beli };
 };
 
-function rakit(r: Rentang, stat: Map<string, { masuk: number; dibalas: number }>, chat: AngkaPeriode["chat"], prospek: AngkaPeriode["prospek"]): AngkaPeriode {
+function rakit(r: Rentang, stat: Map<string, { masuk: number; dibalas: number }>, chat: AngkaPeriode["chat"], minat: Pick<AngkaPeriode, "prospek" | "beli">): AngkaPeriode {
   const jumlah = (x: Rentang) =>
     daftarHari(x.dari, x.sampai).reduce((s, t) => ({ masuk: s.masuk + (stat.get(t)?.masuk ?? 0), dibalas: s.dibalas + (stat.get(t)?.dibalas ?? 0) }), { masuk: 0, dibalas: 0 });
   const kini = jumlah(r);
@@ -89,7 +102,7 @@ function rakit(r: Rentang, stat: Map<string, { masuk: number; dibalas: number }>
     dibalasLalu: lalu.dibalas,
     pelanggan: chat ? chat.ai + chat.admin + chat.belum : null,
     chat,
-    prospek,
+    ...minat,
     deret: hariDeret.map((t) => ({ tanggal: t, masuk: stat.get(t)?.masuk ?? 0, dibalas: stat.get(t)?.dibalas ?? 0 })),
   };
 }
@@ -159,4 +172,51 @@ export async function angkaRentang(numberId: number, r: Rentang, hariIni: string
     minatProspek(sql, numberId, r.dari, r.sampai),
   ]);
   return rakit(r, stat, pakaiChat ? hitungChat(aktivitas, r) : null, hitungProspek(minat, r));
+}
+
+/** Angka Beranda satu nomor: chat pelanggan 7 hari terakhir, siapa yang menjawab hari ini, dan status prospek hari ini. */
+export interface AngkaBeranda {
+  /** Chat pelanggan per hari (jumlah orang yang mengirim pesan hari itu), terlama dulu; yang terakhir = hari ini. */
+  chat: { tanggal: string; jumlah: number }[];
+  ai: number;
+  admin: number;
+  hot: number;
+  warm: number;
+  cold: number;
+  beli: number;
+}
+
+/**
+ * Dua agregasi di database lewat percakapan_nomor_waktu_idx + pesan_chat_percakapan_idx (hanya chat yang aktif dalam 7
+ * hari); paling banyak 8 baris kembali. Aturan hitungnya sama dengan laporan per periode di atas; chat spam dan yang
+ * dibisukan penyaring tidak dihitung karena memang sengaja tidak dijawab.
+ */
+export async function angkaBeranda(numberId: number, hariIni: string): Promise<AngkaBeranda> {
+  const sql = await db();
+  const hari = daftarHari(geserHari(hariIni, -6), hariIni);
+  const awal = awalWib(hari[0]);
+  const kini = awalWib(hariIni);
+  const [perHari, [minat]] = await Promise.all([
+    sql<{ h: number; chat: number; ai: number; admin: number }[]>`
+      SELECT h, COUNT(*)::int AS chat, COUNT(*) FILTER (WHERE ai)::int AS ai, COUNT(*) FILTER (WHERE NOT ai AND admin)::int AS admin
+        FROM (SELECT ((m.waktu + 25200) / 86400)::int AS h, bool_or(m.peran = 0) AS pelanggan, bool_or(m.peran = 1) AS ai, bool_or(m.peran = 2) AS admin
+                FROM percakapan p
+                JOIN pesan_chat m ON m.percakapan_id = p.id AND m.waktu >= ${awal}
+               WHERE p.number_id = ${numberId} AND p.terakhir_pada >= ${awal} AND p.spam <> 1 AND p.prospek NOT IN (2, 3)
+               GROUP BY p.id, 1) x
+       WHERE pelanggan
+       GROUP BY h`,
+    sql<Pick<AngkaBeranda, "hot" | "warm" | "cold" | "beli">[]>`
+      SELECT COUNT(*) FILTER (WHERE beli)::int AS beli,
+             COUNT(*) FILTER (WHERE NOT beli AND nilai AND minat >= 2)::int AS hot,
+             COUNT(*) FILTER (WHERE NOT beli AND nilai AND minat = 1)::int AS warm,
+             COUNT(*) FILTER (WHERE NOT beli AND nilai AND minat = 0)::int AS cold
+        FROM (SELECT minat, minat IS NOT NULL AND minat_pada >= ${kini} AS nilai,
+                     COALESCE(beli_pada >= ${kini} AND beli_pada >= COALESCE(minat_pada, 0), false) AS beli
+                FROM percakapan
+               WHERE number_id = ${numberId} AND terakhir_pada >= ${kini} AND prospek = 1 AND spam <> 1) x`,
+  ]);
+  const per = new Map(perHari.map((x) => [x.h, x]));
+  const ini = per.get(nomorHari(hariIni));
+  return { chat: hari.map((t) => ({ tanggal: t, jumlah: per.get(nomorHari(t))?.chat ?? 0 })), ai: ini?.ai ?? 0, admin: ini?.admin ?? 0, ...minat };
 }

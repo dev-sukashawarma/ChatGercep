@@ -228,7 +228,7 @@ const KUNCI_JAMINAN = 72727403;
 export type HasilJaminan = { ok: true; cara: "manual" | "otomatis" } | { ok: false; pesan: Teks };
 
 const GAGAL_MIDTRANS: Teks = {
-  id: "Pengajuan tercatat, tapi Midtrans belum memproses pengembalian dananya. Admin sudah diberi tahu dan akan menuntaskannya; paket kamu tetap aktif sampai dana kembali.",
+  id: "Pengajuan tercatat, tapi Midtrans belum memproses pengembalian dananya. Admin sudah diberi tahu dan akan menuntaskannya; paket Anda tetap aktif sampai dana kembali.",
   en: "Your request is recorded, but Midtrans hasn't processed the refund yet. The admin has been notified and will complete it; your plan stays active until the money is back.",
 };
 
@@ -249,7 +249,7 @@ export async function ajukanJaminan(
 ): Promise<HasilJaminan> {
   const catatan = isi.alasan.trim().replace(/\s+/g, " ").slice(0, 300);
   if (catatan.length < MIN_ALASAN)
-    return { ok: false, pesan: { id: `Tulis alasan kamu minta uang kembali (minimal ${MIN_ALASAN} huruf).`, en: `Tell us why you want a refund (at least ${MIN_ALASAN} characters).` } };
+    return { ok: false, pesan: { id: `Tulis alasan Anda minta uang kembali (minimal ${MIN_ALASAN} huruf).`, en: `Tell us why you want a refund (at least ${MIN_ALASAN} characters).` } };
   const mode = await modeRefundAkun(userId);
   if (mode === "otomatis" && !(await adapter(await gatewayPertama(userId)))) return { ok: false, pesan: { id: "Pembayaran online belum diaktifkan admin.", en: "Online payment has not been enabled by the admin yet." } };
   let tujuan: Tujuan | null = null;
@@ -362,7 +362,7 @@ export async function tolakPengembalian(id: number, catatan: string): Promise<Ha
       kirimNotif(p.user_id!, {
         jenis: "pembayaran",
         judul: { id: `Pengajuan uang kembali ${rp(p.jumlah)} ditolak`, en: `Refund request of ${rp(p.jumlah)} declined` },
-        isi: { id: `Alasan admin: ${isi}. Paket kamu tetap aktif.`, en: `Admin's reason: ${isi}. Your plan stays active.` },
+        isi: { id: `Alasan admin: ${isi}. Paket Anda tetap aktif.`, en: `Admin's reason: ${isi}. Your plan stays active.` },
         tautan: "/langganan",
         kunci: `refund-tolak:${p.order_id}`,
       }),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
-import { ArrowRight, Sparkles, X } from "lucide-react";
+import { ArrowRight, Sparkles, X } from "@/components/ikon";
 import { tandaiFiturBaruAction } from "@/app/actions";
 import { useBahasa, useRouterBahasa } from "./bahasa";
 import { GambarPose } from "./maskot/pose";
@@ -89,7 +89,7 @@ export function KartuFiturBaru({ kode, judul, isi, tujuan }: { kode: string; jud
   };
 
   return (
-    <div className="fixed inset-0 z-[90] grid animate-masuk place-items-center overflow-y-auto bg-ink/60 p-4 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-[90] grid animate-masuk place-items-center overflow-y-auto bg-fg/40 p-4">
       <div role="dialog" aria-modal="true" aria-labelledby="fitur-baru-judul" className="relative mt-16 w-full max-w-[440px] rounded-3xl bg-surface px-6 pt-20 pb-6 text-center shadow-pop sm:px-8">
         <div aria-hidden className="pointer-events-none absolute -top-16 left-1/2 h-36 w-36 -translate-x-1/2">
           <GambarPose pose="sapa" className="size-full object-contain object-bottom" />
@@ -97,20 +97,20 @@ export function KartuFiturBaru({ kode, judul, isi, tujuan }: { kode: string; jud
         <button type="button" onClick={tutup} aria-label={t("Tutup, jangan tampilkan lagi", "Close, don't show again")} className="absolute top-3 right-3 grid size-9 place-items-center rounded-lg text-muted hover:bg-subtle hover:text-fg">
           <X className="size-4" aria-hidden />
         </button>
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-[12px] font-bold tracking-[0.06em] text-accent uppercase">
+        <p className="t-lm inline-flex h-7 items-center gap-1.5 rounded-lg bg-accent-soft px-2.5 text-accent-hover">
           <Sparkles className="size-3.5" aria-hidden />
           {t("Fitur baru", "New feature")}
         </p>
-        <h2 id="fitur-baru-judul" className="mt-3 text-[20px] leading-snug font-bold tracking-tight text-balance">
+        <h2 id="fitur-baru-judul" className="t-g mt-3 text-balance">
           {judul}
         </h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-muted">{isi}</p>
+        <p className="t-in mt-2 text-muted">{isi}</p>
         <div className="mt-6 flex flex-col gap-2">
-          <button type="button" onClick={lihat} disabled={menunggu} className="btn btn-primary h-11 w-full text-[14.5px]" data-analitik={`Fitur baru: tur ${kode}`}>
+          <button type="button" onClick={lihat} disabled={menunggu} className="btn btn-primary w-full" data-analitik={`Fitur baru: tur ${kode}`}>
             {t("Mulai tur panduan", "Start the guided tour")}
-            <ArrowRight className="size-4" aria-hidden />
+            <ArrowRight aria-hidden />
           </button>
-          <button type="button" onClick={nanti} className="btn btn-ghost h-10 w-full" data-analitik={`Fitur baru: nanti ${kode}`}>
+          <button type="button" onClick={nanti} className="btn btn-ghost w-full" data-analitik={`Fitur baru: nanti ${kode}`}>
             {t("Nanti saja", "Later")}
           </button>
         </div>

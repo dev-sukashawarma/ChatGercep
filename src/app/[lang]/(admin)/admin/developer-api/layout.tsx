@@ -9,7 +9,7 @@ async function Gerbang({ children }: { children: React.ReactNode }) {
 
 export default function LayoutDeveloperApi({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<div aria-hidden className="card h-[28rem] animate-denyut" />}>
+    <Suspense fallback={<div aria-hidden className="h-[28rem] animate-denyut rounded-[20px] bg-subtle/60" />}>
       <Gerbang>{children}</Gerbang>
     </Suspense>
   );

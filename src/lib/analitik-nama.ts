@@ -56,6 +56,7 @@ export const NAMA_HALAMAN: Record<PolaHalaman, string> = {
   "/admin/pengguna": "Admin · Daftar pengguna",
   "/admin/pengguna/[id]": "Admin · Kelola pengguna",
   "/admin/pixel": "Admin · Meta Pixel",
+  "/admin/rincian": "Admin · Angka lengkap",
   "/admin/transaksi": "Admin · Transaksi",
   "/admin/transaksi/[order]": "Admin · Detail transaksi",
 };

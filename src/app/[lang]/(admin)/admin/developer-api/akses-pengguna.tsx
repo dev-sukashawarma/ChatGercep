@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Loader2, Search, UsersRound } from "lucide-react";
+import { Loader2, Search } from "@/components/ikon";
+import { Avatar, JudulBagian, kelasButir, kelasSegmen } from "@/components/pola";
 import { aturAksesAction } from "@/app/actions-developer";
 import { Saklar } from "@/components/ui";
 
@@ -91,21 +92,16 @@ export function AksesPengguna({ awal, jumlahAwal }: { awal: AkunPilihan[]; jumla
 
   const kata = cari.trim();
   return (
-    <section className="card overflow-hidden">
-      <div className="flex flex-col gap-2 border-b border-line px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="min-w-0">
-          <h2 className="text-[15px] font-bold">Akses portal</h2>
-          <p className="text-[12.5px] text-muted">Hanya akun yang dinyalakan di sini yang melihat menu Developer API di workspace-nya.</p>
-        </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-semibold text-accent sm:self-auto">
-          <UsersRound className="size-3.5" aria-hidden />
-          {jumlah.toLocaleString("id-ID")} punya akses
-        </span>
-      </div>
+    <section>
+      <JudulBagian
+        judul="Akses portal"
+        teks="Hanya akun yang dinyalakan di sini yang melihat menu Developer API di workspace-nya."
+        aksi={<span className="t-lm inline-flex h-7 items-center rounded-lg bg-accent-soft px-2.5 text-accent-hover">{jumlah.toLocaleString("id-ID")} punya akses</span>}
+      />
 
-      <div className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:px-5">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" aria-hidden />
+      <div className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center">
+        <div className="relative w-full min-w-0 max-w-xl">
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" aria-hidden />
           <input
             type="search"
             value={cari}
@@ -113,20 +109,13 @@ export function AksesPengguna({ awal, jumlahAwal }: { awal: AkunPilihan[]; jumla
             placeholder="Cari nama atau email…"
             aria-label="Cari akun"
             autoComplete="off"
-            className="field h-10 min-h-0 py-2 pr-9 pl-9 text-[13.5px]"
+            className="field !pr-10 !pl-12"
           />
           {memuat && <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-faint" aria-hidden />}
         </div>
-        <div role="radiogroup" aria-label="Saring akun" className="flex shrink-0 gap-1 self-start rounded-lg bg-subtle p-1 sm:self-auto">
+        <div role="radiogroup" aria-label="Saring akun" className={`${kelasSegmen} shrink-0 self-start sm:self-auto`}>
           {SARING.map((o) => (
-            <button
-              key={o.label}
-              type="button"
-              role="radio"
-              aria-checked={hanyaAkses === o.nilai}
-              onClick={() => setHanyaAkses(o.nilai)}
-              className={`rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${hanyaAkses === o.nilai ? "bg-surface text-fg shadow-card" : "text-muted hover:text-fg"}`}
-            >
+            <button key={o.label} type="button" role="radio" aria-checked={hanyaAkses === o.nilai} onClick={() => setHanyaAkses(o.nilai)} className={kelasButir(hanyaAkses === o.nilai)}>
               {o.label}
             </button>
           ))}
@@ -134,34 +123,34 @@ export function AksesPengguna({ awal, jumlahAwal }: { awal: AkunPilihan[]; jumla
       </div>
 
       {pesan && (
-        <p role="status" className={`border-b border-line px-4 py-2 text-[12.5px] sm:px-5 ${pesan.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>
+        <p role="status" className={`t-ik mb-3 rounded-[14px] px-5 py-3 ${pesan.ok ? "bg-accent-soft text-accent-hover" : "bg-danger-soft text-danger"}`}>
           {pesan.teks}
         </p>
       )}
 
       {daftar.length ? (
-        <ul data-analitik-privat aria-busy={memuat} className={`divide-y divide-line transition-opacity ${memuat ? "opacity-60" : ""}`}>
+        <ul data-analitik-privat aria-busy={memuat} className={`border-t border-line transition-opacity ${memuat ? "opacity-60" : ""}`}>
           {daftar.map((u) => (
-            <li key={u.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-subtle text-[12.5px] font-bold text-muted uppercase">{(u.nama || u.email).charAt(0)}</span>
+            <li key={u.id} className="flex min-h-[76px] items-center gap-4 border-b border-line py-3">
+              <Avatar nama={u.nama || u.email} />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5">
-                  <span className="truncate text-[13.5px] font-semibold">{u.nama || u.email.split("@")[0]}</span>
-                  {LABEL_PERAN[u.peran] && <span className="shrink-0 rounded bg-subtle px-1.5 py-px text-[10.5px] font-bold text-muted uppercase">{LABEL_PERAN[u.peran]}</span>}
+                <span className="flex items-center gap-2">
+                  <span className="t-lb truncate">{u.nama || u.email.split("@")[0]}</span>
+                  {LABEL_PERAN[u.peran] && <span className="t-lm shrink-0 rounded-lg bg-subtle px-2 py-0.5 text-muted">{LABEL_PERAN[u.peran]}</span>}
                 </span>
-                <span className="block truncate text-[12px] text-muted">{u.email}</span>
+                <span className="t-ik block truncate text-muted">{u.email}</span>
               </span>
-              <span className={`hidden text-[12px] font-medium sm:inline ${u.akses_api ? "text-accent" : "text-faint"}`}>{u.akses_api ? "Punya akses" : "Tanpa akses"}</span>
+              <span className={`t-lm hidden sm:inline ${u.akses_api ? "text-accent" : "text-faint"}`}>{u.akses_api ? "Punya akses" : "Tanpa akses"}</span>
               <Saklar aktif={u.akses_api} onUbah={(v) => ubah(u, v)} disabled={proses.has(u.id)} label={`Akses Developer API untuk ${u.email}`} />
             </li>
           ))}
         </ul>
       ) : (
-        <p className="px-5 py-10 text-center text-[13px] text-muted">
+        <p className="t-in border-y border-line py-7 text-muted">
           {memuat ? "Memuat…" : kata ? `Tidak ada akun yang cocok dengan "${kata}".` : hanyaAkses ? "Belum ada akun yang diberi akses." : "Belum ada akun."}
         </p>
       )}
-      {daftar.length >= BATAS && <p className="border-t border-line px-4 py-2.5 text-[12px] text-faint sm:px-5">Menampilkan {BATAS} akun teratas. Ketik nama atau email untuk mempersempit.</p>}
+      {daftar.length >= BATAS && <p className="t-im pt-3 text-faint">Menampilkan {BATAS} akun teratas. Ketik nama atau email untuk mempersempit.</p>}
     </section>
   );
 }

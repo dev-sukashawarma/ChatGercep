@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/ikon";
 import { type ItemOpsi, PilihOpsi } from "@/components/pilih-opsi";
 
 /**
