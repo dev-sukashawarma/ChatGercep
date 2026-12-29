@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
  * API key TIDAK diisikan: key hanya tampil sekali di portal dan pusat hanya menyimpan hash-nya.
  */
 
-export const IMAGE_MESIN = process.env.IMAGE_MESIN || "ghcr.io/rendydev404/chatgercep-engine";
+export const IMAGE_MESIN = process.env.IMAGE_MESIN || "ghcr.io/dev-sukashawarma/chatgercep-engine";
 
 export function composeMesin(): string {
   return `# ChatGerCep Mesin (self-host). Semua resource di server Anda: WhatsApp, database, dan kunci AI milik Anda.
