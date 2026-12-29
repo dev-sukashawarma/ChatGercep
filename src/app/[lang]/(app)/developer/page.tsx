@@ -50,13 +50,13 @@ export default async function HalamanDeveloper() {
           </Link>
         }
       />
-      <div className="space-y-10">
-        <ul className="grid gap-x-8 md:grid-cols-2">
+      <div className="space-y-5">
+        <ul className="grid gap-3 md:grid-cols-2">
           {poin.map((p) => (
-            <li key={p.judul} className="flex min-h-20 items-center gap-4 border-b border-line py-3">
+            <li key={p.judul} className="flex items-start gap-3.5 rounded-[14px] bg-santan px-4 py-3.5">
               <p.ikon className="size-6 shrink-0 text-accent" aria-hidden />
               <span className="min-w-0">
-                <span className="t-lb block">{p.judul}</span>
+                <span className="t-ln block">{p.judul}</span>
                 <span className="t-ik block text-muted">{p.isi}</span>
               </span>
             </li>
@@ -176,7 +176,7 @@ async function KartuSandbox() {
       {!umum.aktif && !sb ? (
         <p className="t-in rounded-[14px] bg-santan px-5 py-4 text-muted">{t("Sandbox sedang dimatikan oleh ChatGerCep. Coba lagi nanti.", "The sandbox is currently turned off by ChatGerCep. Please try again later.")}</p>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-6">
           <div className="min-w-0 space-y-5">
             <div>
               <h3 className="t-lb">{t("Key sandbox", "Sandbox key")}</h3>
@@ -199,7 +199,7 @@ async function KartuSandbox() {
             )}
             {sb && (
               <dl>
-                <div className="border-y border-line py-3">
+                <div>
                   <dt className="t-ik text-muted">{t("Mesin sandbox", "Sandbox engine")}</dt>
                   <dd className="t-ln mt-0.5">
                     {mesin?.terakhir_sukses ? t(`Menyala ${tanggal(mesin.terakhir_sukses)} ${jamWib(mesin.terakhir_sukses)}`, `Started ${tanggal(mesin.terakhir_sukses, b)} ${jamWib(mesin.terakhir_sukses, b)}`) : t("Belum pernah menyala", "Never started")}
@@ -224,7 +224,7 @@ async function KartuSandbox() {
                     {kodeMenunggu ? t("Menunggu pesan kode UJI dari HP penguji.", "Waiting for the UJI code message from the tester's phone.") : t("Belum ada. Mesin sandbox belum bisa mengirim pesan ke siapa pun.", "None yet. The sandbox engine can't message anyone yet.")}
                   </p>
                 )}
-                <p className="t-ik mt-1 max-w-2xl text-muted">
+                <p className="t-ik mt-1 text-muted">
                   {t(
                     "Hanya nomor ini yang boleh dikirimi pesan dan dilayani bot. Chat dari nomor lain diabaikan.",
                     "Only this number can receive messages and be served by the bot. Chats from other numbers are ignored.",
@@ -309,7 +309,7 @@ async function DaftarAplikasi() {
           ))}
         </ul>
       ) : (
-        <p className="t-in border-b border-line py-10 text-center text-muted">{t("Belum ada pengajuan. Isi formulir di bawah untuk mulai.", "No applications yet. Fill in the form to get started.")}</p>
+        <p className="kosong t-in text-muted">{t("Belum ada pengajuan. Isi formulir di bawah untuk mulai.", "No applications yet. Fill in the form to get started.")}</p>
       )}
     </section>
   );

@@ -27,9 +27,9 @@ export function DaftarMenunggu({ daftar }: { daftar: Menunggu[] }) {
   const [semua, setSemua] = useState(false);
   const tampil = semua ? daftar : daftar.slice(0, AWAL);
   return (
-    <section aria-labelledby="judul-menunggu" data-tur="menunggu">
+    <section aria-labelledby="judul-menunggu" data-tur="menunggu" className="kartu-bagian">
       <div className="flex items-center pb-3">
-        <h2 id="judul-menunggu" className="t-g flex-1">
+        <h2 id="judul-menunggu" className="t-k flex-1">
           {t("Menunggu jawaban Anda", "Waiting for your reply")}
         </h2>
         {daftar.length > AWAL && (
@@ -39,9 +39,9 @@ export function DaftarMenunggu({ daftar }: { daftar: Menunggu[] }) {
         )}
       </div>
       {daftar.length === 0 ? (
-        <p className="t-in border-y border-line py-7 text-muted">{t("Semua chat sudah terjawab. Tidak ada yang perlu Anda lakukan.", "Every chat has been answered. Nothing for you to do.")}</p>
+        <p className="kosong t-in text-muted">{t("Semua chat sudah terjawab. Tidak ada yang perlu Anda lakukan.", "Every chat has been answered. Nothing for you to do.")}</p>
       ) : (
-        <ul data-analitik-privat className="space-y-1">
+        <ul data-analitik-privat className="-mb-3">
           {tampil.map((c) => {
             const nama = c.nama || (c.telepon ? formatNomor(c.telepon) : t("Tanpa nama", "No name"));
             return (

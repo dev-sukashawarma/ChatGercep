@@ -32,9 +32,9 @@ export function FormAjukan({ fitur }: { fitur: FiturApi[] }) {
         const fd = new FormData(e.currentTarget);
         mulai(() => aksi(fd));
       }}
-      className="max-w-xl space-y-5"
+      className="space-y-5"
     >
-      <div className="space-y-5">
+      <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="dev-nama" className="label">
             {t("Nama aplikasi", "App name")}
@@ -106,7 +106,7 @@ export function FormAjukan({ fitur }: { fitur: FiturApi[] }) {
                 <p className="t-lm text-faint">{g.label}</p>
                 <div>
                   {g.fitur.map((f) => (
-                    <label key={f.kode} className="flex cursor-pointer items-start gap-3 border-b border-line py-3">
+                    <label key={f.kode} className="opsi">
                       <input type="checkbox" name="fitur" value={f.kode} defaultChecked className="centang mt-0.5" />
                       <span className="min-w-0">
                         <span className="t-ln block">{f.label}</span>

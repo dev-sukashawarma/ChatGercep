@@ -25,10 +25,10 @@ function SaklarSpam({ id, aktif: awal }: { id: number; aktif: boolean }) {
   const [, mulai] = useTransition();
   const { t } = useBahasa();
   return (
-    <div className="border-b border-line py-3">
-      <div className="flex min-h-14 items-center gap-4">
+    <div className="border-b border-line py-4 first:pt-0 last:border-b-0 last:pb-0">
+      <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
-          <h3 className="t-lb">{t("Abaikan spam & promosi judi", "Ignore spam & gambling promos")}</h3>
+          <h3 className="t-ln">{t("Abaikan spam & promosi judi", "Ignore spam & gambling promos")}</h3>
           <p className="t-in text-muted">{aktif ? t("AI tidak membalas spam yang jelas", "AI doesn't reply to obvious spam") : t("Semua pesan dibalas AI, termasuk spam", "AI replies to every message, spam included")}</p>
         </div>
         <Saklar
@@ -79,10 +79,10 @@ function SaklarProspek({ id, aktif: awal, ml }: { id: number; aktif: boolean; ml
   const [, mulai] = useTransition();
   const { t } = useBahasa();
   return (
-    <div className="border-b border-line py-3">
-      <div className="flex min-h-14 items-center gap-4">
+    <div className="border-b border-line py-4 first:pt-0 last:border-b-0 last:pb-0">
+      <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
-          <h3 className="t-lb">{t("Saring yang bukan prospek", "Filter out non-leads")}</h3>
+          <h3 className="t-ln">{t("Saring yang bukan prospek", "Filter out non-leads")}</h3>
           <p className="t-in text-muted">
             {aktif ? t("Chat iseng & bot tidak dilayani terus-menerus", "Idle chatter & bots aren't served endlessly") : t("Semua chat dilayani AI tanpa penyaringan", "AI serves every chat without filtering")}
           </p>
@@ -139,8 +139,8 @@ export function SaklarSinkron({ jenis, id, aktif: awal, siap, keterangan }: { je
   const [galat, setGalat] = useState<string | null>(null);
   const [menunggu, mulai] = useTransition();
   return (
-    <section className="border-b border-line py-3">
-      <div className="flex min-h-14 items-center gap-4">
+    <section className="kartu-bagian">
+      <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
           <h2 className="t-lb">{j.judul}</h2>
           <p className="t-in text-muted">{j.info}</p>
@@ -196,23 +196,38 @@ export function NumberSettings({
   const [satuanJeda, setSatuanJeda] = useState<"detik" | "menit">(jedaDetik % 60 === 0 ? "menit" : "detik");
   const jedaAwal = jedaDetik % 60 === 0 ? jedaDetik / 60 : jedaDetik;
   return (
-    <div className="space-y-10">
-      <form action={aksi} className="space-y-10">
+    <div className="space-y-5">
+      <form action={aksi} className="space-y-5">
         <input type="hidden" name="id" value={id} />
-        <div className="max-w-xl">
-          <label htmlFor="label" className="label">
-            {t("Nama nomor", "Number name")}
-          </label>
-          <input id="label" name="label" required maxLength={60} defaultValue={label} className="field" />
-        </div>
+        <section>
+          <JudulBagian samping judul={t("Nama nomor", "Number name")} teks={t("Hanya Anda yang melihat nama ini.", "Only you see this name.")} />
+          <div>
+            <label htmlFor="label" className="sr-only">
+              {t("Nama nomor", "Number name")}
+            </label>
+            <input id="label" name="label" required maxLength={60} defaultValue={label} className="field" />
+          </div>
+        </section>
 
         <section>
-          <JudulBagian judul={t("Gaya bicara", "How it talks")} />
+          <JudulBagian
+            samping
+            judul={t("Gaya bicara", "How it talks")}
+            teks={t(
+              "Cara AI menyapa dan batasannya. Data produk, harga, dan jadwal tetap ditaruh di Informasi Usaha.",
+              "How the AI greets people and its limits. Products, prices, and schedules still go in Business Info.",
+            )}
+          />
           <InstruksiNomor awal={instruksi} />
         </section>
 
-        <fieldset>
-          <legend className="t-g pb-1">{t("Kapan AI mengambil alih", "When the AI takes over")}</legend>
+        <section>
+          <JudulBagian
+            samping
+            judul={t("Kapan AI mengambil alih", "When the AI takes over")}
+            teks={t("Berapa lama AI menunggu Anda sebelum ikut menjawab.", "How long the AI waits for you before it answers.")}
+          />
+          <div>
           <BarisWaktu id="tunggu_detik" teks={t("AI menjawab bila pesan belum dibuka manusia dalam", "AI replies if no human has opened the message within")}>
             <input id="tunggu_detik" name="tunggu_detik" type="number" required min={2} max={120} step={1} defaultValue={tungguDetik} className="field w-24 text-center tabular-nums" />
             <span className="t-ik w-14 text-muted">{t("detik", "sec")}</span>
@@ -238,7 +253,8 @@ export function NumberSettings({
                     "As soon as a chat is opened on the phone, AI holds back; if nobody replies, AI takes over. WhatsApp doesn't signal when you're typing, so the cue is the message being read on the phone — \"Read receipts\" must be on in this number's WhatsApp. The quiet period can be set in seconds or minutes (max 24 hours); enter 0 if AI only needs to step back for that one message. Customer messages that arrive while AI is quiet and that you don't answer are still answered by AI once the time is up.",
                   )}
           </DetailInfo>
-        </fieldset>
+          </div>
+        </section>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -252,15 +268,16 @@ export function NumberSettings({
         </div>
       </form>
 
-      {/* Baris "kontak tersimpan" (panel-kontak.tsx) menyusul tepat di bawah daftar ini sebagai bagian yang sama. */}
       <section>
         <JudulBagian
+          samping
           judul={t("Yang tidak perlu dibalas", "Who it should leave alone")}
           teks={t("Saklar di bagian ini langsung tersimpan.", "Switches in this section save right away.")}
-          className="pb-1"
         />
+        <div>
         {mlBoleh && <SaklarProspek id={id} aktif={saringProspek} ml={ml} />}
         {spamBoleh && <SaklarSpam id={id} aktif={saringSpam} />}
+        </div>
       </section>
     </div>
   );
@@ -269,8 +286,8 @@ export function NumberSettings({
 /** Satu baris waktu: kalimatnya di kiri, isiannya di kanan. */
 function BarisWaktu({ id, teks, children }: { id: string; teks: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line py-3">
-      <label htmlFor={id} className="t-in min-w-[16rem] flex-1">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line py-4 first:pt-0">
+      <label htmlFor={id} className="t-in min-w-[13rem] flex-1">
         {teks}
       </label>
       <span className="flex shrink-0 items-center gap-2">{children}</span>
@@ -281,10 +298,10 @@ function BarisWaktu({ id, teks, children }: { id: string; teks: string; children
 export function HapusNomor({ id }: { id: number }) {
   const { t } = useBahasa();
   return (
-    <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-y border-line py-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">
       <div className="min-w-[16rem] flex-1">
-        <p className="t-lb">{t("Hapus nomor ini", "Delete this number")}</p>
-        <p className="t-in text-muted">
+        <p className="t-ln">{t("Hapus nomor ini", "Delete this number")}</p>
+        <p className="t-ik text-muted">
           {t(
             "Koneksi WhatsApp-nya diputus dan seluruh Informasi Usaha-nya terhapus. Tidak bisa dikembalikan.",
             "Its WhatsApp connection is cut and all of its Business Info is deleted. This can't be undone.",

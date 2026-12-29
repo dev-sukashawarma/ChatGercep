@@ -36,12 +36,12 @@ export function FormModeGateway({ mode, opsi }: { mode: ModeGateway; opsi: OpsiG
   };
   return (
     <form key={mode} action={aksi} className="space-y-3">
-      <div role="radiogroup" aria-label="Cara memakai payment gateway">
+      <div role="radiogroup" aria-label="Cara memakai payment gateway" className="grid gap-3 lg:grid-cols-3">
         {(Object.keys(MODE_GATEWAY) as ModeGateway[]).map((m) => (
-          <label key={m} className={`flex min-h-20 items-center gap-3.5 border-b border-line py-3 ${!bisa(m) ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
+          <label key={m} className={`opsi ${!bisa(m) ? "cursor-not-allowed! opacity-60" : ""}`}>
             <input type="radio" name="mode" value={m} checked={pilih === m} disabled={!bisa(m)} onChange={() => setPilih(m)} className="bulat shrink-0" />
             <span className="min-w-0">
-              <span className="t-lb flex flex-wrap items-center gap-2">
+              <span className="t-ln flex flex-wrap items-center gap-2">
                 {MODE_GATEWAY[m].judul}
                 {mode === m && <span className="t-lm inline-flex h-7 items-center rounded-lg bg-accent-soft px-2.5 text-accent-hover">Aktif</span>}
                 {lencana(m).map((l) => (

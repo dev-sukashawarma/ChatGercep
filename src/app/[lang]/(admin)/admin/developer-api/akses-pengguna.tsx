@@ -146,7 +146,7 @@ export function AksesPengguna({ awal, jumlahAwal }: { awal: AkunPilihan[]; jumla
           ))}
         </ul>
       ) : (
-        <p className="t-in border-y border-line py-7 text-muted">
+        <p className="kosong t-in text-muted">
           {memuat ? "Memuat…" : kata ? `Tidak ada akun yang cocok dengan "${kata}".` : hanyaAkses ? "Belum ada akun yang diberi akses." : "Belum ada akun."}
         </p>
       )}

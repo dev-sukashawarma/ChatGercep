@@ -1,5 +1,6 @@
 "use client";
 
+import { JudulBagian } from "@/components/pola";
 import { useState, useTransition } from "react";
 import { CircleAlert, Loader2, RefreshCw, Send } from "@/components/ikon";
 import { type HasilLeads, leadsSetelanAction, leadsTemplatAction } from "@/app/actions-leads";
@@ -74,11 +75,10 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, perkiraan, halangan 
   const berubah = JSON.stringify(s) !== JSON.stringify(tersimpan);
   return (
     <section>
-      <div className="flex min-h-20 items-center justify-between gap-4 border-y border-line py-3">
-        <div className="min-w-0">
-          <h2 className="t-lb">Kirim otomatis</h2>
-          <p className="t-in text-muted">{halangan ?? "Leads di antrean disapa satu per satu dengan jeda acak 1 sampai 3 menit."}</p>
-        </div>
+      <JudulBagian
+        judul="Kirim otomatis"
+        teks={halangan ?? "Leads di antrean disapa satu per satu dengan jeda acak 1 sampai 3 menit."}
+        aksi={
         <button
           type="button"
           role="switch"
@@ -86,11 +86,12 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, perkiraan, halangan 
           aria-label="Kirim otomatis"
           disabled={sibuk || (!nyala && !!halangan)}
           onClick={() => (nyala ? simpan({ ...tersimpan, aktif: false }) : setYakin(true))}
-          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors before:absolute before:-inset-2 disabled:opacity-60 ${nyala ? "bg-accent" : "bg-line-strong"}`}
+          className={`relative h-[34px] w-[60px] shrink-0 rounded-full transition-colors before:absolute before:-inset-2 disabled:opacity-60 ${nyala ? "bg-accent" : "bg-line-strong"}`}
         >
-          <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white transition-transform ${nyala ? "translate-x-5" : ""}`} />
+          <span className={`absolute top-1 left-1 size-[26px] rounded-full bg-white transition-transform ${nyala ? "translate-x-[26px]" : ""}`} />
         </button>
-      </div>
+        }
+      />
       {rem && !nyala && (
         <p role="alert" className="t-ik mt-4 flex items-start gap-2 rounded-[14px] bg-danger-soft px-5 py-4 text-danger">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> Berhenti sendiri: {rem}. Cek isi pesan dan jenis usahanya sebelum menyalakan lagi.
@@ -115,15 +116,15 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, perkiraan, halangan 
           </div>
         </div>
       )}
-      <dl>
+      <dl className="grid grid-cols-3 gap-2 sm:gap-3">
         {[
           ["Terkirim hari ini", `${angka(hari.terkirim)} / ${angka(tersimpan.batasHari)}`],
           ["Dibalas hari ini", angka(hari.dibalas)],
           ["Di antrean", angka(antre)],
         ].map(([k, v]) => (
-          <div key={k} className="flex min-h-[76px] items-center justify-between gap-4 border-b border-line">
-            <dt className="t-lb">{k}</dt>
-            <dd className="t-k tabular-nums">{v}</dd>
+          <div key={k} className="min-w-0 rounded-[14px] bg-santan px-3 py-3 sm:px-4 sm:py-3.5">
+            <dt className="t-ik text-muted">{k}</dt>
+            <dd className="t-k mt-1 tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
@@ -133,9 +134,9 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, perkiraan, halangan 
           e.preventDefault();
           simpan(s);
         }}
-        className="max-w-xl pt-5"
+        className="pt-6"
       >
-        <div className="space-y-5">
+        <div className="grid gap-5 sm:grid-cols-3">
           <div>
             <label htmlFor="leads-batas" className="label">
               Maksimal pesan per hari

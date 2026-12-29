@@ -40,7 +40,7 @@ export function TabCrm({ aktif }: { aktif: "akun" | "inbox" | "resmi" }) {
 /** Kepala halaman CRM beserta tabnya. */
 export function KepalaCrm({ aktif, children }: { aktif: "akun" | "resmi"; children: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-col">
+    <div className="mb-5 flex flex-col">
       <KepalaHalaman judul="CRM" teks={children} />
       <div className="-mt-2 flex lg:-mt-3">
         <TabCrm aktif={aktif} />

@@ -102,7 +102,7 @@ export function PilihPenggunaFitur({ awal, total, global }: { awal: BarisPenggun
           ))}
         </ul>
       ) : (
-        <p className="t-in border-y border-line py-7 text-muted">
+        <p className="kosong t-in text-muted">
           {sibuk ? "Memuat…" : kata ? `Tidak ada akun yang cocok dengan "${kata}".` : "Belum ada akun dengan aturan khusus atau akses portal. Cari akun di atas."}
         </p>
       )}

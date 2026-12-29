@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronDown } from "@/components/ikon";
-import { kelasBaris, kelasButir, kelasSegmen } from "@/components/pola";
+import { kelasButir, kelasSegmen } from "@/components/pola";
 
 /** Tab halaman Follow-up WA: akun gratis yang kuotanya habis | prospek yang diam | jalur WhatsApp (Baileys / resmi). */
 export function TabFollowup({ aktif }: { aktif: "akun" | "prospek" | "jalur" }) {
@@ -10,7 +10,7 @@ export function TabFollowup({ aktif }: { aktif: "akun" | "prospek" | "jalur" }) 
     { id: "jalur", href: "/admin/followup/jalur", label: "Jalur WhatsApp" },
   ] as const;
   return (
-    <nav aria-label="Jenis follow-up" className={`${kelasSegmen} mb-8`}>
+    <nav aria-label="Jenis follow-up" className={`${kelasSegmen} mb-5`}>
       {tab.map((t) => (
         <Link key={t.id} prefetch={false} href={t.href} aria-current={aktif === t.id ? "page" : undefined} data-analitik={`Follow-up: tab ${t.label}`} className={kelasButir(aktif === t.id)}>
           {t.label}
@@ -23,15 +23,14 @@ export function TabFollowup({ aktif }: { aktif: "akun" | "prospek" | "jalur" }) 
 /** Label status (dipakai ketiga tab). */
 export const kelasLabel = "t-lm inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2.5 whitespace-nowrap";
 
-/** Satu angka keadaan mesin sebagai baris: nama + keterangan di kiri, nilainya di kanan. */
+/** Satu angka keadaan mesin; berjajar di dalam <dl className={kelasKeadaan}>. */
+export const kelasKeadaan = "grid grid-cols-2 gap-3 lg:grid-cols-4";
 export function BarisKeadaan({ judul, isi, catatan }: { judul: string; isi: string; catatan: string }) {
   return (
-    <div className={`${kelasBaris} justify-between`}>
-      <dt className="min-w-0">
-        <span className="t-lb block">{judul}</span>
-        <span className="t-in block text-muted">{catatan}</span>
-      </dt>
-      <dd className="t-k shrink-0 text-right tabular-nums">{isi}</dd>
+    <div className="flex min-w-0 flex-col rounded-[14px] bg-santan px-4 py-3.5">
+      <dt className="t-ik text-muted">{judul}</dt>
+      <dd className="t-k mt-1 tabular-nums">{isi}</dd>
+      <dd className="t-im mt-1 text-muted">{catatan}</dd>
     </div>
   );
 }

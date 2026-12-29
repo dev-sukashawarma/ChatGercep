@@ -35,7 +35,8 @@ export function InformasiUsaha({ numberId, topik, dokumen, total, batasUtuh }: {
           </>
         }
       />
-      <ul>
+      <section aria-label={t("Daftar Informasi Usaha", "Business Info list")} className="kartu-bagian">
+      <ul className="-my-3">
         {topik.map((k) => {
           const info = TOPIK.find((x) => x.kunci === k.kunci)!;
           const ada = !!k.dokumen || k.jumlah > 0;
@@ -67,6 +68,7 @@ export function InformasiUsaha({ numberId, topik, dokumen, total, batasUtuh }: {
           );
         })}
       </ul>
+      </section>
       {buka === "berkas" && (
         <Dialog judul={t("Berkas dan tulisan", "Files and notes")} lebar="min(760px, 100vw)" tutup={() => setBuka(null)}>
           <KnowledgePanel numberId={numberId} total={total} batasUtuh={batasUtuh} dokumen={dokumen} />

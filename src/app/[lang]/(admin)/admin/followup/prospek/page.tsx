@@ -13,7 +13,7 @@ import { MEREK } from "@/lib/merek";
 import { semuaNomor } from "@/lib/numbers";
 import { requireStaf } from "@/lib/session";
 import { nomorSinkronCg } from "@/lib/sinkron-cg";
-import { BarisKeadaan, Lipatan, TabFollowup, kelasLabel } from "../tab-followup";
+import { BarisKeadaan, Lipatan, TabFollowup, kelasLabel, kelasKeadaan } from "../tab-followup";
 import { TemplatCs } from "../templat-cs";
 import { FormProspek } from "./form-prospek";
 import { PratinjauProspek } from "./pratinjau-prospek";
@@ -71,8 +71,8 @@ async function Mesin() {
   const resmi = akun.setelan.lewat === "resmi";
   const jalan = m.setelan.aktif && !akun.rem && !akun.tahan && (resmi ? !!akun.resmi && !!akun.nomor : !!akun.nomor?.terhubung);
   return (
-    <div className="space-y-10">
-      <dl>
+    <div className="space-y-5">
+      <dl className={kelasKeadaan}>
         <BarisKeadaan
           judul="Status"
           isi={jalan ? "Berjalan" : akun.rem ? "Direm" : m.setelan.aktif ? "Tertahan" : "Mati"}
@@ -83,7 +83,7 @@ async function Mesin() {
         <BarisKeadaan judul="Jadi berlangganan" isi={String(m.berlangganan)} catatan={`${m.hitung.jalan ?? 0} siklus berjalan · ${m.hitung.stop ?? 0} minta berhenti`} />
       </dl>
       <section>
-        <JudulBagian judul="Pengaturan" />
+        <JudulBagian samping judul="Pengaturan" teks="Kapan, dari nomor mana, dan sebanyak apa pesannya dikirim. Tekan Simpan setelah mengubah." />
         <FormProspek awal={m.setelan} nomor={pilihan} nomorId={akun.setelan.nomorId} otomatisId={akun.setelan.nomorId ? null : (cg[0] ?? null)} resmi={resmi} />
       </section>
     </div>
@@ -134,7 +134,7 @@ async function Riwayat({ searchParams }: { searchParams: Promise<Record<string, 
         ))}
       </nav>
       {baris.length === 0 ? (
-        <p className="t-in border-y border-line py-7 text-muted">
+        <p className="kosong t-in text-muted">
           Belum ada follow-up prospek{status ? ` berstatus "${LABEL_STATUS_PROSPEK[status]}"` : ""}. Lead yang chat duluan lalu diam akan muncul di sini.
         </p>
       ) : (
@@ -212,7 +212,7 @@ async function Penjelasan() {
   const { setelan, csResmi } = await statusMesinFollowup();
   const resmi = setelan.lewat === "resmi";
   return (
-    <div>
+    <div className="space-y-5">
       <Lipatan judul={resmi ? "Isi tiap pesan" : "Teknik tiap pesan"}>
         <ul className="t-ik max-w-2xl space-y-3">
           {resmi
@@ -257,7 +257,7 @@ export default function HalamanFollowupProspek(props: PageProps<"/[lang]/admin/f
     <>
       <KepalaHalaman judul="Follow-up WhatsApp" teks={`${MEREK} menghubungi lagi calon pelanggan yang tanya harga lalu diam, sesuai isi chatnya.`} />
       <TabFollowup aktif="prospek" />
-      <div className="space-y-10">
+      <div className="space-y-5">
         <Suspense fallback={<div aria-hidden className="h-[520px] animate-denyut rounded-[20px] bg-subtle/60" />}>
           <Mesin />
         </Suspense>

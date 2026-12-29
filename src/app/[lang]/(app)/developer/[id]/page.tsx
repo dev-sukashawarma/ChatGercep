@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Download, FileText } from "@/components/ikon";
 import Link from "@/components/link";
-import { KepalaHalaman } from "@/components/pola";
+import { KepalaHalaman, JudulBagian, KotakInfo } from "@/components/pola";
 import { RENTANG_BATAS, type BatasApi, labelFitur, teksBatas } from "@/lib/api-def";
 import { teksHalaman } from "@/lib/bahasa-halaman";
 import { aplikasiMilikById, biayaEfektif, daftarInstalasi, daftarKunci, hargaEfektif, pengaturanApi, statusLisensi } from "@/lib/developer-api";
@@ -54,7 +54,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
   const fitur = a.status === "menunggu" || a.status === "ditolak" ? a.fitur_diminta : a.fitur;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       <div>
         <KepalaHalaman
           judul={a.nama}
@@ -83,17 +83,17 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
         </p>
       )}
 
-      <div className="space-y-10">
-        <div className="min-w-0 space-y-10">
+      <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {disetujui && (
             <section>
-              <h2 className="t-g">API key</h2>
-              <p className="t-in mt-0.5 max-w-2xl text-muted">
-                {t(
+              <JudulBagian
+                judul="API key"
+                teks={t(
                   "Satu key untuk aktivasi mesin dan untuk memanggil API dari aplikasi Anda. Simpan di server, jangan di aplikasi browser/HP.",
                   "One key to activate the engine and to call the API from your app. Keep it on your server, never in browser/mobile code.",
                 )}
-              </p>
+              />
               {kunci.length > 0 && (
                 <ul className="mt-3 border-t border-line">
                   {kunci.map((k) => {
@@ -123,10 +123,8 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
 
           {disetujui && (
             <section>
-              <h2 className="t-g">
-                {t("Pasang mesin di server Anda", "Install the engine on your server")}
-              </h2>
-              <ol className="t-in mt-4 space-y-4">
+              <JudulBagian judul={t("Pasang mesin di server Anda", "Install the engine on your server")} />
+              <ol className="t-in space-y-4">
                 <li className="flex gap-3">
                   <span className="t-lm grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-hover">1</span>
                   <span>
@@ -168,12 +166,10 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
 
           {disetujui && (
             <section>
-              <div className="border-b border-line pb-3">
-                <h2 className="t-g">{t("Instalasi mesin", "Engine installations")}</h2>
-                <p className="t-in text-muted">
-                  {t(`${instalasi.length} dari maks ${a.batas.instalasi} mesin`, `${instalasi.length} of max ${a.batas.instalasi} ${a.batas.instalasi === 1 ? "engine" : "engines"}`)}
-                </p>
-              </div>
+              <JudulBagian
+                judul={t("Instalasi mesin", "Engine installations")}
+                teks={t(`${instalasi.length} dari maks ${a.batas.instalasi} mesin`, `${instalasi.length} of max ${a.batas.instalasi} ${a.batas.instalasi === 1 ? "engine" : "engines"}`)}
+              />
               {instalasi.length ? (
                 <ul>
                   {instalasi.map((i) => (
@@ -196,14 +192,14 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
                   ))}
                 </ul>
               ) : (
-                <p className="t-in border-b border-line py-8 text-center text-muted">{t("Belum ada mesin yang aktif.", "No engine activated yet.")}</p>
+                <p className="kosong t-in text-muted">{t("Belum ada mesin yang aktif.", "No engine activated yet.")}</p>
               )}
             </section>
           )}
 
           <section>
-            <h2 className="t-g">{t("Detail pengajuan", "Application details")}</h2>
-            <dl className="t-in mt-3 space-y-2">
+            <JudulBagian judul={t("Detail pengajuan", "Application details")} />
+            <dl className="t-in space-y-2">
               <div>
                 <dt className="text-muted">{t("Kegunaan", "Purpose")}</dt>
                 <dd className="mt-0.5 whitespace-pre-line">{a.kegunaan}</dd>
@@ -224,11 +220,10 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
           </section>
         </div>
 
-        <div className="min-w-0 space-y-10">
+        <div className="min-w-0 space-y-5">
           <section>
-            <h2 className="t-g">{t("Fitur", "Features")}</h2>
-            <p className="t-in text-muted">{a.status === "menunggu" || a.status === "ditolak" ? t("Yang diminta", "Requested") : t("Yang dibuka untuk aplikasi ini", "Opened for this app")}</p>
-            <ul className="mt-3 flex flex-wrap gap-1.5">
+            <JudulBagian judul={t("Fitur", "Features")} teks={a.status === "menunggu" || a.status === "ditolak" ? t("Yang diminta", "Requested") : t("Yang dibuka untuk aplikasi ini", "Opened for this app")} />
+            <ul className="flex flex-wrap gap-1.5">
               {fitur.map((f) => (
                 <li key={f} className="t-lm inline-flex h-7 items-center rounded-lg bg-accent-soft px-2.5 text-accent-hover">
                   {labelFitur(f)}
@@ -239,12 +234,12 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
 
           {disetujui && (
             <section>
-              <h2 className="t-g">{t("Biaya", "Pricing")}</h2>
+              <JudulBagian judul={t("Biaya", "Pricing")} />
               {biaya === "gratis" ? (
-                <p className="t-h mt-2">{t("Gratis", "Free")}</p>
+                <p className="t-h">{t("Gratis", "Free")}</p>
               ) : (
                 <>
-                  <p className="t-h mt-2 tabular-nums">
+                  <p className="t-h tabular-nums">
                     Rp{angka(harga)}
                     <span className="t-ik text-muted"> / {t("30 hari", "30 days")}</span>
                   </p>
@@ -265,15 +260,11 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
 
           {disetujui && (
             <section>
-              <h2 className="t-g">{t("Batas", "Limits")}</h2>
-              <dl className="mt-3 border-t border-line">
-                {(Object.keys(RENTANG_BATAS) as (keyof BatasApi)[]).map((k) => (
-                  <div key={k} className="t-in flex min-h-13 items-center justify-between gap-3 border-b border-line py-2">
-                    <dt className="text-muted">{b === "en" ? LABEL_BATAS_EN[k] : RENTANG_BATAS[k].label}</dt>
-                    <dd className="t-ln tabular-nums">{teksBatas(a.batas[k], b === "en")}</dd>
-                  </div>
-                ))}
-              </dl>
+              <JudulBagian judul={t("Batas", "Limits")} />
+              <KotakInfo
+                kolom={3}
+                data={(Object.keys(RENTANG_BATAS) as (keyof BatasApi)[]).map((k) => ({ label: b === "en" ? LABEL_BATAS_EN[k] : RENTANG_BATAS[k].label, nilai: teksBatas(a.batas[k], b === "en") }))}
+              />
             </section>
           )}
         </div>

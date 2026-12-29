@@ -13,14 +13,14 @@ export function FormPengaturanSandbox({ aktif, hari, port }: { aktif: boolean; h
   return (
     <form action={aksi} className="space-y-4">
       <input type="hidden" name="aktif" value={nyala ? "on" : ""} />
-      <div className="flex min-h-20 items-center justify-between gap-4 border-y border-line py-3">
+      <div className="flex items-start justify-between gap-4 rounded-[14px] bg-santan px-4 py-3.5">
         <div>
-          <p className="t-lb">Sandbox dinyalakan</p>
+          <p className="t-ln">Sandbox dinyalakan</p>
           <p className="t-ik text-muted">Mati = akun tidak bisa membuat/memperpanjang sandbox, dan mesin sandbox berhenti melayani saat menyala berikutnya (WhatsApp tetap tersambung).</p>
         </div>
         <Saklar aktif={nyala} onUbah={setNyala} label="Sandbox dinyalakan" />
       </div>
-      <div className="space-y-5">
+      <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="sandbox-hari" className="label">
             Masa key sandbox (hari)
@@ -108,7 +108,7 @@ export function FormFiturSandbox({ id, khusus, fitur, global }: { id: number; kh
                 <legend className="t-lk">{g.label}</legend>
                 <div className="mt-1">
                   {g.fitur.map((f) => (
-                    <label key={f.kode} className="t-ik flex min-h-11 cursor-pointer items-center gap-3 border-b border-line py-2">
+                    <label key={f.kode} className="opsi">
                       <input type="checkbox" className="size-5 shrink-0 accent-[var(--c-accent)]" checked={pilih.has(f.kode)} onChange={(e) => ubah(f.kode, e.target.checked)} />
                       <span>
                         {f.label} <code className="t-im font-mono text-faint">{f.kode}</code>

@@ -102,7 +102,7 @@ async function Isi() {
   ];
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       {/* 1. Kehilangan yang sedang terjadi */}
       <section>
         <KepalaHalaman
@@ -147,15 +147,17 @@ async function Isi() {
               : t("Selama free trial, AI sudah bekerja untuk Anda", "During the free trial, the AI worked for you")
           }
         />
-        <ul>
+        <dl className={`grid grid-cols-2 gap-3 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 ${stat.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
           {stat.map((s) => (
-            <li key={s.label} className="flex min-h-[76px] items-center gap-4 border-b border-line py-3">
-              <s.ikon className="size-6 shrink-0 text-accent" aria-hidden />
-              <p className="t-in min-w-0 flex-1">{s.label}</p>
-              <p className="t-h shrink-0 text-accent tabular-nums">{s.nilai}</p>
-            </li>
+            <div key={s.label} className="flex min-w-0 flex-col-reverse justify-end rounded-[14px] bg-santan px-4 py-3.5">
+              <dt className="t-ik mt-1 text-muted">{s.label}</dt>
+              <dd className="t-h flex items-center justify-between gap-2 text-accent tabular-nums">
+                {s.nilai}
+                <s.ikon className="size-6 shrink-0" aria-hidden />
+              </dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </section>
 
       <section>
@@ -210,18 +212,18 @@ async function Isi() {
       <HitungPaket paket={data.paket} chatAwal={data.pesanPerHari} kurs={kurs} />
 
       {/* 5. Rasa aman membayar */}
-      <section>
-        <ul>
+      <section className="kartu-bagian">
+        <ul className="grid gap-3 md:grid-cols-3">
           {[
             { ikon: Zap, judul: t("AI langsung aktif", "AI back on instantly"), isi: t("begitu pembayaran lunas, tanpa scan ulang", "as soon as payment clears, no rescan") },
             { ikon: BadgeCheck, judul: t("Tanpa kontrak", "No contract"), isi: t("tanpa tagihan otomatis, perpanjang kapan saja", "no auto-billing, renew anytime") },
             { ikon: Lock, judul: t("Data tetap privat", "Your data stays private"), isi: t("percakapan hanya terlihat di akun Anda", "conversations only show in your account") },
           ].map((x) => (
-            <li key={x.judul} className="flex min-h-[76px] items-center gap-4 border-b border-line py-3">
+            <li key={x.judul} className="flex items-start gap-3 rounded-[14px] bg-santan px-4 py-3.5">
               <x.ikon className="size-6 shrink-0 text-accent" aria-hidden />
               <div className="min-w-0">
-                <p className="t-lb">{x.judul}</p>
-                <p className="t-in text-muted">{x.isi}</p>
+                <p className="t-ln">{x.judul}</p>
+                <p className="t-ik text-muted">{x.isi}</p>
               </div>
             </li>
           ))}

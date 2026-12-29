@@ -33,7 +33,7 @@ async function IsiAdminAfiliasi() {
   const riwayatSelesai = penarikan.filter((p) => p.status !== "menunggu");
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       {/* Metrik Ringkasan */}
       <section aria-label="Ringkasan Afiliasi" className="grid gap-4 lg:grid-cols-2">
         <KartuGrafik latar="putih" judul="Komisi" kanan={<p className="t-ik text-muted">Total dibagikan Rp{angka(s.totalKomisiDibagikan)}</p>}>
@@ -68,7 +68,7 @@ async function IsiAdminAfiliasi() {
           aksi={<span className="t-lm inline-flex h-7 items-center rounded-lg bg-subtle px-2.5 text-muted tabular-nums">{antreanMenunggu.length} menunggu</span>}
         />
         {antreanMenunggu.length === 0 ? (
-          <p className="t-in border-y border-line py-7 text-muted">Tidak ada pengajuan penarikan yang menunggu diproses.</p>
+          <p className="kosong t-in text-muted">Tidak ada pengajuan penarikan yang menunggu diproses.</p>
         ) : (
           <ul data-analitik-privat className="border-t border-line">
             {antreanMenunggu.map((p) => (
@@ -112,7 +112,7 @@ async function IsiAdminAfiliasi() {
         <JudulBagian judul={`Daftar mitra afiliator (${afiliator.length})`} />
 
         {afiliator.length === 0 ? (
-          <p className="t-in border-y border-line py-7 text-muted">Belum ada pengguna yang mendaftar program afiliasi.</p>
+          <p className="kosong t-in text-muted">Belum ada pengguna yang mendaftar program afiliasi.</p>
         ) : (
           <>
           {/* HP: kartu per mitra, tombol tindakan langsung terlihat tanpa geser tabel. */}
@@ -213,7 +213,7 @@ async function IsiAdminAfiliasi() {
       <section>
         <JudulBagian judul="Komisi afiliasi terbaru" />
         {komisiTerbaru.length === 0 ? (
-          <p className="t-in border-y border-line py-7 text-muted">Belum ada transaksi yang menghasilkan komisi afiliasi.</p>
+          <p className="kosong t-in text-muted">Belum ada transaksi yang menghasilkan komisi afiliasi.</p>
         ) : (
           <ul data-analitik-privat className="border-t border-line">
             {komisiTerbaru.map((k) => (
@@ -239,7 +239,7 @@ async function IsiAdminAfiliasi() {
       <section>
         <JudulBagian judul="Riwayat penarikan diproses" />
         {riwayatSelesai.length === 0 ? (
-          <p className="t-in border-y border-line py-7 text-muted">Belum ada riwayat penarikan yang selesai diproses.</p>
+          <p className="kosong t-in text-muted">Belum ada riwayat penarikan yang selesai diproses.</p>
         ) : (
           <ul data-analitik-privat className="border-t border-line">
             {riwayatSelesai.map((p) => {

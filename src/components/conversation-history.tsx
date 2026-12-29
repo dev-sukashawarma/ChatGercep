@@ -641,10 +641,10 @@ export function HapusSemuaChat({ numberId, total }: { numberId: number; total: n
   const { b, t } = useBahasa();
   if (total === 0) return null;
   return (
-    <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-t border-line py-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">
       <div className="min-w-[16rem] flex-1">
-        <p className="t-lb">{t("Hapus semua chat", "Delete all chats")}</p>
-        <p className="t-in text-muted">{t("Riwayat chat nomor ini di dashboard terhapus. Chat di HP Anda tidak berubah.", "This number's chat history in the dashboard is deleted. Chats on your phone stay as they are.")}</p>
+        <p className="t-ln">{t("Hapus semua chat", "Delete all chats")}</p>
+        <p className="t-ik text-muted">{t("Riwayat chat nomor ini di dashboard terhapus. Chat di HP Anda tidak berubah.", "This number's chat history in the dashboard is deleted. Chats on your phone stay as they are.")}</p>
       </div>
       <TombolKonfirmasi
         label={t("Hapus semua chat", "Delete all chats")}

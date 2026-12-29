@@ -212,7 +212,7 @@ function DialogSalin({ numberId, produk, pintar, awal, tutup }: { numberId: numb
                       const on = ke.includes(x.id);
                       return (
                         <li key={x.id}>
-                          <label className="flex min-h-[76px] cursor-pointer items-center gap-3 border-b border-line py-3">
+                          <label className="opsi">
                             <input type="checkbox" checked={on} onChange={() => ubahKe(x.id)} className="peer sr-only" />
                             <Kotak on={on} />
                             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-muted">

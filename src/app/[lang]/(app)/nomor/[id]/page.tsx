@@ -170,7 +170,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
             id: "pelanggan" as const,
             teks: { id: "Siapa yang chat, siapa yang siap beli, dan seberapa banyak yang terjawab.", en: "Who messaged, who's ready to buy, and how many got an answer." },
             isi: (
-              <div className="space-y-10">
+              <div className="space-y-5">
                 <StatPeriodeNomor numberId={id} b={b} hariIni={hariIni} tetap={angkaPeriode} pelangganTotal={ringkasanChat.total_percakapan} masukTotal={ringkasanChat.total_masuk} aiTotal={ringkasanChat.total_bot} manusiaTotal={ringkasanChat.total_manusia} />
                 {lihatChat && fiturBoleh("percakapan") && (
                   <Suspense fallback={<div aria-hidden className="h-80 animate-denyut rounded-[20px] bg-subtle" />}>
@@ -190,7 +190,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
             id: "knowledge" as const,
             isi: kunci(
               "knowledge",
-              <div className="space-y-10">
+              <div className="space-y-5">
                 <InformasiUsaha
                   numberId={nomor.id}
                   topik={topik}
@@ -213,7 +213,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
             isi: kunci(
               "katalog",
               pintar.aktif && sapaan ? (
-                <div className="space-y-10">
+                <div className="space-y-5">
                   <KartuSapaan numberId={nomor.id} awal={sapaan} produk={produk} terkirim={sapaanTerkirim} />
                   {telegram && <KartuTelegram awal={telegram} />}
                 </div>
@@ -229,7 +229,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
             teks: { id: "Gaya bicara AI, kapan ia mengambil alih, dan siapa yang tidak perlu dibalas.", en: "How the AI talks, when it steps in, and who it should leave alone." },
             isi: kunci(
               "bot",
-              <div className="space-y-10">
+              <div className="space-y-5">
                 <div data-tur="pengaturan">
                   <NumberSettings
                     id={nomor.id}
@@ -285,7 +285,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
             teks: { id: "AI menyapa lagi pelanggan yang diam dan pembeli lama.", en: "The AI checks back with quiet customers and past buyers." },
             isi: kunci(
               "followup",
-              <div className="space-y-10">
+              <div className="space-y-5">
                 <Suspense fallback={<div aria-hidden className="h-[520px] animate-denyut rounded-[20px] bg-subtle" />}>
                   <TabFollowup nomor={nomor} user={user} />
                 </Suspense>
@@ -301,7 +301,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
             id: "koneksi" as const,
             teks: { id: `Sambungan WhatsApp nomor ${nomor.label}.`, en: `The WhatsApp connection of ${nomor.label}.` },
             isi: (
-              <div className="space-y-10">
+              <div className="space-y-5">
                 {/* Staf yang membuka nomor pengguna lain: jalan kembali ke halaman pengguna itu. */}
                 {admin && !milikSendiri && nomor.user_id !== null && (
                   <Link href={`/admin/pengguna/${nomor.user_id}`} className="t-lk inline-flex items-center gap-1 text-accent hover:underline">
@@ -309,17 +309,17 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
                   </Link>
                 )}
                 {fiturBoleh("bot") && (
-                  <div className="flex min-h-20 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-y border-line py-3">
+                  <div className="kartu-bagian flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                     <div className="min-w-0">
-                      <p className="t-lb">{t("Balasan AI", "AI replies")}</p>
-                      <p className="t-in text-muted">{t("Saat mati, chat tetap masuk tetapi tidak dijawab AI.", "When off, chats still come in but the AI doesn't answer.")}</p>
+                      <h2 className="t-k">{t("Balasan AI", "AI replies")}</h2>
+                      <p className="t-ik mt-1 text-muted">{t("Saat mati, chat tetap masuk tetapi tidak dijawab AI.", "When off, chats still come in but the AI doesn't answer.")}</p>
                     </div>
                     <SaklarAi key={`${nomor.id}-${nomor.bot_aktif}`} id={nomor.id} aktif={nomor.bot_aktif} label={nomor.label} adaKnowledge={adaKnowledge} adaKuota={adaKuota} />
                   </div>
                 )}
                 {kunci(
                   "nomor",
-                  <div className="space-y-10" data-tur="koneksi">
+                  <div className="space-y-5" data-tur="koneksi">
                     {nomor.jalur !== "resmi" && <ConnectionCard id={nomor.id} />}
                     <Suspense fallback={nomor.jalur === "resmi" ? <div aria-hidden className="h-[360px] animate-denyut rounded-[20px] bg-subtle" /> : null}>
                       <KartuJalur nomor={nomor} admin={admin} />
@@ -335,7 +335,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
                 )}
                 {/* Kesehatan sistem (status mesin AI, galat) hanya untuk staf. */}
                 {admin && <PanelSistem botAktif={nomor.bot_aktif && siap ? 1 : 0} total={1} dokumen={dokumen.length} karakter={total} />}
-                <div>
+                <div className="kartu-bagian divide-y divide-line">
                   {lihatChat && <HapusSemuaChat numberId={nomor.id} total={ringkasanChat.total_percakapan} />}
                   <HapusNomor id={nomor.id} />
                 </div>

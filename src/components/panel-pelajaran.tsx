@@ -52,11 +52,11 @@ export function PanelPelajaran({
   };
 
   return (
-    <section className="space-y-8">
-      <div className="flex min-h-20 items-center justify-between gap-4 border-b border-line py-3">
+    <div className="space-y-5">
+      <section className="kartu-bagian flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="t-lb">{t("Belajar dari balasan manusia", "Learn from human replies")}</h2>
-          <p className="t-in text-muted">
+          <h2 className="t-k">{t("Belajar dari balasan manusia", "Learn from human replies")}</h2>
+          <p className="t-ik mt-1 text-muted">
             {aktif
               ? t(
                   "Saat Anda membalas sendiri dari HP, balasan itu diingat dan dipakai AI untuk pertanyaan serupa dari pelanggan lain.",
@@ -78,9 +78,9 @@ export function PanelPelajaran({
             })
           }
         />
-      </div>
+      </section>
 
-      <div>
+      <section>
         <JudulBagian
           judul={t(`Balasan dipelajari (${angka(total, b)})`, `Learned replies (${angka(total, b)})`)}
           aksi={
@@ -104,14 +104,14 @@ export function PanelPelajaran({
           }
         />
         {daftar.length === 0 ? (
-          <p className="t-in border-y border-line py-8 text-muted">
+          <p className="kosong t-in text-muted">
             {t(
               'Belum ada. Balasan Anda dari HP yang cukup berisi (mis. nomor rekening, cara pemesanan, kebijakan) akan muncul di sini. Balasan pendek seperti "ok kak" dilewati.',
               'Nothing yet. Substantial replies you send from your phone (e.g. bank account details, how to order, policies) will show up here. Short replies like "ok, thanks" are skipped.'
             )}
           </p>
         ) : (
-          <ul data-analitik-privat className="border-t border-line">
+          <ul data-analitik-privat>
             {daftar.map((p) => (
               <Baris key={p.id} p={p} numberId={numberId} kini={kini} onHapus={() => buang(p.id)} />
             ))}
@@ -132,8 +132,8 @@ export function PanelPelajaran({
             )}
           </p>
         </details>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 

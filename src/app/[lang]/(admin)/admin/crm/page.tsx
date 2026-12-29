@@ -70,8 +70,8 @@ async function DaftarCrm({ searchParams }: { searchParams: Promise<Record<string
   ];
 
   return (
-    <div className="space-y-6">
-      <section aria-label="Pengaman chat" className={`rounded-[14px] px-5 py-4 ${sisa === 0 ? "bg-kunyit-soft" : "bg-santan"}`}>
+    <div className="space-y-5">
+      <section aria-label="Pengaman chat" className={`rounded-[20px] px-4 py-4 sm:px-6 sm:py-5 ${sisa === 0 ? "bg-kunyit-soft" : "bg-santan"}`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
             <p className="t-ln flex items-center gap-2">
@@ -97,7 +97,7 @@ async function DaftarCrm({ searchParams }: { searchParams: Promise<Record<string
           </p>
         </details>
       </section>
-      <section className="min-w-0">
+      <section className="kartu-bagian">
         <div className="space-y-3 pb-4">
           <nav aria-label="Saring keadaan" className={kelasSegmen}>
             {tab.map((t) => (
@@ -213,7 +213,7 @@ async function DaftarCrm({ searchParams }: { searchParams: Promise<Record<string
               </li>
             );
           })}
-          {daftar.length === 0 && <li className="t-in border-b border-line py-7 text-muted">Tidak ada pengguna di keadaan ini.</li>}
+          {daftar.length === 0 && <li className="kosong t-in text-muted">Tidak ada pengguna di keadaan ini.</li>}
         </ul>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-4">

@@ -71,11 +71,11 @@ export function LangkahMulai({
   // Semua beres: cukup satu baris; uji coba tetap bisa dibuka dari sini.
   if (beres === wajib)
     return (
-      <section className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3">
+      <section className="kartu-bagian flex flex-wrap items-center gap-x-4 gap-y-3">
         <CentangIsi className="size-6 shrink-0 text-accent" aria-hidden />
         <div className="min-w-[13rem] flex-1">
-          <h2 className="t-lb">{t("Langkah memulai selesai", "Setup complete")}</h2>
-          <p className="t-in text-muted">{t("Balasan otomatis menyala.", "Auto-reply is on.")}</p>
+          <h2 className="t-k">{t("Langkah memulai selesai", "Setup complete")}</h2>
+          <p className="t-ik text-muted">{t("Balasan otomatis menyala.", "Auto-reply is on.")}</p>
         </div>
         <button type="button" onClick={() => bukaTabNomor("uji-bot")} className="btn btn-ghost btn-kecil">
           {t("Coba tanya AI", "Try the AI")}

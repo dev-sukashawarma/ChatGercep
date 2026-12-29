@@ -78,7 +78,7 @@ export function KotakKlaimVoucher({ voucherEmail = [], ringkas = false }: Props)
   const mendesak = daftarBelumDiklaim.length > 0 || Boolean(voucherDariUrl) || Boolean(sukses);
 
   return (
-    <div id="klaim-voucher" className={mendesak ? "space-y-4 rounded-[14px] bg-santan px-5 py-4" : "order-1 border-b border-line pb-5"}>
+    <div id="klaim-voucher" className={mendesak ? "space-y-4 rounded-[20px] bg-santan px-4 py-4 sm:px-6 sm:py-5" : "kartu-bagian order-1"}>
       {sukses && (
         <Pemberitahuan
           jenis="hijau"
@@ -149,7 +149,7 @@ export function KotakKlaimVoucher({ voucherEmail = [], ringkas = false }: Props)
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
         <div className="min-w-0 lg:w-[300px] lg:shrink-0">
-          <h2 className="t-lb flex flex-wrap items-center gap-2">
+          <h2 className="t-k flex flex-wrap items-center gap-2">
             {t("Punya Voucher Panduan / Promo?", "Have a Guide / Promo Voucher?")}
             {(daftarBelumDiklaim.length > 0 || voucherDariUrl) && !sukses && (
               <span className="t-lm inline-flex h-7 items-center gap-1 rounded-lg bg-accent-soft px-2.5 text-accent-hover">

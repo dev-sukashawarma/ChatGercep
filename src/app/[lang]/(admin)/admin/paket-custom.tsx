@@ -827,7 +827,7 @@ export function Chip({ aktif, onClick, children }: { aktif: boolean; onClick: ()
       type="button"
       aria-pressed={aktif}
       onClick={onClick}
-      className={`min-h-9 rounded-lg border px-3 py-1 t-lk tabular-nums transition-colors sm:min-h-0 ${aktif ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:border-line-strong hover:text-fg"}`}
+      className={`min-h-[38px] rounded-[10px] border px-3.5 t-lk tabular-nums transition-colors ${aktif ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:border-line-strong hover:text-fg"}`}
     >
       {children}
     </button>

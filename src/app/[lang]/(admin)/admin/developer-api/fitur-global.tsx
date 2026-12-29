@@ -118,14 +118,14 @@ export function FormFiturGlobal({
         </>
       )}
       {!ikutGlobal && [...pilih].map((k) => <input key={k} type="hidden" name="fitur" value={k} />)}
-      <div className="flex flex-col gap-3 pb-3">
+      <div className="kartu-bagian flex flex-col gap-4">
         <div className="min-w-0">
           {pengguna ? (
             <>
-              <h2 className="t-g truncate" data-analitik-privat>
+              <h2 className="t-k truncate" data-analitik-privat>
                 Fitur untuk {namaAkun}
               </h2>
-              <p className="t-in text-muted" data-analitik-privat>
+              <p className="t-ik mt-1 text-muted" data-analitik-privat>
                 {pengguna.email} ·{" "}
                 <span className="t-ln text-fg tabular-nums">
                   {tampil.size} dari {total}
@@ -135,8 +135,8 @@ export function FormFiturGlobal({
             </>
           ) : (
             <>
-              <h2 className="t-g">Fitur yang dibagikan</h2>
-              <p className="t-in text-muted">
+              <h2 className="t-k">Fitur yang dibagikan</h2>
+              <p className="t-ik mt-1 text-muted">
                 <span className="t-ln text-fg tabular-nums">
                   {pilih.size} dari {total}
                 </span>{" "}
@@ -146,7 +146,7 @@ export function FormFiturGlobal({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <label className="relative block w-full max-w-xl lg:w-80">
+          <label className="relative block w-full lg:w-80">
             <span className="sr-only">Cari fitur</span>
             <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" aria-hidden />
             <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari fitur / endpoint…" className="field !pl-12" />
@@ -161,7 +161,7 @@ export function FormFiturGlobal({
       </div>
 
       {pengguna && (
-        <div className="flex flex-col gap-2 border-t border-line py-3">
+        <div className="kartu-bagian mt-5 flex flex-col gap-2">
           <div role="radiogroup" aria-label="Sumber fitur akun ini" className={`${kelasSegmen} self-start`}>
             {(["global", "khusus"] as const).map((m) => (
               <button
@@ -184,7 +184,7 @@ export function FormFiturGlobal({
         </div>
       )}
       {pengguna && !pengguna.akses_api && (
-        <p className="t-ik mb-3 flex items-start gap-2 rounded-[14px] bg-kunyit-soft px-5 py-4 text-kunyit-tua">
+        <p className="t-ik mt-5 flex items-start gap-2 rounded-[14px] bg-kunyit-soft px-5 py-4 text-kunyit-tua">
           <AlertTriangle className="mt-px size-4 shrink-0" aria-hidden />
           <span>
             Akun ini belum punya akses portal Developer API, jadi belum bisa mengajukan aplikasi. Nyalakan di tab{" "}
@@ -203,8 +203,8 @@ export function FormFiturGlobal({
             const nyala = kodeGrup.filter((k) => tampil.has(k)).length;
             const semua = nyala === kodeGrup.length;
             return (
-              <section key={g.kode} aria-labelledby={`grup-${g.kode}`} className="pt-6">
-                <div className="flex items-end justify-between gap-3 border-b border-line pb-2">
+              <section key={g.kode} aria-labelledby={`grup-${g.kode}`} className="kartu-bagian mt-5">
+                <div className="flex items-start justify-between gap-3 pb-4">
                   <div className="min-w-0">
                     <h3 id={`grup-${g.kode}`} className="t-k flex items-center gap-2">
                       {g.label}
@@ -220,7 +220,7 @@ export function FormFiturGlobal({
                     </button>
                   )}
                 </div>
-                <div>
+                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                   {g.fitur.map((f) => {
                     const cek = tampil.has(f.kode);
                     const pakai = pemakaian[f.kode] ?? 0;
@@ -230,7 +230,7 @@ export function FormFiturGlobal({
                     return (
                       <label
                         key={f.kode}
-                        className={`flex items-start gap-3 border-b border-line py-3 ${ikutGlobal ? "cursor-default opacity-75" : "cursor-pointer"}`}
+                        className={`opsi ${ikutGlobal ? "cursor-default! opacity-75" : ""}`}
                       >
                         <input
                           type="checkbox"
@@ -242,7 +242,7 @@ export function FormFiturGlobal({
                         />
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="t-lb">{f.label}</span>
+                            <span className="t-ln">{f.label}</span>
                             <code className="t-im rounded bg-subtle px-1.5 py-px text-muted">{f.kode}</code>
                             {!pengguna && pakai > 0 && <span className="t-lm text-muted">· dipakai {pakai.toLocaleString("id-ID")} aplikasi</span>}
                             {beda === "tambah" && <span className="t-lm rounded-lg bg-accent-soft px-2 py-0.5 text-accent-hover">Di luar global</span>}

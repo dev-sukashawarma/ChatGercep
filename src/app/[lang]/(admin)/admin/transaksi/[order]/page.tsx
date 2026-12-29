@@ -29,7 +29,7 @@ const waktuLengkap = (d: number) => `${tanggal(d)}, ${jamWib(d)} WIB`;
 
 function Baris({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-4">
+    <div className="flex min-w-0 flex-col gap-1">
       <dt className="t-ik text-muted">{label}</dt>
       <dd className="t-in min-w-0 break-words">{children}</dd>
     </div>
@@ -55,7 +55,6 @@ async function Isi({ params }: { params: Promise<{ order: string }> }) {
   if (t.langganan_sampai) jejak.push({ label: t.langganan_sampai > kini ? "Paket aktif sampai" : "Paket berakhir", waktu: t.langganan_sampai, nada: t.langganan_sampai > kini ? "baik" : "netral" });
   jejak.sort((a, b) => a.waktu - b.waktu);
 
-  const bagian = "pb-1";
   return (
     <div>
       <KepalaHalaman
@@ -70,11 +69,11 @@ async function Isi({ params }: { params: Promise<{ order: string }> }) {
           </span>
         }
       />
-      <div className="grid grid-cols-1 items-start gap-10 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-10">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-5">
           <section>
-            <JudulBagian judul="Rincian pembelian" className={bagian} />
-            <dl data-analitik-privat className="divide-y divide-line border-b border-line">
+            <JudulBagian judul="Rincian pembelian" />
+            <dl data-analitik-privat className="grid grid-cols-2 gap-x-5 gap-y-5 sm:gap-x-8 lg:grid-cols-3">
               <Baris label="Paket">
                 <span className="flex flex-wrap items-center gap-2">
                   <LencanaPaket tingkat={tingkat} nama={t.nama_paket} />
@@ -143,10 +142,10 @@ async function Isi({ params }: { params: Promise<{ order: string }> }) {
           </section>
         </div>
 
-        <div className="space-y-10">
+        <div className="space-y-5">
           <section data-analitik-privat>
             <JudulBagian judul="Pembeli" />
-            <div className="flex items-center gap-3 border-y border-line py-3.5">
+            <div className="flex items-center gap-3">
               <Avatar nama={t.nama_user || t.email} />
               <div className="min-w-0">
                 <p className="t-lb truncate">{t.nama_user || "(tanpa nama)"}</p>

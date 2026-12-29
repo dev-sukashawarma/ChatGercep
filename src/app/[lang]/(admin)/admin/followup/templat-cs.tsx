@@ -31,14 +31,16 @@ export async function TemplatCs({ kode }: { kode: readonly KodeCs[] }) {
           const x = ada.get(t.nama);
           const st = x ? (STATUS[x.status.toUpperCase()] ?? { teks: x.status, kelas: "bg-subtle text-muted" }) : { teks: "Belum diajukan", kelas: "bg-subtle text-muted" };
           return (
-            <li key={k} className="border-b border-line py-4">
+            <li key={k} className="grid gap-3 border-b border-line py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-12">
+              <div>
               <p className="flex flex-wrap items-center gap-2">
-                <span className="t-lb">{t.judul}</span>
+                <span className="t-ln">{t.judul}</span>
                 <span className={`${kelasLabel} ${st.kelas}`}>{st.teks}</span>
               </p>
-              <p className="t-in text-muted">{t.untuk}</p>
+              <p className="t-ik mt-1 text-muted">{t.untuk}</p>
               {x?.alasan && <p className="t-ik mt-1 text-danger">{x.alasan}</p>}
-              <div className="t-ik mt-3 ml-auto max-w-md rounded-2xl rounded-br-md bg-accent-soft px-4 py-3">
+              </div>
+              <div className="t-ik max-w-lg rounded-2xl rounded-tl-md bg-accent-soft px-4 py-3">
                 <p className="whitespace-pre-line">
                   {potongCs(t).map((p, i) =>
                     p.berubah ? (

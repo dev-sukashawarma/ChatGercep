@@ -157,7 +157,7 @@ async function Isi() {
         teks={<TeksStatusAi id={n.id} membalas={membalas} />}
         aksi={<SaklarAi key={n.id} id={n.id} aktif={n.bot_aktif} label={n.label} adaKnowledge={adaKnowledge} adaKuota={adaKuota} />}
       />
-      <div className="space-y-8">
+      <div className="space-y-5">
         <section aria-label={t("Kabar hari ini", "Today at a glance")} data-tur="ringkasan" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <KartuGrafik
             judul={t("Chat masuk hari ini", "Chats in today")}
@@ -227,7 +227,7 @@ function KerangkaBeranda() {
         <div className="h-[212px] animate-denyut rounded-[20px] bg-accent-soft/60" />
         <div className="h-[212px] animate-denyut rounded-[20px] border-[1.5px] border-line md:max-xl:col-span-2" />
       </div>
-      <div className="mt-8 h-7 w-64 animate-denyut rounded bg-subtle" />
+      <div className="mt-5 h-7 w-64 animate-denyut rounded bg-subtle" />
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="h-20 animate-denyut border-b border-line" />
       ))}

@@ -43,7 +43,7 @@ export function PanelKatalog({ numberId, produk, boleh, pintar = false, nomorLai
             </span>
           }
         />
-        <p className="t-in max-w-2xl text-muted">
+        <p className="t-in text-muted">
           {t(
             "Tambahkan produk lengkap dengan foto dan harga. Saat pelanggan minta katalog atau menanyakan produk, AI langsung mengirim daftar dan foto produknya di WhatsApp.",
             "Add products with photos and prices. When customers ask for the catalog or about a product, AI sends the list and product photos right in WhatsApp.",
@@ -77,9 +77,9 @@ export function PanelKatalog({ numberId, produk, boleh, pintar = false, nomorLai
     );
 
   return (
-    <section>
+    <section className="kartu-bagian">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="t-ik text-muted tabular-nums">
+        <p className="t-k tabular-nums">
           {t(`${produk.length} dari ${BATAS_KATALOG.produk} produk`, `${produk.length} of ${BATAS_KATALOG.produk} products`)}
         </p>
         <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
@@ -112,14 +112,14 @@ export function PanelKatalog({ numberId, produk, boleh, pintar = false, nomorLai
       )}
 
       {produk.length > 6 && (
-        <div className="relative mt-4 max-w-xl">
+        <div className="relative mt-4">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" aria-hidden />
           <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder={t("Cari produk…", "Search products…")} aria-label={t("Cari produk", "Search products")} className="field !pl-11" />
         </div>
       )}
 
       {produk.length === 0 ? (
-        <div className="mt-3 border-y border-line py-10 text-center">
+        <div className="kosong mt-4">
           <p className="t-lb">{t("Belum ada produk", "No products yet")}</p>
           <p className="t-in mt-1 text-muted">
             {t(
@@ -129,11 +129,11 @@ export function PanelKatalog({ numberId, produk, boleh, pintar = false, nomorLai
           </p>
         </div>
       ) : (
-        <ul data-analitik-privat className="mt-3 border-t border-line">
+        <ul data-analitik-privat className="mt-2">
           {tampil.map((p) => (
             <BarisProduk key={p.id} numberId={numberId} p={p} semua={produk} salin={nomorLain > 0} pertama={p.id === produk[0]?.id} terakhir={p.id === produk[produk.length - 1]?.id} bisaGeser={!q} ubah={() => setEdit(p)} pintar={pintar} bukaMateri={bukaMateri === p.id} />
           ))}
-          {!tampil.length && <li className="t-in border-b border-line py-8 text-center text-muted">{t("Tidak ada produk yang cocok.", "No matching products.")}</li>}
+          {!tampil.length && <li className="t-in py-8 text-center text-muted">{t("Tidak ada produk yang cocok.", "No matching products.")}</li>}
         </ul>
       )}
 

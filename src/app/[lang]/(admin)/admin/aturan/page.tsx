@@ -34,7 +34,7 @@ async function KartuRingkasPixel() {
   const px = await pengaturanMetaPixel();
   const aktif = px.aktif && Boolean(px.pixelId);
   return (
-    <div className="flex min-h-20 flex-wrap items-center gap-4 border-y border-line py-3">
+    <div className="flex flex-wrap items-center gap-4 rounded-[20px] border-[1.5px] border-line px-4 py-4 sm:px-6">
       <div className="min-w-0 flex-1">
         <p className="t-lb flex items-center gap-2">
           Meta Ads Pixel
@@ -62,15 +62,15 @@ export default function HalamanAturan() {
   return (
     <>
       <KepalaHalaman judul="Aturan" teks="Berlaku untuk semua akun dan bot: pendaftaran, kuota gratis, pengingat, dan perilaku AI." />
-      <div className="space-y-10">
+      <div className="space-y-5">
         <Suspense fallback={<div aria-hidden className="h-[700px] animate-denyut rounded-[20px] bg-subtle/60" />}>
           <IsiAturan />
         </Suspense>
         <Suspense fallback={<div aria-hidden className="h-[420px] animate-denyut rounded-[20px] bg-subtle/60" />}>
           <Pengaturan />
         </Suspense>
-        <div>
-          <Suspense fallback={<div aria-hidden className="h-20 animate-denyut border-y border-line" />}>
+        <div className="space-y-5">
+          <Suspense fallback={<div aria-hidden className="h-20 animate-denyut rounded-[20px] bg-subtle/60" />}>
             <KartuRingkasPixel />
           </Suspense>
           <details className="group border-b border-line">

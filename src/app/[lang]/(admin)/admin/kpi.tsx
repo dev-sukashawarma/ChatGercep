@@ -74,7 +74,7 @@ export async function KpiRingkasan() {
   ) as unknown as Record<Periode, DataMaskot>;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       <TurOtomatis nama="admin-rincian" langkah={TUR_ADMIN_RINCIAN} sudah={tur.includes("admin-rincian")} />
       {/* Poller status hanya untuk maskot (koneksi, kesehatan AI, detak balasan semua nomor): satu permintaan ringan per 20 dtk. */}
       <WaStatusProvider>
@@ -89,7 +89,8 @@ export async function KpiRingkasan() {
       </section>
 
       <section data-tur="admin-pendukung" aria-labelledby="judul-pendukung">
-        <JudulBagian id="judul-pendukung" judul="Angka pendukung" />
+        <JudulBagian id="judul-pendukung" judul="Angka pendukung" teks="Klik salah satu untuk membuka daftarnya." />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {PILIHAN_PERIODE.map(({ id }) => {
           const { k: kp, banding, lbl } = per[id];
           return (
@@ -135,6 +136,7 @@ export async function KpiRingkasan() {
             Tidak dihitung sebagai pelanggan berbayar
           </Pendukung>
         )}
+        </div>
       </section>
 
       <GrafikAktivitas titik={grafik} judul={`Aktivitas semua nomor · ${HARI_GRAFIK} hari`} />
@@ -144,7 +146,7 @@ export async function KpiRingkasan() {
       <section aria-labelledby="judul-log">
         <JudulBagian id="judul-log" judul="Tindakan admin terakhir" aksi={<TautanPanah href="/admin/log">Lihat semua</TautanPanah>} />
         {log.length === 0 ? (
-          <p className="t-in border-y border-line py-7 text-muted">Belum ada tindakan.</p>
+          <p className="kosong t-in text-muted">Belum ada tindakan.</p>
         ) : (
           <ol data-analitik-privat>
             {log.map((l) => (
@@ -306,14 +308,16 @@ const LBLX = (l: string) => l.charAt(0).toUpperCase() + l.slice(1);
 /** Satu baris angka pendukung; seluruh barisnya tautan ke halaman terkait. */
 function Pendukung({ href, label, nilai, ubah, children }: { href: string; label: string; nilai: ReactNode; ubah?: ReactNode; children: ReactNode }) {
   return (
-    <Link href={href} data-analitik={label} className={`${kelasBaris} group`}>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="t-lb">{label}</span>
-        <span className="t-in text-muted">{children}</span>
+    <Link href={href} data-analitik={label} className="group flex min-w-0 flex-col rounded-[14px] bg-santan px-4 py-3.5 transition-colors hover:bg-subtle">
+      <span className="t-ik flex items-center justify-between gap-2 text-muted">
+        {label}
+        <ChevronRight className="size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
       </span>
-      <span className="hidden sm:block">{ubah}</span>
-      <span className="t-k shrink-0 tabular-nums">{nilai}</span>
-      <ChevronRight className="size-5 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
+      <span className="mt-1 flex flex-wrap items-center gap-2">
+        <span className="t-k tabular-nums">{nilai}</span>
+        {ubah}
+      </span>
+      <span className="t-ik mt-1 text-muted">{children}</span>
     </Link>
   );
 }
@@ -353,7 +357,7 @@ function PerluPerhatian({ k, terputus, kini }: { k: KpiAdmin; terputus: KpiAdmin
     <section data-tur="admin-perhatian" aria-labelledby="judul-perhatian">
       <JudulBagian id="judul-perhatian" judul="Perlu perhatian" aksi={jumlah > 0 && <span className="t-lm inline-flex h-7 items-center rounded-lg bg-kunyit-soft px-2.5 text-kunyit-tua">{angka(jumlah)} butir</span>} />
       {jumlah === 0 ? (
-        <p className="t-in border-y border-line py-7 text-muted">Semua aman. Tidak ada nomor terputus, tagihan tertunda, langganan hampir habis, atau kuota menipis.</p>
+        <p className="kosong t-in text-muted">Semua aman. Tidak ada nomor terputus, tagihan tertunda, langganan hampir habis, atau kuota menipis.</p>
       ) : (
         <ul data-analitik-privat>
           {terputus.length > 0 && (
@@ -425,7 +429,7 @@ function PerPaket({ k, per }: { k: KpiAdmin; per: Record<Periode, AngkaPeriode> 
         aksi={<TautanPanah href="/admin/paket">Paket & harga</TautanPanah>}
       />
       {k.berbayar.perPaket.length === 0 ? (
-        <p className="t-in border-y border-line py-7 text-muted">Belum ada pelanggan berbayar. Paket bisa diberikan manual dari halaman Pengguna.</p>
+        <p className="kosong t-in text-muted">Belum ada pelanggan berbayar. Paket bisa diberikan manual dari halaman Pengguna.</p>
       ) : (
         <ul>
           {k.berbayar.perPaket.map((p) => {
@@ -470,7 +474,7 @@ function PerPaket({ k, per }: { k: KpiAdmin; per: Record<Periode, AngkaPeriode> 
 
 export function KerangkaKpi() {
   return (
-    <div aria-hidden className="space-y-10">
+    <div aria-hidden className="space-y-5">
       <div className="grid gap-4 md:grid-cols-2">
         <div className="h-[212px] animate-denyut rounded-[20px] bg-kunyit-soft" />
         <div className="h-[212px] animate-denyut rounded-[20px] bg-accent-soft/60" />

@@ -43,7 +43,7 @@ export function TabelLeads({ daftar, saringan, baru, kosongSemua, kirimAktif }: 
 
   if (!daftar.length)
     return (
-      <p className="t-in border-y border-line py-10 text-muted">
+      <p className="kosong t-in text-muted">
         {kosongSemua ? "Belum ada leads. Pilih jenis usaha dan kota di atas, lalu tekan Cari di Maps." : "Tidak ada leads yang cocok dengan saringan ini."}
       </p>
     );

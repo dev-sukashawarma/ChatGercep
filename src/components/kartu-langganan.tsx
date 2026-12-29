@@ -8,8 +8,7 @@ import { tingkatPaket } from "@/lib/tingkat-paket";
 import { sekarang } from "@/lib/db";
 import { Cincin, KartuGrafik } from "./kartu-grafik";
 import { LencanaPaket } from "./lencana-paket";
-import { JudulBagian, kelasBaris } from "./pola";
-import { Meter } from "./stat";
+import { JudulBagian, KotakInfo } from "./pola";
 import { MASA_ID, MASA_EN_ADJ } from "@/lib/jaminan-def";
 
 /**
@@ -78,42 +77,24 @@ export async function KartuLangganan({ tautan = false }: { tautan?: boolean }) {
   if (tautan)
     return (
       <section aria-label={t("Langganan dan kuota", "Subscription and quota")}>
-        <JudulBagian judul={t("Paket sekarang", "Current plan")} aksi={tombol} />
-        <div className={kelasBaris}>
-          <div className="min-w-0 flex-1">
-            <p className="t-lb">{tanpaPaket ? belumAda : namaPaket}</p>
-            <p className="t-in text-muted">{tanpaPaket ? ketBelum : ketPaket}</p>
-          </div>
-          {lencana && <div className="shrink-0">{lencana}</div>}
-        </div>
-        {!tanpaPaket && (
-          <div className={kelasBaris}>
-            <div className="min-w-0 flex-1">
-              <p className="t-lb">{judulBalasan}</p>
-              {peringatan}
-              {hak.balasan !== null && (
-                <div className="mt-2 max-w-xl">
-                  <Meter persen={persenBalasan} label={t("Pemakaian kuota balasan AI", "AI reply quota usage")} nada={habis ? "bahaya" : tipis ? "waspada" : "normal"} />
-                </div>
-              )}
-            </div>
-            <p className="t-lb shrink-0 tabular-nums">
-              {angka(terpakai, b)} / {hak.balasan === null ? "∞" : angka(hak.balasan, b)}
-            </p>
-          </div>
-        )}
-        <div className={kelasBaris}>
-          <div className="min-w-0 flex-1">
-            <p className="t-lb">{t("Nomor WhatsApp", "WhatsApp numbers")}</p>
-            <p className="t-in text-muted">
-              {hak.nomor === null ? t("Admin: tanpa batas nomor.", "Admin: unlimited numbers.") : t("Butuh lebih banyak nomor? Hubungi admin.", "Need more numbers? Contact the admin.")}
-              {tambahan && ` (${tambahan})`}
-            </p>
-          </div>
-          <p className="t-lb shrink-0 tabular-nums">
-            {nomor.length} / {hak.nomor === null ? "∞" : hak.nomor}
-          </p>
-        </div>
+        <JudulBagian judul={t("Paket sekarang", "Current plan")} teks={tanpaPaket ? ketBelum : undefined} aksi={tombol} />
+        <KotakInfo
+          kolom={tanpaPaket ? 2 : 3}
+          data={[
+            { label: t("Paket", "Plan"), nilai: tanpaPaket ? belumAda : namaPaket, ket: tanpaPaket ? undefined : ketPaket, nada: tanpaPaket ? "kuning" : "hijau" },
+            !tanpaPaket && {
+              label: judulBalasan,
+              nilai: `${angka(terpakai, b)} / ${hak.balasan === null ? "∞" : angka(hak.balasan, b)}`,
+              persen: hak.balasan === null ? null : persenBalasan,
+              ket: habis || tipis ? peringatan : hak.balasan !== null && t(`Sisa ${angka(hak.balasan - terpakai)} balasan`, `${angka(hak.balasan - terpakai, b)} left`),
+            },
+            {
+              label: t("Nomor WhatsApp", "WhatsApp numbers"),
+              nilai: `${nomor.length} / ${hak.nomor === null ? "∞" : hak.nomor}`,
+              ket: tambahan || (hak.nomor === null ? t("Tanpa batas", "Unlimited") : t("Butuh lebih? Hubungi admin.", "Need more? Contact the admin.")),
+            },
+          ]}
+        />
       </section>
     );
 

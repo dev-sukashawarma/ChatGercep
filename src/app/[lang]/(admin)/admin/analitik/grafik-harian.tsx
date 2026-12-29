@@ -69,13 +69,13 @@ export function GrafikHarian({ titik, judul, perPengguna }: { titik: TitikGrafik
   const yB = (v: number) => Y_B + T_B - (v / atasB) * T_B;
 
   return (
-    <section aria-labelledby={idJudul} className="flex min-w-0 flex-col">
+    <section aria-labelledby={idJudul} className="kartu-bagian flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 id={idJudul} className="t-g">
+          <h2 id={idJudul} className="t-k">
             {judul}
           </h2>
-          <p className="t-in mt-0.5 text-muted">
+          <p className="t-ik mt-0.5 text-muted">
             {perPengguna
               ? `Aktif ${angka(hariAktif)} dari ${angka(n)} hari · ${angka(totalEvent)} aktivitas`
               : `Batang atas = berapa akun yang memakai aplikasi tiap hari (rata-rata ${rataAktif.toLocaleString("id-ID", { maximumFractionDigits: 1 })}/hari) · bawah = ${angka(totalEvent)} aktivitas`}

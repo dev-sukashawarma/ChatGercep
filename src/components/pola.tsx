@@ -18,18 +18,46 @@ export function KepalaHalaman({ judul, teks, aksi }: { judul: ReactNode; teks?: 
   );
 }
 
-/** Judul bagian di dalam halaman; tanpa ikon hias. */
-export function JudulBagian({ id, judul, teks, aksi, className = "pb-3" }: { id?: string; judul: ReactNode; teks?: ReactNode; aksi?: ReactNode; className?: string }) {
+/**
+ * Kepala satu bagian. <section> yang diawali komponen ini otomatis menjadi kartu (dasbor.css ".judul-bagian"): satu kelompok
+ * isi = satu kartu. `samping` = penjelasan di kolom kiri dan isian di kanan (pengaturan & formulir), supaya kartunya terisi
+ * penuh di layar lebar dan tiap isian jelas milik penjelasan yang mana.
+ */
+export function JudulBagian({ id, judul, teks, aksi, samping = false, className = "" }: { id?: string; judul: ReactNode; teks?: ReactNode; aksi?: ReactNode; samping?: boolean; className?: string }) {
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${className}`}>
-      <div className="min-w-0">
-        <h2 id={id} className="t-g">
+    <div className={`judul-bagian flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5 pb-4 ${samping ? "judul-samping" : ""} ${className}`}>
+      <div className="min-w-0 max-lg:flex-1 max-lg:basis-48">
+        <h2 id={id} className="t-k">
           {judul}
         </h2>
-        {teks && <p className="t-in mt-0.5 max-w-2xl text-muted">{teks}</p>}
+        {teks && <p className="t-ik mt-1 max-w-2xl text-muted">{teks}</p>}
       </div>
       {aksi && <div className="flex shrink-0 flex-wrap items-center gap-2.5">{aksi}</div>}
     </div>
+  );
+}
+
+/** Kumpulan info singkat (nama di atas, nilai di bawah) sebagai kotak berdampingan; pengganti baris panjang nama-nilai. */
+export function KotakInfo({ data, kolom = 4, className = "" }: { data: ({ label: ReactNode; nilai: ReactNode; ket?: ReactNode; persen?: number | null; nada?: "biasa" | "hijau" | "kuning" | "merah" } | false | null | undefined)[]; kolom?: 2 | 3 | 4; className?: string }) {
+  const LATAR = { biasa: "bg-santan", hijau: "bg-accent-soft", kuning: "bg-kunyit-soft", merah: "bg-danger-soft" } as const;
+  return (
+    <dl className={`grid grid-cols-2 gap-3 max-lg:[&>:last-child:nth-child(odd)]:col-span-2 ${kolom === 4 ? "lg:grid-cols-4" : kolom === 3 ? "lg:grid-cols-3" : ""} ${className}`}>
+      {data.map(
+        (d, i) =>
+          d && (
+            <div key={i} className={`flex min-w-0 flex-col rounded-[14px] px-4 py-3.5 ${LATAR[d.nada ?? "biasa"]}`}>
+              <dt className="t-ik text-muted">{d.label}</dt>
+              <dd className="t-k mt-1 break-words tabular-nums">{d.nilai}</dd>
+              {d.persen != null && (
+                <dd aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-surface">
+                  <span className={`block h-full rounded-full ${d.persen >= 90 ? "bg-danger" : d.persen >= 70 ? "bg-kunyit" : "bg-accent"}`} style={{ width: `${Math.max(d.persen, 2)}%` }} />
+                </dd>
+              )}
+              {d.ket && <dd className="t-im mt-1 text-muted">{d.ket}</dd>}
+            </div>
+          ),
+      )}
+    </dl>
   );
 }
 

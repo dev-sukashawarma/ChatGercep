@@ -87,7 +87,7 @@ export async function PengembalianDana() {
           ))}
         </ul>
       ) : (
-        !berjalan.length && <p className="t-in border-y border-line py-7 text-muted">Belum ada pengajuan uang kembali.</p>
+        !berjalan.length && <p className="kosong t-in text-muted">Belum ada pengajuan uang kembali.</p>
       )}
       <div className="mt-5">
         <FormModeRefund mode={mode} />

@@ -6,15 +6,17 @@ export default function HalamanPaket() {
   return (
     <div>
       <KepalaHalaman judul="Paket & harga" teks="Harga paket langganan, simulasi margin, voucher, dan paket Custom." />
-      <Suspense fallback={<div aria-hidden className="h-[400px] animate-denyut rounded-[20px] bg-santan" />}>
-        <KelolaPaket />
-      </Suspense>
-      <Suspense fallback={<div aria-hidden className="h-20 animate-denyut border-b border-line" />}>
-        <KelolaVoucher />
-      </Suspense>
-      <Suspense fallback={<div aria-hidden className="h-20 animate-denyut border-b border-line" />}>
-        <KelolaPaketCustom />
-      </Suspense>
+      <div className="space-y-5">
+        <Suspense fallback={<div aria-hidden className="h-[400px] animate-denyut rounded-[20px] bg-santan" />}>
+          <KelolaPaket />
+        </Suspense>
+        <Suspense fallback={<div aria-hidden className="h-20 animate-denyut rounded-[20px] bg-santan" />}>
+          <KelolaVoucher />
+        </Suspense>
+        <Suspense fallback={<div aria-hidden className="h-20 animate-denyut rounded-[20px] bg-santan" />}>
+          <KelolaPaketCustom />
+        </Suspense>
+      </div>
     </div>
   );
 }

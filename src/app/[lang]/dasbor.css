@@ -132,6 +132,56 @@
   .isi-dasbor:has([data-penuh]:not([style*="display: none"], [style*="display: none"] *)) { height: 100svh; }
 }
 
+/*
+ * Satu bagian = satu kartu. Berlaku untuk <section> yang diawali JudulBagian (components/pola.tsx); bagian di dalam bagian
+ * tidak menjadi kartu lagi. Garis terakhir sebuah daftar dibuang karena tepi kartu sudah menutupnya.
+ */
+.isi-dasbor .kartu-bagian,
+.isi-dasbor section:has(> .judul-bagian) {
+  min-width: 0;
+  padding: 18px 16px;
+  border: 1.5px solid var(--c-line);
+  border-radius: 20px;
+  background: var(--c-surface);
+}
+.isi-dasbor section:has(> .judul-bagian) section:has(> .judul-bagian) { padding: 20px 0 0; border: 0; border-top: 1px solid var(--c-line); border-radius: 0; }
+.isi-dasbor :is(.kartu-bagian, section:has(> .judul-bagian)) :is(ul, ol, dl) > :last-child { border-bottom: 0; }
+.isi-dasbor section:has(> .judul-bagian) > :is(ul, ol):last-child { margin-bottom: -8px; }
+.isi-dasbor section:has(> .judul-bagian) > .judul-bagian:last-child { padding-bottom: 0; }
+@media (min-width: 640px) {
+  .isi-dasbor .kartu-bagian,
+  .isi-dasbor section:has(> .judul-bagian) { padding: 22px 24px; }
+}
+@media (min-width: 1024px) {
+  .isi-dasbor section:has(> .judul-samping) { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  .isi-dasbor section:has(> .judul-samping) > .judul-samping { grid-column: 1; grid-row: 1 / span 40; flex-direction: column; padding-bottom: 0; }
+  .isi-dasbor section:has(> .judul-samping) > :not(.judul-samping) { grid-column: 2; min-width: 0; }
+}
+
+/* Lipatan yang berdiri sendiri (bukan di dalam kartu) juga kartu; di dalam kartu tetap baris biasa. */
+.isi-dasbor details:is(.border-b, .border-y):not(section:has(> .judul-bagian) *, .kartu-bagian *) {
+  padding: 0 24px;
+  border: 1.5px solid var(--c-line);
+  border-radius: 20px;
+}
+.isi-dasbor details:is(.border-b, .border-y):not(section:has(> .judul-bagian) *, .kartu-bagian *) > summary { min-height: 64px; }
+@media (max-width: 639px) { .isi-dasbor details:is(.border-b, .border-y):not(section:has(> .judul-bagian) *, .kartu-bagian *) { padding: 0 16px; } }
+
+/* Kelompok isian di dalam satu formulir: nama & penjelasan di kiri, isiannya di kanan, dipisah garis. */
+.kelompok { display: grid; gap: 14px; padding: 20px 0; border-top: 1px solid var(--c-line); }
+.kelompok > :first-child { min-width: 0; }
+@media (min-width: 1024px) { .kelompok { grid-template-columns: minmax(0, 280px) minmax(0, 1fr); column-gap: 48px; } }
+
+/* Keadaan kosong: kotak tenang di tengah, bukan kalimat di antara dua garis. */
+.isi-dasbor .kosong { padding: 28px 20px; border: 0; border-radius: 14px; background: var(--color-santan); text-align: center; }
+
+/* Pilihan (radio / centang) sebagai kartu: seluruh kotaknya bisa diklik, yang terpilih jelas. */
+.opsi { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 14px; cursor: pointer; box-shadow: inset 0 0 0 1.5px var(--c-line); transition: box-shadow 0.15s, background-color 0.15s; }
+.opsi:hover { box-shadow: inset 0 0 0 1.5px var(--c-line-strong); }
+.opsi:is(:has(input:checked), [aria-checked="true"]) { background: var(--c-accent-soft); box-shadow: inset 0 0 0 2px var(--c-accent); }
+.opsi:is(:has(input:focus-visible), :focus-visible) { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.opsi input { margin-top: 2px; }
+
 /* Label status (Pill di components/ui.tsx dipakai juga halaman bayar publik): bentuk label FigCraft hanya di dashboard. */
 :root:has([data-dasbor]:not([style*="display: none"], [style*="display: none"] *)) .pil { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 13px; line-height: 1.3; }
 

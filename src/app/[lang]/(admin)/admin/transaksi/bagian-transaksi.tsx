@@ -158,7 +158,7 @@ export async function DaftarTransaksi({ searchParams }: { searchParams: Promise<
       </div>
 
       {daftar.length === 0 ? (
-        <p className="t-in border-y border-line py-7 text-muted">{adaSaring || opsi.status !== "semua" ? "Tidak ada transaksi yang cocok dengan saringan ini." : "Belum ada transaksi."}</p>
+        <p className="kosong t-in text-muted">{adaSaring || opsi.status !== "semua" ? "Tidak ada transaksi yang cocok dengan saringan ini." : "Belum ada transaksi."}</p>
       ) : (
         <>
           {/* HP: daftar baris per transaksi. */}

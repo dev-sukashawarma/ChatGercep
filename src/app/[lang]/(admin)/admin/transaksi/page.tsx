@@ -8,7 +8,7 @@ export default function HalamanTransaksi(props: PageProps<"/[lang]/admin/transak
   return (
     <div>
       <KepalaHalaman judul="Transaksi" teks="Siapa membeli paket apa, berapa, lewat apa, dan kapan." />
-      <div className="space-y-10">
+      <div className="space-y-5">
         <Suspense fallback={<div aria-hidden className="grid gap-4 lg:grid-cols-[1fr_2fr]"><div className="h-[212px] animate-denyut rounded-[20px] bg-kunyit-soft" /><div className="h-[212px] animate-denyut rounded-[20px] bg-santan" /></div>}>
           <RingkasanTransaksi />
         </Suspense>

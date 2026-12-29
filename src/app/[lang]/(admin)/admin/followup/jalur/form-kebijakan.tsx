@@ -13,12 +13,12 @@ export function FormKebijakan({ awal }: { awal: KebijakanJalur }) {
   const [tunggu, mulai] = useTransition();
   return (
     <div className="space-y-4">
-      <fieldset>
+      <fieldset className="grid gap-3 sm:grid-cols-3">
         <legend className="sr-only">Kebijakan jalur WhatsApp</legend>
         {KEBIJAKAN_JALUR.map((k) => (
           <label
             key={k.kode}
-            className="flex min-h-20 cursor-pointer items-center gap-3.5 border-b border-line py-3"
+            className="opsi"
           >
             <input type="radio" name="kebijakan" value={k.kode} checked={nilai === k.kode} onChange={() => setNilai(k.kode)} className="size-5 shrink-0 accent-[var(--c-accent)]" />
             <span>

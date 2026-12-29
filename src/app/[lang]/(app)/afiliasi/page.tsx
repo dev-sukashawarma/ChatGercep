@@ -112,10 +112,10 @@ async function IsiAfiliasi() {
                 )],
     ];
     return (
-      <div className="space-y-10">
+      <div className="space-y-5">
         <section>
           <JudulBagian judul={t("Bagikan tautan, dapatkan komisi dari setiap pembelian paket", "Share your link, earn commission on every plan purchase")} />
-          <p className="t-in max-w-2xl text-muted">
+          <p className="t-in text-muted">
               {t(
                 "Daftar menjadi afiliator hanya dalam 1 langkah. Setiap kali ada pelanggan baru yang mendaftar lewat tautan Anda dan membeli paket langganan, komisi langsung masuk otomatis ke saldo Anda",
                 "Become an affiliate in just 1 step. Every time a new customer signs up through your link and buys a subscription plan, the commission is added to your balance automatically",
@@ -144,6 +144,7 @@ async function IsiAfiliasi() {
 
         <section>
           <JudulBagian
+            samping
             judul={t("Formulir Pendaftaran Afiliasi", "Affiliate Sign-up Form")}
             teks={
               pengaturan.persetujuan === "otomatis"
@@ -151,7 +152,7 @@ async function IsiAfiliasi() {
                 : t("Pendaftaran akan ditinjau dan diaktifkan oleh admin.", "Your application will be reviewed and activated by the admin.")
             }
           />
-          <div className="mt-2">
+          <div>
             {pengaturan.aktif ? (
               <FormGabungAfiliasi />
             ) : (
@@ -201,7 +202,7 @@ async function IsiAfiliasi() {
   const angkaBesar = (teks: string) => (teks.length > 11 ? <span className="t-h">{teks}</span> : teks);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       {profil.status === "menunggu" && (
         <Pemberitahuan
           ikon={<Clock aria-hidden />}

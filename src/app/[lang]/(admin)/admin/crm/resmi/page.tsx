@@ -1,3 +1,4 @@
+import { JudulBagian, KotakInfo } from "@/components/pola";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -38,7 +39,7 @@ async function Isi() {
   if (!s)
     return (
       <section className="rounded-[20px] bg-santan px-[22px] py-5">
-        <h2 className="t-g">Nomor WhatsApp resmi belum tersambung</h2>
+        <h2 className="t-k">Nomor WhatsApp resmi belum tersambung</h2>
         <p className="t-in mt-1 max-w-2xl text-muted">CRM memakai nomor GercepBot. Halaman ini aktif otomatis setelah GercepBot tersambung ke WhatsApp resmi lewat SendWia. API key-nya dipasang di server.</p>
       </section>
     );
@@ -47,37 +48,26 @@ async function Isi() {
   // Nomor bersama: follow-up memakai template GercepBot sendiri (menu Follow-up WA).
   const belum = (s.bersama ? KEADAAN_CRM : KODE_TEMPLAT).filter((k) => !peta[k] || ["REJECTED", "DRAFT"].includes(peta[k].status.toUpperCase())).length;
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       <section>
-        <div className="flex min-h-20 flex-wrap items-center justify-between gap-4 border-b border-line py-3">
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2">
-              <span className="t-lb">{s.nama}</span>
-              <span className={`t-lm inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 ${s.terhubung ? "bg-accent-soft text-accent-hover" : "bg-kunyit-soft text-kunyit-tua"}`}>
-                {s.terhubung ? <CircleCheck className="size-4" aria-hidden /> : <CircleAlert className="size-4" aria-hidden />}
-                {s.terhubung === null ? "SendWia tidak menjawab" : s.terhubung ? "Tersambung" : "Nomor terputus di SendWia"}
-              </span>
-            </p>
-            <p className="t-in text-muted tabular-nums">{s.nomor ? formatNomor(s.nomor) : "Nomor tidak diketahui"}</p>
-          </div>
-        </div>
-        <dl className="t-in">
-          <div className="flex items-center justify-between gap-4 border-b border-line py-3">
-            <dt className="text-muted">Saldo SendWia</dt>
-            <dd className="t-lb tabular-nums">{s.saldo === null ? "Tidak terbaca" : `Rp${Math.floor(s.saldo).toLocaleString("id-ID")}`}</dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 border-b border-line py-3">
-            <dt className="text-muted">API key</dt>
-            <dd className="t-ln min-w-0 text-right break-all tabular-nums">
-              {s.key}
-              {s.uji && <span className="t-lm ml-2 rounded-lg bg-kunyit-soft px-2 py-0.5 text-kunyit-tua">Mode uji, tidak benar-benar mengirim</span>}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 border-b border-line py-3">
-            <dt className="text-muted">{s.bersama ? "Dipakai bersama" : "Disambungkan"}</dt>
-            <dd className="t-ln text-right">{s.bersama ? `${ai?.otak ?? "GercepBot"}, Follow-up WA, Cari leads` : tanggal(s.sejak)}</dd>
-          </div>
-        </dl>
+        <JudulBagian
+          judul={s.nama}
+          teks={s.nomor ? formatNomor(s.nomor) : "Nomor tidak diketahui"}
+          aksi={
+            <span className={`t-lm inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 ${s.terhubung ? "bg-accent-soft text-accent-hover" : "bg-kunyit-soft text-kunyit-tua"}`}>
+              {s.terhubung ? <CircleCheck className="size-4" aria-hidden /> : <CircleAlert className="size-4" aria-hidden />}
+              {s.terhubung === null ? "SendWia tidak menjawab" : s.terhubung ? "Tersambung" : "Nomor terputus di SendWia"}
+            </span>
+          }
+        />
+        <KotakInfo
+          kolom={3}
+          data={[
+            { label: "Saldo SendWia", nilai: s.saldo === null ? "Tidak terbaca" : `Rp${Math.floor(s.saldo).toLocaleString("id-ID")}` },
+            { label: "API key", nilai: s.key, ket: s.uji ? "Mode uji, tidak benar-benar mengirim" : undefined, nada: s.uji ? "kuning" : "biasa" },
+            s.bersama ? { label: "Dipakai bersama", nilai: ai?.otak ?? "GercepBot", ket: "Juga untuk Follow-up WA dan Cari leads" } : { label: "Disambungkan", nilai: tanggal(s.sejak) },
+          ]}
+        />
         {ai && (
           <div className="mt-5">
             {s.bersama ? (
@@ -94,22 +84,22 @@ async function Isi() {
       <KartuOtomatis key={oto.rem?.pada ?? 0} awal={oto.setelan} menunggu={oto.menunggu} hari={oto.hari} rem={oto.rem?.alasan ?? null} tahan={oto.tahan} perkiraan={PERKIRAAN_TEMPLAT} />
 
       <section>
-        <div className="flex flex-wrap items-start justify-between gap-4 pb-3">
-          <div className="min-w-0 max-w-xl">
-            <h2 className="t-g">Template pesan</h2>
-            <p className="t-in mt-0.5 text-muted">
+        <JudulBagian
+          judul="Template pesan"
+          teks={
+            <>
               Template dipilih dari keadaan akun. Bagian <span className="rounded bg-accent-soft px-1 text-accent-hover">berwarna</span> diisi dari data tiap akun saat dikirim. Meta harus menyetujui templatenya dulu, dan
               bisa mengubah kategorinya.
-            </p>
-          </div>
-          <TombolTemplat belum={belum} />
-        </div>
+            </>
+          }
+          aksi={<TombolTemplat belum={belum} />}
+        />
         <ul className="border-t border-line">
           {KEADAAN_CRM.map((k) => (
             <BarisTemplat key={k} judul={INFO_KEADAAN[k].label} t={TEMPLAT_CRM[k]} ada={peta[k]} />
           ))}
         </ul>
-        <div className="pt-8 pb-3">
+        <div className="pt-6">
           <h3 className="t-k">Follow-up</h3>
           <p className="t-ik mt-0.5 text-muted">
             Dikirim menu{" "}

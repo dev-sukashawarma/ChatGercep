@@ -10,7 +10,8 @@ export function FormProfil({ nama, email }: { nama: string; email: string }) {
   const { t } = useBahasa();
   const [hasil, aksi] = useActionState(ubahProfilAction, null);
   return (
-    <form action={aksi} className="max-w-xl space-y-5">
+    <form action={aksi} className="space-y-5">
+      <div className="grid gap-5 sm:grid-cols-2">
       <div>
         <label htmlFor="nama" className="label">
           {t("Nama", "Name")}
@@ -22,6 +23,7 @@ export function FormProfil({ nama, email }: { nama: string; email: string }) {
           Email
         </label>
         <input id="email" value={email} readOnly disabled className="field opacity-70" />
+      </div>
       </div>
       <div className="flex items-center gap-3">
         <SubmitButton>{t("Simpan profil", "Save profile")}</SubmitButton>
@@ -39,7 +41,7 @@ export function FormPassword({ punyaPassword }: { punyaPassword: boolean }) {
     if (hasil?.ok) ref.current?.reset();
   }, [hasil]);
   return (
-    <form ref={ref} action={aksi} className="max-w-xl space-y-5">
+    <form ref={ref} action={aksi} className="space-y-5">
       {punyaPassword && (
         <div>
           <label htmlFor="lama" className="label">
@@ -48,6 +50,7 @@ export function FormPassword({ punyaPassword }: { punyaPassword: boolean }) {
           <input id="lama" name="lama" type="password" autoComplete="current-password" required maxLength={200} className="field" />
         </div>
       )}
+      <div className="grid gap-5 sm:grid-cols-2">
       <div>
         <label htmlFor="baru" className="label">
           {t("Password baru", "New password")}
@@ -59,6 +62,7 @@ export function FormPassword({ punyaPassword }: { punyaPassword: boolean }) {
           {t("Ulangi password baru", "Confirm new password")}
         </label>
         <input id="ulang" name="ulang" type="password" autoComplete="new-password" required maxLength={200} className="field" />
+      </div>
       </div>
       <div className="flex items-center gap-3">
         <SubmitButton>{punyaPassword ? t("Ganti password", "Change password") : t("Pasang password", "Set password")}</SubmitButton>

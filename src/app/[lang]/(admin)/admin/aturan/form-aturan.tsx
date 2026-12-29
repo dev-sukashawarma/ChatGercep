@@ -23,19 +23,21 @@ export function FormAturan({ nilai }: { nilai: AturanSistem }) {
   const [global, setGlobal] = useState(nilai.aturan_global);
 
   return (
-    <form action={aksi} className="space-y-8">
+    <form action={aksi}>
       {KELOMPOK.map((k) => (
-        <fieldset key={k.judul}>
-          <legend className="t-k">{k.judul}</legend>
-          <p className="t-ik mt-1 text-muted">{k.ket}</p>
-          <div className="mt-3 max-w-xl space-y-5">
+        <div key={k.judul} role="group" aria-label={k.judul} className="kelompok">
+          <div>
+            <p className="t-ln">{k.judul}</p>
+            <p className="t-ik mt-0.5 text-muted">{k.ket}</p>
+          </div>
+          <div className="space-y-5">
             {k.angka.map((a) => {
               const d = ATURAN_ANGKA[a];
               return (
                 <label key={a} className="block">
                   <span className="label">{d.label}</span>
                   <span className="flex items-center gap-3">
-                    <input name={a} type="number" min={d.min} max={d.max} defaultValue={nilai[a]} required className="field" />
+                    <input name={a} type="number" min={d.min} max={d.max} defaultValue={nilai[a]} required className="field max-w-40" />
                     <span className="t-ik shrink-0 text-muted">{d.satuan}</span>
                   </span>
                   <span className="t-im mt-1 block text-faint">
@@ -45,15 +47,15 @@ export function FormAturan({ nilai }: { nilai: AturanSistem }) {
               );
             })}
           </div>
-        </fieldset>
+        </div>
       ))}
 
-      <fieldset className="max-w-xl">
-        <legend className="t-k">Aturan untuk semua bot</legend>
-        <p className="t-ik mt-1 text-muted">
-          Ditambahkan ke setiap balasan AI di semua nomor dan semua akun, di atas instruksi masing-masing nomor. Tulis satu aturan per baris, kalimat perintah yang jelas. Aturan anti-halu
-          (tidak mengarang harga, tidak mengaku manusia, tidak menjanjikan hal di luar data) sudah selalu aktif dan tidak bisa dimatikan dari sini.
-        </p>
+      <div role="group" aria-label="Aturan untuk semua bot" className="kelompok">
+        <div>
+          <p className="t-ln">Aturan untuk semua bot</p>
+          <p className="t-ik mt-0.5 text-muted">Berlaku di semua nomor dan akun, di atas instruksi tiap nomor. Tulis satu aturan per baris. Aturan supaya AI tidak mengarang sudah selalu aktif, tidak perlu ditulis lagi.</p>
+        </div>
+        <div>
         <textarea
           name="aturan_global"
           value={global}
@@ -61,7 +63,8 @@ export function FormAturan({ nilai }: { nilai: AturanSistem }) {
           maxLength={MAKS_ATURAN_GLOBAL}
           rows={7}
           placeholder={CONTOH_GLOBAL.join("\n")}
-          className="field mt-3 font-mono"
+          aria-label="Aturan untuk semua bot"
+          className="field"
         />
         <div className="t-im mt-2 flex flex-col gap-2 text-faint">
           <span>
@@ -81,9 +84,10 @@ export function FormAturan({ nilai }: { nilai: AturanSistem }) {
             ))}
           </span>
         </div>
-      </fieldset>
+        </div>
+      </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-5">
         <SubmitButton>Simpan aturan sistem</SubmitButton>
         <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>
       </div>

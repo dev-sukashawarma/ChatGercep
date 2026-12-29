@@ -206,15 +206,23 @@ export function ConnectionCard({ id }: { id: number }) {
   const tersambung = sesi?.status === "WORKING" && !!sesi.waId;
 
   return (
-    <section>
+    <section className="kartu-bagian">
       {tersambung ? (
-        <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3">
-          <div data-analitik-privat className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="t-lb tabular-nums">{formatNomor(sesi.waId!)}</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <div className="min-w-0 flex-1 basis-64">
+            <h2 className="t-k flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span data-analitik-privat className="tabular-nums">
+                {formatNomor(sesi.waId!)}
+              </span>
               <LencanaSesi status={sesi.status} />
+            </h2>
+            <p className="t-ik mt-1 text-muted">
+              <span data-analitik-privat>{sesi.nama || t("Nomor terhubung", "Number connected")}</span>.{" "}
+              {t(
+                "Bisa di-logout dan diganti nomor lain kapan saja; Informasi Usaha-nya tetap.",
+                "You can log out and link a different number at any time; its Business Info stays.",
+              )}
             </p>
-            <p className="t-in mt-0.5 text-muted">{sesi.nama || t("Nomor terhubung", "Number connected")}</p>
           </div>
           <TombolKonfirmasi
             label={t("Logout nomor", "Log out number")}
@@ -224,12 +232,6 @@ export function ConnectionCard({ id }: { id: number }) {
             className="btn btn-ghost btn-kecil"
             ikon={<LogOut aria-hidden />}
           />
-          <p className="t-ik w-full text-muted">
-            {t(
-              "Nomor ini bisa di-logout dan diganti nomor lain kapan saja; Informasi Usaha-nya tetap.",
-              "You can log out this number and link a different one at any time; its Business Info stays.",
-            )}
-          </p>
         </div>
       ) : (
         <>
@@ -242,11 +244,11 @@ export function ConnectionCard({ id }: { id: number }) {
             aksi={<LencanaSesi status={sesi?.status} />}
           />
           {!sesi ? (
-            <p className="t-in flex min-h-20 items-center gap-3 border-b border-line text-muted">
+            <p className="kosong t-in flex items-center justify-center gap-3 text-muted">
               <Loader2 className="size-5 animate-spin" aria-hidden /> {t("Memeriksa koneksi…", "Checking connection…")}
             </p>
           ) : sesi.status === "STARTING" && !bukaFormKode ? (
-            <p className="t-in flex min-h-20 items-center gap-3 border-b border-line text-muted">
+            <p className="kosong t-in flex items-center justify-center gap-3 text-muted">
               <Loader2 className="size-5 animate-spin" aria-hidden /> {t("Menyambungkan ke WhatsApp…", "Connecting to WhatsApp…")}
             </p>
           ) : tampilPanelTaut ? (
@@ -466,7 +468,7 @@ export function ConnectionCard({ id }: { id: number }) {
               )}
             </div>
           ) : (
-            <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[14px] bg-santan px-4 py-4">
               <div className="min-w-[16rem] flex-1">
                 <p className="t-lb">{sesi.status === "FAILED" ? t("Sesi berhenti", "Session stopped") : t("Belum terhubung", "Not connected")}</p>
                 <p className="t-in text-muted">

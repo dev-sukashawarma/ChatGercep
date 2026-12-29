@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, X } from "@/components/ikon";
 import { BatangHari, GarisIsi, KartuGrafik } from "@/components/kartu-grafik";
-import { Avatar, JudulBagian, kelasBaris, kelasButir, kelasSegmen } from "@/components/pola";
+import { Avatar, JudulBagian, kelasButir, kelasSegmen } from "@/components/pola";
 import { LencanaUbah, emberHari } from "@/components/stat";
 import { type BarisTop, type PenggunaAktif, type RincianAnalitik, type RingkasanAnalitik, rincianAnalitik, ringkasanAnalitik } from "@/lib/analitik";
 import { JENIS, type Jenis, KODE_FITUR, MAKS_PANJANG_LABEL, PERIODE_ANALITIK, RETENSI_HARI, polaJalur } from "@/lib/analitik-def";
@@ -150,7 +150,7 @@ export async function IsiAnalitik({ searchParams }: { searchParams: Promise<Reco
   const akhir = r.hari.at(-1);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       {perPengguna && <KepalaPengguna p={p} akun={akun} />}
 
       {/* Satu baris saringan di atas semua yang disaringnya. */}
@@ -181,7 +181,7 @@ export async function IsiAnalitik({ searchParams }: { searchParams: Promise<Reco
           <KartuAngka r={r} hari={p.hari} perPengguna={perPengguna} />
 
           <GrafikHarian titik={labelGrafik(r.harian)} judul={`Aktivitas harian · ${p.hari} hari`} perPengguna={perPengguna} />
-          <div className="space-y-10">
+          <div className="space-y-5">
             <DaftarTop
               id="halaman"
               p={p}
@@ -273,7 +273,7 @@ function SakelarAdmin({ p }: { p: Param }) {
 function KepalaPengguna({ p, akun }: { p: Param; akun: BarisPengguna | undefined }) {
   const id = p.pengguna!;
   return (
-    <section aria-label="Akun yang dilihat" className="flex flex-col gap-4 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
+    <section aria-label="Akun yang dilihat" className="kartu-bagian flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-center gap-4">
         <Avatar nama={akun ? akun.nama || akun.email : String(id)} />
         <div data-analitik-privat className="min-w-0">
@@ -348,7 +348,7 @@ function KartuAngka({ r, hari, perPengguna }: { r: RingkasanAnalitik; hari: numb
           {batang((x) => x.fitur, "Fitur dipakai")}
         </KartuGrafik>
       </div>
-      <dl>
+      <dl className={`grid grid-cols-1 gap-3 ${perPengguna ? "" : "sm:grid-cols-3"}`}>
         {perPengguna ? (
           <Ringkas nama="Status sekarang" nilai={r.online > 0 ? <TitikOnline>Sedang online</TitikOnline> : terakhir > 0 ? `Terakhir aktif ${waktuTerakhir(terakhir)}` : "–"} />
         ) : (
@@ -372,15 +372,13 @@ function KartuAngka({ r, hari, perPengguna }: { r: RingkasanAnalitik; hari: numb
   );
 }
 
-/** Angka tambahan sebagai baris. */
+/** Angka tambahan sebagai kotak kecil. */
 function Ringkas({ nama, ket, nilai }: { nama: string; ket?: string; nilai: ReactNode }) {
   return (
-    <div className={`${kelasBaris} justify-between`}>
-      <dt className="min-w-0">
-        <span className="t-lb block">{nama}</span>
-        {ket && <span className="t-in block text-muted">{ket}</span>}
-      </dt>
-      <dd className="t-k shrink-0 text-right tabular-nums">{nilai}</dd>
+    <div className="flex min-w-0 flex-col rounded-[14px] bg-santan px-4 py-3.5">
+      <dt className="t-ik text-muted">{nama}</dt>
+      <dd className="t-k mt-1 tabular-nums">{nilai}</dd>
+      {ket && <dd className="t-ik mt-1 text-muted">{ket}</dd>}
     </div>
   );
 }
@@ -506,7 +504,7 @@ function DaftarTop({
         }
       />
       {baris.length === 0 ? (
-        <p className="t-in border-y border-line py-7 text-muted">{kosong}</p>
+        <p className="kosong t-in text-muted">{kosong}</p>
       ) : (
         <>
           <ol>{baris.slice(0, TAMPIL_AWAL).map(butir)}</ol>
@@ -549,10 +547,10 @@ function RincianSiapa({ p, rinci, d }: { p: Param; rinci: Rinci; d: RincianAnali
   const satuan = SATUAN[rinci.jenis];
   const label = (u: RincianAnalitik["daftar"][number]) => u.nama || u.email || `Akun #${u.userId}`;
   return (
-    <section id="rincian" aria-labelledby="judul-rincian" className="min-w-0 scroll-mt-24">
+    <section id="rincian" aria-labelledby="judul-rincian" className="kartu-bagian scroll-mt-24">
       <div className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h2 id="judul-rincian" className="t-g break-words">
+          <h2 id="judul-rincian" className="t-k break-words">
             {j.utama}
           </h2>
           <p className="t-in mt-0.5 break-words text-muted">
@@ -577,7 +575,7 @@ function RincianSiapa({ p, rinci, d }: { p: Param; rinci: Rinci; d: RincianAnali
         </Link>
       </div>
       {d.daftar.length === 0 ? (
-        <p className="t-in border-y border-line py-7 text-muted">
+        <p className="kosong t-in text-muted">
           {d.anonim > 0 ? "Hanya dilakukan pengunjung yang belum login pada periode ini." : "Belum ada akun yang melakukannya pada periode ini."}
         </p>
       ) : (
@@ -639,7 +637,7 @@ function PenggunaTeraktif({ p, daftar }: { p: Param; daftar: PenggunaAktif[] }) 
     <section aria-labelledby="judul-teraktif" className="min-w-0">
       <JudulBagian id="judul-teraktif" judul="Pengguna paling aktif" teks="Diurutkan dari jumlah aktivitas. Buka nama akun untuk melihat analitik akun itu saja." />
       {daftar.length === 0 ? (
-        <p className="t-in border-y border-line py-7 text-muted">Belum ada akun yang aktif pada periode ini.</p>
+        <p className="kosong t-in text-muted">Belum ada akun yang aktif pada periode ini.</p>
       ) : (
         <>
           {/* HP & tablet: baris per akun (tabel lebar memaksa geser ke samping). */}
@@ -734,8 +732,8 @@ function Kosong({ p, perPengguna, r }: { p: Param; perPengguna: boolean; r: Ring
   const lalu = t.halaman.lalu + t.klik.lalu + t.fitur.lalu + t.anonim.lalu;
   const lebihPanjang = PERIODE_ANALITIK.find((h) => h > p.hari);
   return (
-    <section className="border-y border-line py-10">
-      <h2 className="t-g">Belum ada data analitik pada periode ini</h2>
+    <section className="kartu-bagian">
+      <h2 className="t-k">Belum ada data analitik pada periode ini</h2>
       <p className="t-in mt-1.5 max-w-2xl text-muted">
         {perPengguna
           ? "Akun ini belum membuka halaman, mengeklik, atau memakai fitur dalam periode yang dipilih."
@@ -761,11 +759,11 @@ function Kosong({ p, perPengguna, r }: { p: Param; perPengguna: boolean; r: Ring
 /** Kerangka saat data dimuat: bentuk & tinggi mengikuti isi supaya tidak ada lompatan tata letak. */
 export function KerangkaAnalitik() {
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       <p role="status" className="sr-only">
         Memuat data analitik…
       </p>
-      <div aria-hidden className="space-y-10">
+      <div aria-hidden className="space-y-5">
         <div className="h-11 animate-denyut rounded-xl bg-subtle sm:w-64" />
         <div className="grid gap-4 md:grid-cols-2">
           <div className="h-[212px] animate-denyut rounded-[20px] bg-kunyit-soft" />

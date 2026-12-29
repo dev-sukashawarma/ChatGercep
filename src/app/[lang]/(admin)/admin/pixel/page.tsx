@@ -35,12 +35,12 @@ export default function HalamanAdminMetaPixel() {
     <>
       <KepalaHalaman judul="Meta Ads Pixel" teks="Lacak hasil iklan Facebook dan Instagram dari kunjungan sampai pembelian paket." />
 
-      <div className="space-y-10">
+      <div className="space-y-5">
         <Suspense fallback={<div aria-hidden className="h-[640px] animate-denyut rounded-[20px] bg-subtle/60" />}>
           <IsiMetaPixelAdmin />
         </Suspense>
 
-        <div>
+        <div className="space-y-5">
           <details className="group border-y border-line">
             <summary data-analitik="Meta Pixel: cara memasang" className="t-lb flex min-h-20 cursor-pointer list-none items-center justify-between gap-4 select-none [&::-webkit-details-marker]:hidden">
               Cara memasang

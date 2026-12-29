@@ -56,7 +56,7 @@ async function Isi() {
   const kuota = new Map(await Promise.all(wabaUnik.map(async (w) => [w, await kuotaTerpakai(w)] as const)));
   const csIds = [...cs];
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       <section>
         <JudulBagian judul="Kebijakan untuk nomor pengguna" teks="Berlaku untuk akun berlangganan. Akun gratis selalu memakai scan QR. Admin & developer selalu boleh memasang jalur resmi." />
         <FormKebijakan awal={kebijakan} />
@@ -115,7 +115,7 @@ async function Isi() {
             </table>
           </div>
         ) : (
-          <p className="t-in border-y border-line py-7 text-muted">Belum ada nomor yang memakai WhatsApp resmi.</p>
+          <p className="kosong t-in text-muted">Belum ada nomor yang memakai WhatsApp resmi.</p>
         )}
       </section>
 

@@ -191,7 +191,7 @@ export function PanelFunnel({ numberId, nama: namaAwal, aktif, awal }: { numberI
                 aria-pressed={pilih}
                 onClick={() => pilihTahap(i + 1)}
                 title={KETERANGAN_TAHAP[i]}
-                className={`flex min-h-[76px] w-full items-center gap-3 border-b border-line py-3 text-left transition-colors sm:gap-4 ${pilih ? "bg-santan" : "hover:bg-santan"}`}
+                className={`flex min-h-[68px] w-full items-center gap-3 rounded-[14px] px-2 py-2.5 text-left transition-colors sm:gap-4 sm:px-3 ${pilih ? "bg-santan" : "hover:bg-santan"}`}
               >
                 <span className={`t-lk grid size-9 shrink-0 place-items-center rounded-full ${WARNA_TAHAP[i]}`}>{i + 1}</span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-6">
@@ -212,7 +212,7 @@ export function PanelFunnel({ numberId, nama: namaAwal, aktif, awal }: { numberI
         {galat && <p className="t-ik text-danger">{galat}</p>}
 
         {/* Daftar kontak */}
-        <div data-tur="funnel-kontak">
+        <div data-tur="funnel-kontak" className="border-t border-line pt-5">
           <div className="flex items-center justify-between gap-3">
             <p className="t-k">{tahap ? t(`Kontak di tahap ${nama[tahap - 1]}`, `Contacts at ${nama[tahap - 1]}`) : t("Semua kontak", "All contacts")}</p>
             <span className="flex items-center gap-3">
@@ -226,7 +226,7 @@ export function PanelFunnel({ numberId, nama: namaAwal, aktif, awal }: { numberI
             </span>
           </div>
           {data.daftar.length === 0 ? (
-            <p className="t-in mt-2 border-y border-line py-7 text-muted">
+            <p className="kosong t-in mt-3 text-muted">
               {total === 0
                 ? t("Belum ada lead di periode ini. Kontak masuk ke sini begitu AI menilai chat-nya sebagai calon pelanggan.", "No leads in this period yet. Contacts appear here once the AI judges their chat as a potential customer.")
                 : t("Tidak ada kontak di tahap ini.", "No contacts at this stage.")}
@@ -276,11 +276,11 @@ export function PanelFunnel({ numberId, nama: namaAwal, aktif, awal }: { numberI
 
         {/* Nama tahap & keterangan ekspor */}
         <div>
-          <div className="border-b border-line py-3">
-            <div className="flex min-h-14 items-center gap-4">
+          <div className="rounded-[14px] bg-santan px-4 py-3.5">
+            <div className="flex items-center gap-4">
               <div className="min-w-0 flex-1">
-                <p className="t-lb">{t("Nama tahap", "Stage names")}</p>
-                <p className="t-in text-muted">{nama.join(" → ")}</p>
+                <p className="t-ln">{t("Nama tahap", "Stage names")}</p>
+                <p className="t-ik text-muted">{nama.join(" → ")}</p>
               </div>
               {!ubahNama && (
                 <button type="button" onClick={() => setUbahNama(true)} className="btn btn-ghost btn-kecil shrink-0">
@@ -300,7 +300,7 @@ export function PanelFunnel({ numberId, nama: namaAwal, aktif, awal }: { numberI
               />
             )}
           </div>
-          <details className="border-b border-line">
+          <details className="mt-2">
             <summary className="t-lk flex min-h-14 cursor-pointer items-center text-accent select-none">{t("Cara kerja funnel dan isi ekspor", "How the funnel works and what's exported")}</summary>
             <div className="t-ik max-w-2xl space-y-3 pb-4 text-muted">
               <p>
@@ -351,7 +351,7 @@ function FormNama({ numberId, nama, onSelesai }: { numberId: number; nama: strin
     onSelesai(j.nama);
   };
   return (
-    <form onSubmit={simpan} className="max-w-xl space-y-4 pt-3 pb-2">
+    <form onSubmit={simpan} className="space-y-4 pt-3 pb-1">
       <div className="grid grid-cols-2 gap-3">
         {isi.map((n, i) => (
           <label key={i} className="block">

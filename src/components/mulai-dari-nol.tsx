@@ -12,7 +12,8 @@ export function MulaiDariNol() {
     [t("Pilih paket, AI mulai membalas", "Choose a plan and the AI starts replying"), t("Coba dulu tanya AI tanpa bayar sampai jawabannya pas.", "Try asking the AI for free until the answers are right.")],
   ];
   return (
-    <ol data-tur="ringkasan">
+    <div className="kartu-bagian">
+    <ol data-tur="ringkasan" className="-my-2">
       {langkah.map(([judul, teks], i) => (
         <li key={judul} className="flex flex-wrap items-center gap-4 border-b border-line py-5">
           <span aria-hidden className={`t-k grid size-11 shrink-0 place-items-center rounded-full ${i === 0 ? "bg-accent text-white" : "bg-subtle text-muted"}`}>
@@ -26,6 +27,7 @@ export function MulaiDariNol() {
         </li>
       ))}
     </ol>
+    </div>
   );
 }
 

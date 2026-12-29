@@ -79,24 +79,30 @@ export function FormPengaturan({
         const fd = new FormData(e.currentTarget);
         mulai(() => aksi(fd));
       }}
-      className="space-y-4"
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="kelompok">
         <div>
           <p className="t-ln">Pendaftaran publik</p>
-          <p className="t-ik text-muted">{aktif ? "Siapa pun bisa daftar & langsung aktif." : "Hanya admin yang bisa membuat akun."}</p>
+          <p className="t-ik mt-0.5 text-muted">{aktif ? "Siapa pun bisa daftar & langsung aktif." : "Hanya admin yang bisa membuat akun."}</p>
         </div>
-        <Saklar aktif={aktif} onUbah={setAktif} label="Pendaftaran publik" />
-        {aktif && <input type="hidden" name="pendaftaran" value="on" />}
+        <div>
+          <Saklar aktif={aktif} onUbah={setAktif} label="Pendaftaran publik" />
+          {aktif && <input type="hidden" name="pendaftaran" value="on" />}
+        </div>
       </div>
-      <div>
-        <label htmlFor="kuota_bawaan" className="label">
-          Kuota nomor akun baru
+      <div className="kelompok">
+        <label htmlFor="kuota_bawaan">
+          <span className="t-ln block">Nomor untuk akun baru</span>
+          <span className="t-ik mt-0.5 block text-muted">Berapa nomor WhatsApp yang boleh ditambahkan sebelum berlangganan.</span>
         </label>
-        <input id="kuota_bawaan" name="kuota_bawaan" type="number" min={0} max={100} defaultValue={kuota} required className="field" />
+        <input id="kuota_bawaan" name="kuota_bawaan" type="number" min={0} max={100} defaultValue={kuota} required className="field max-w-40" />
       </div>
-      <fieldset className="space-y-3">
-        <legend className="t-lb mb-2">Kuota gratis (free trial)</legend>
+      <div className="kelompok" role="group" aria-label="Kuota gratis (free trial)">
+        <div>
+          <p className="t-ln">Free trial</p>
+          <p className="t-ik mt-0.5 text-muted">Balasan AI gratis untuk mencoba sebelum memilih paket.</p>
+        </div>
+        <div className="space-y-4">
         <div>
           <label htmlFor="kuota_percobaan" className="label">
             Balasan AI gratis untuk akun tanpa paket
@@ -118,13 +124,11 @@ export function FormPengaturan({
           </div>
           <p className="mt-1 t-im text-muted">0 = tanpa free trial (bawaan): AI baru membalas pelanggan setelah berlangganan; sebagai gantinya ada jaminan uang kembali {MASA_ID}.</p>
         </div>
-        <div role="radiogroup" aria-label="Kuota gratis berlaku" className="grid gap-2">
+        <div role="radiogroup" aria-label="Kuota gratis berlaku" className="grid gap-3 sm:grid-cols-2">
           {ULANG_PERCOBAAN.map((o) => (
             <label
               key={o.nilai}
-              className={`flex cursor-pointer gap-2.5 rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${
-                ulang === o.nilai ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"
-              }`}
+              className="opsi"
             >
               <input type="radio" name="kuota_percobaan_ulang" value={o.nilai} checked={ulang === o.nilai} onChange={() => setUlang(o.nilai)} className="bulat mt-0.5" />
               <span>
@@ -155,13 +159,11 @@ export function FormPengaturan({
               <span className="t-ik text-muted">hari (0 = tanpa batas waktu)</span>
             </div>
             <p className="mt-3 t-lk">Masa percobaan mulai dihitung</p>
-            <div role="radiogroup" aria-label="Masa percobaan mulai dihitung" className="mt-1.5 grid gap-2">
+            <div role="radiogroup" aria-label="Masa percobaan mulai dihitung" className="mt-2 grid gap-3 sm:grid-cols-2">
               {MULAI_PERCOBAAN.map((o) => (
                 <label
                   key={o.nilai}
-                  className={`flex cursor-pointer gap-2.5 rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${
-                    mulaiTrial === o.nilai ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"
-                  }`}
+                  className="opsi"
                 >
                   <input type="radio" name="kuota_percobaan_mulai" value={o.nilai} checked={mulaiTrial === o.nilai} onChange={() => setMulaiTrial(o.nilai)} className="bulat mt-0.5" />
                   <span>
@@ -171,7 +173,7 @@ export function FormPengaturan({
                 </label>
               ))}
             </div>
-            <div className="mt-3 flex items-start justify-between gap-4 rounded-xl border border-line p-3">
+            <div className="mt-4 flex items-start justify-between gap-4 rounded-[14px] bg-santan px-4 py-3.5">
               <div>
                 <p className="t-lk">Satu free trial per nomor WhatsApp</p>
                 <p className="mt-0.5 t-im text-muted">
@@ -200,9 +202,16 @@ export function FormPengaturan({
                   ? `Akun tanpa paket mendapat ${n.toLocaleString("id-ID")} balasan AI setiap bulan. Berlaku langsung untuk semua akun tanpa paket.`
                   : `Akun tanpa paket mendapat ${n.toLocaleString("id-ID")} balasan AI${h > 0 ? ` yang berlaku ${h} hari sejak ${mulaiTrial === "daftar" ? "akun dibuat" : "nomor WhatsApp pertamanya tersambung"}` : ", tanpa batas waktu"}; habis atau lewat masanya = harus memilih paket.${perNomor ? " Satu trial per nomor WhatsApp." : ""} Berlaku langsung untuk semua akun tanpa paket.`}
         </p>
-      </fieldset>
-      <KursInfo info={kurs} />
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        </div>
+      </div>
+      <div className="kelompok">
+        <div>
+          <p className="t-ln">Kurs dolar</p>
+          <p className="t-ik mt-0.5 text-muted">Dipakai menghitung biaya AI dan harga versi Inggris.</p>
+        </div>
+        <KursInfo info={kurs} />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-5">
         <button type="submit" disabled={menyimpan || !sah} className="btn btn-primary">
           {menyimpan && <Loader2 className="size-4 animate-spin" aria-hidden />}
           Simpan aturan
@@ -392,7 +401,7 @@ export function FormNomorTambahan({
         </button>
         <div className="flex gap-1.5 sm:pl-1">
           {[1, 2, 5].map((x) => (
-            <button key={x} type="button" onClick={() => atur(n + x)} className="min-h-9 rounded-lg border border-line px-2.5 t-lm tabular-nums text-muted transition-colors hover:bg-subtle hover:text-fg sm:min-h-0 sm:py-1">
+            <button key={x} type="button" onClick={() => atur(n + x)} className="min-h-[38px] rounded-[10px] border border-line px-3.5 t-lk tabular-nums text-muted transition-colors hover:bg-subtle hover:text-fg">
               +{x}
             </button>
           ))}
@@ -451,7 +460,7 @@ export function FormBonusKuota({ id }: { id: number }) {
               key={n}
               type="button"
               onClick={() => setJumlah(String(n))}
-              className={`min-h-9 rounded-lg border px-3 t-lm tabular-nums transition-colors sm:min-h-0 sm:py-1 ${jumlah === String(n) ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-subtle hover:text-fg"}`}
+              className={`min-h-[38px] rounded-[10px] border px-3.5 t-lk tabular-nums transition-colors ${jumlah === String(n) ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-subtle hover:text-fg"}`}
             >
               +{n.toLocaleString("id-ID")}
             </button>
@@ -504,9 +513,9 @@ export function FormAiAkun({ id, penyedia, umum, adaKunci }: { id: number; penye
           return (
             <label
               key={p.id}
-              className={`rounded-xl border px-2.5 py-2 text-center t-lk transition-colors ${pilih === p.id ? "border-accent bg-accent-soft text-accent" : "border-line hover:bg-subtle"} ${mati ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+              className={`opsi t-lk ${mati ? "cursor-not-allowed! opacity-50" : ""}`}
             >
-              <input type="radio" name="penyedia" value={p.id} checked={pilih === p.id} onChange={() => setPilih(p.id)} disabled={mati} className="sr-only" />
+              <input type="radio" name="penyedia" value={p.id} checked={pilih === p.id} onChange={() => setPilih(p.id)} disabled={mati} className="bulat" />
               {p.nama}
             </label>
           );
@@ -537,7 +546,7 @@ function teksSampai(sampai: number, kini: number): string {
 /** Pilihan masa berlaku: tanpa batas, pilihan cepat, atau jumlah hari bebas (1–3.650). null = tanpa batas. */
 function PilihMasa({ id, nilai, onUbah }: { id: string; nilai: number | null; onUbah: (v: number | null) => void }) {
   const chip = (aktif: boolean) =>
-    `min-h-9 rounded-lg border px-2.5 t-lm tabular-nums transition-colors sm:min-h-0 sm:py-1 ${aktif ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-subtle hover:text-fg"}`;
+    `min-h-[38px] rounded-[10px] border px-3.5 t-lk tabular-nums transition-colors ${aktif ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:bg-subtle hover:text-fg"}`;
   return (
     <div>
       <label htmlFor={id} className="label">
@@ -620,7 +629,7 @@ export function FormIzinFollowup({ id, nyala, berbayar }: { id: number; nyala: b
     });
   return (
     <div className="space-y-3">
-      <div className="flex min-h-20 items-center justify-between gap-3 border-b border-line py-3">
+      <div className="flex items-center justify-between gap-4">
         <span className="min-w-0 t-ik">
           <span className="block t-lk">{aktif ? "Aktif" : "Nonaktif"}</span>
           <span className="block t-im text-muted">
@@ -649,7 +658,7 @@ export function FormIzinPengirim({ id, nyala }: { id: number; nyala: boolean }) 
     });
   return (
     <div className="space-y-3">
-      <div className="flex min-h-20 items-center justify-between gap-3 border-b border-line py-3">
+      <div className="flex items-center justify-between gap-4">
         <span className="min-w-0 t-ik">
           <span className="block t-lk">{aktif ? "Aktif" : "Nonaktif"}</span>
           <span className="block t-im text-muted">
@@ -1013,9 +1022,9 @@ export function FormAi({
         {(["hermes", "anthropic", "per_paket"] as const).map((p) => (
           <label
             key={p}
-            className={`rounded-xl border px-3 py-2.5 t-lk transition-colors ${pilih === p ? "border-accent bg-accent-soft text-accent" : "border-line hover:bg-subtle"} ${p !== "hermes" && !adaKunci ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+            className={`opsi t-lk ${p !== "hermes" && !adaKunci ? "cursor-not-allowed! opacity-50" : ""}`}
           >
-            <input type="radio" name="penyedia" value={p} checked={pilih === p} onChange={() => setPilih(p)} disabled={p !== "hermes" && !adaKunci} className="sr-only" />
+            <input type="radio" name="penyedia" value={p} checked={pilih === p} onChange={() => setPilih(p)} disabled={p !== "hermes" && !adaKunci} className="bulat" />
             {p === "hermes" ? "Hermes (utama)" : p === "anthropic" ? "Claude API (Anthropic)" : "Otomatis menurut paket"}
           </label>
         ))}
@@ -1091,7 +1100,7 @@ export function FormPaket({ paket }: { paket?: PaketForm }) {
   return (
     <form action={aksi} className="space-y-3">
       {p && <input type="hidden" name="id" value={p.id} />}
-      <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <label className="block min-w-0">
           <span className="mb-1 block t-lm text-muted">Nama paket</span>
           <input name="nama" aria-label="Nama paket" placeholder="Nama paket" defaultValue={p?.nama} required maxLength={40} className={kolom} />
@@ -1117,7 +1126,7 @@ export function FormPaket({ paket }: { paket?: PaketForm }) {
           <input name="urutan" aria-label="Urutan tampil" placeholder="Urutan" inputMode="numeric" defaultValue={p?.urutan ?? 0} className={kolom} />
         </label>
       </div>
-      <div className="rounded-xl border border-line bg-surface p-3">
+      <div className="rounded-[14px] bg-santan px-4 py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="t-lk">Komisi afiliasi paket ini</span>
           <div role="radiogroup" aria-label="Jenis komisi afiliasi" className="inline-flex rounded-lg border border-line bg-subtle p-0.5 t-lm">

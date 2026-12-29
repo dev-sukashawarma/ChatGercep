@@ -14,7 +14,7 @@ import { nomorSinkronCg } from "@/lib/sinkron-cg";
 import { sekarang } from "@/lib/db";
 import { FormFollowup, LepasRem } from "./form-followup";
 import { PratinjauPesan } from "./pratinjau";
-import { BarisKeadaan, Lipatan, TabFollowup, kelasLabel } from "./tab-followup";
+import { BarisKeadaan, Lipatan, TabFollowup, kelasLabel, kelasKeadaan } from "./tab-followup";
 import { TemplatCs } from "./templat-cs";
 
 export const metadata: Metadata = { title: `Follow-up WA · Admin · ${MEREK}` };
@@ -63,7 +63,7 @@ async function Mesin() {
   const resmi = m.setelan.lewat === "resmi";
   const jalan = m.setelan.aktif && !m.rem && !m.tahan && (resmi ? !!m.resmi && !!m.nomor : !!m.nomor?.terhubung);
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       {m.rem && (
         <Pemberitahuan
           jenis="merah"
@@ -74,14 +74,14 @@ async function Mesin() {
           aksi={<LepasRem />}
         />
       )}
-      <dl>
+      <dl className={kelasKeadaan}>
         <BarisKeadaan judul="Status" isi={jalan ? "Berjalan" : m.rem ? "Direm" : m.setelan.aktif ? "Tertahan" : "Mati"} catatan={m.tahan ?? (!m.nomor ? "Nomor CS belum diatur" : resmi ? (m.resmi ? `Nomor resmi ${formatNomor(m.resmi.nomor)}` : "WhatsApp resmi belum disambungkan") : `${m.nomor.label} · ${m.nomor.terhubung ? "terhubung" : "TIDAK terhubung"}`)} />
         <BarisKeadaan judul="Terkirim hari ini" isi={`${m.kirimHariIni} / ${m.setelan.batasHarian}`} catatan={`Jam kirim ${m.setelan.jamMulai}.00–${m.setelan.jamSelesai}.00 WIB`} />
         <BarisKeadaan judul="Dalam antrean" isi={String(m.hitung.antre ?? 0)} catatan={`${m.hitung.terkirim ?? 0} menunggu balasan`} />
         <BarisKeadaan judul="Dibalas" isi={String(m.hitung.dibalas ?? 0)} catatan={`${m.hitung.stop ?? 0} minta berhenti`} />
       </dl>
       <section>
-        <JudulBagian judul="Pengaturan" />
+        <JudulBagian samping judul="Pengaturan" teks="Kapan, dari nomor mana, dan sebanyak apa pesannya dikirim. Tekan Simpan setelah mengubah." />
         <FormFollowup awal={m.setelan} nomor={pilihan} otomatisId={m.setelan.nomorId ? null : (cg[0] ?? null)} resmi={m.resmi ? `${m.resmi.nama} · ${formatNomor(m.resmi.nomor)}` : null} csResmi={m.csResmi && m.nomor ? `${m.nomor.label}${m.nomor.wa_id ? `, ${formatNomor(m.nomor.wa_id)}` : ""}` : null} />
       </section>
     </div>
@@ -122,7 +122,7 @@ async function Riwayat({ searchParams }: { searchParams: Promise<Record<string, 
       </nav>
 
       {baris.length === 0 ? (
-        <p className="t-in border-y border-line py-7 text-muted">{kosong}</p>
+        <p className="kosong t-in text-muted">{kosong}</p>
       ) : (
         <>
           {/* HP & tablet: baris per akun. */}
@@ -291,7 +291,7 @@ export default function HalamanFollowup(props: PageProps<"/[lang]/admin/followup
     <>
       <KepalaHalaman judul="Follow-up WhatsApp" teks={`${MEREK} menyapa pemilik akun gratis yang kuota AI-nya habis, lalu mengingatkan sekali.`} />
       <TabFollowup aktif="akun" />
-      <div className="space-y-10">
+      <div className="space-y-5">
         <Suspense fallback={<div aria-hidden className="h-[560px] animate-denyut rounded-[20px] bg-subtle/60" />}>
           <Mesin />
         </Suspense>

@@ -17,7 +17,7 @@ import type { BarisTemplat, StatusResmi } from "@/lib/wa-resmi";
 import { TEMPLAT_BAWAAN, isiVariabel, periksaIsiTemplat, renderTemplat } from "@/lib/wa-resmi-def";
 import { useBahasa } from "./bahasa";
 import { PilihOpsi } from "./pilih-opsi";
-import { JudulBagian } from "./pola";
+import { JudulBagian, KotakInfo } from "./pola";
 import { Pesan, SubmitButton, TombolKonfirmasi } from "./ui";
 
 type T = ReturnType<typeof useBahasa>["t"];
@@ -108,7 +108,7 @@ function FormKredensial({ numberId, onHasil }: { numberId: number; onHasil: (h: 
     { name: "pin", label: t("PIN verifikasi dua langkah (opsional, 6 angka)", "Two-step verification PIN (optional, 6 digits)"), contoh: "123456", mode: "numeric" as const },
   ];
   return (
-    <form action={aksi} className="max-w-xl space-y-5">
+    <form action={aksi} className="space-y-5">
       <input type="hidden" name="number_id" value={numberId} />
       {kolom.map((k) => (
         <div key={k.name}>
@@ -158,11 +158,11 @@ export function PanelJalurResmi({ numberId, awal, boleh }: { numberId: number; a
   if (s.jalur !== "resmi") {
     if (!boleh) return null;
     return (
-      <section>
-        <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3">
-          <div className="min-w-[16rem] flex-1">
-            <h2 className="t-lb">{t("Pakai WhatsApp resmi (Cloud API Meta)", "Use official WhatsApp (Meta Cloud API)")}</h2>
-            <p className="t-in text-muted">
+      <section className="kartu-bagian">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <div className="min-w-[13rem] flex-1">
+            <h2 className="t-k">{t("Pakai WhatsApp resmi (Cloud API Meta)", "Use official WhatsApp (Meta Cloud API)")}</h2>
+            <p className="t-ik mt-1 text-muted">
               {t(
                 "Lebih aman dari blokir, tanpa scan QR. Balasan dalam 24 jam setelah pelanggan chat tetap ditulis AI; follow-up di luar 24 jam memakai template yang disetujui Meta (berbayar per pesan).",
                 "Safer from bans, no QR scan. Replies within 24 hours of the customer's message are still written by AI; follow-ups outside 24 hours use Meta-approved templates (paid per message).",
@@ -195,17 +195,16 @@ export function PanelJalurResmi({ numberId, awal, boleh }: { numberId: number; a
   const pakai = s.kuota?.terpakai ?? 0;
   return (
     <section>
-      <JudulBagian judul={t("WhatsApp resmi · Cloud API", "Official WhatsApp · Cloud API")} />
-      <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3">
-        <div className="min-w-0 flex-1">
-          <p className="t-lb tabular-nums">{s.nomor ? formatNomor(s.nomor) : "-"}</p>
-          <p className="t-in text-muted">{s.nama ?? t("Nama tampilan belum disetujui Meta", "Display name not yet approved by Meta")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Lencana nada={nadaKualitas(s.kualitas)}>{labelKualitas(s.kualitas, t)}</Lencana>
-          <Lencana nada={(s.status ?? "").toUpperCase() === "CONNECTED" ? "hijau" : "kuning"}>{s.status ?? t("Status belum ada", "No status yet")}</Lencana>
-        </div>
-      </div>
+      <JudulBagian
+        judul={<span className="tabular-nums">{s.nomor ? formatNomor(s.nomor) : t("WhatsApp resmi", "Official WhatsApp")}</span>}
+        teks={`${t("WhatsApp resmi · Cloud API", "Official WhatsApp · Cloud API")} · ${s.nama ?? t("Nama tampilan belum disetujui Meta", "Display name not yet approved by Meta")}`}
+        aksi={
+          <>
+            <Lencana nada={nadaKualitas(s.kualitas)}>{labelKualitas(s.kualitas, t)}</Lencana>
+            <Lencana nada={(s.status ?? "").toUpperCase() === "CONNECTED" ? "hijau" : "kuning"}>{s.status ?? t("Status belum ada", "No status yet")}</Lencana>
+          </>
+        }
+      />
 
       {pasang?.peringatan?.length ? (
         <ul className="t-ik mt-4 space-y-1 rounded-[14px] bg-kunyit-soft px-5 py-4">
@@ -216,31 +215,19 @@ export function PanelJalurResmi({ numberId, awal, boleh }: { numberId: number; a
       ) : null}
       {s.alasan && <p className="t-ik mt-4 rounded-[14px] bg-danger-soft px-5 py-4">{s.alasan}</p>}
 
-      <div className="border-b border-line py-3">
-        <div className="flex items-baseline justify-between gap-4">
-          <p className="t-lb">{t("Penerima template 24 jam", "Template recipients (24h)")}</p>
-          <p className="t-lb tabular-nums">
-            {angka(pakai)} <span className="t-ik text-muted">/ {batas === null ? "∞" : angka(batas)}</span>
-          </p>
-        </div>
-        {batas !== null && (
-          <div className="mt-2 h-3 overflow-hidden rounded-md bg-subtle">
-            <div className={`h-full rounded-md ${pakai / batas > 0.8 ? "bg-kunyit" : "bg-accent"}`} style={{ width: `${Math.min(100, (pakai / Math.max(1, batas)) * 100)}%` }} />
-          </div>
-        )}
-      </div>
-      <div className="border-b border-line py-3">
-        <p className="t-lb">
-          {t("Batas harian Meta", "Meta daily limit")}: {s.tier ?? "-"}
-        </p>
-        <p className="t-ik text-muted">{t("Naik otomatis bila kualitas bagus", "Rises automatically with good quality")}</p>
-      </div>
-      <div className="border-b border-line py-3">
-        <p className="t-lb">Phone number ID</p>
-        <p className="t-ik break-all text-muted tabular-nums">
-          {s.phone_number_id} · Token {s.token}
-        </p>
-      </div>
+      <KotakInfo
+        kolom={3}
+        className="mt-1"
+        data={[
+          {
+            label: t("Penerima template 24 jam", "Template recipients (24h)"),
+            nilai: `${angka(pakai)} / ${batas === null ? "∞" : angka(batas)}`,
+            persen: batas === null ? null : Math.min(100, (pakai / Math.max(1, batas)) * 100),
+          },
+          { label: t("Batas harian Meta", "Meta daily limit"), nilai: s.tier ?? "-", ket: t("Naik otomatis bila kualitas bagus", "Rises automatically with good quality") },
+          { label: "Phone number ID", nilai: <span className="t-ln break-all">{s.phone_number_id}</span>, ket: `Token ${s.token}` },
+        ]}
+      />
 
       <div className="mt-5 space-y-3">
         {s.webhook_url && <BarisSalin label={t("URL webhook (Callback URL)", "Webhook URL (Callback URL)")} nilai={s.webhook_url} />}
@@ -383,7 +370,7 @@ export function PanelTemplatWa({ numberId, awal, contohUsaha }: { numberId: numb
           ))}
         </ul>
       ) : (
-        <p className="t-in mt-3 border-y border-line py-7 text-muted">
+        <p className="kosong t-in mt-3 text-muted">
           {t("Belum ada template. Ajukan template bawaan atau tulis sendiri di bawah.", "No templates yet. Submit the defaults or write your own below.")}
         </p>
       )}

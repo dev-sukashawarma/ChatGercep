@@ -29,7 +29,7 @@ function CentangFitur({ dipilih, diminta, global }: { dipilih: FiturApi[]; dimin
                 return (
                   <label
                     key={f.kode}
-                    className={`flex items-start gap-3 border-b border-line py-3 ${boleh ? "cursor-pointer" : "opacity-50"}`}
+                    className={`opsi ${boleh ? "" : "cursor-not-allowed! opacity-50"}`}
                   >
                     <input type="checkbox" name="fitur" value={f.kode} defaultChecked={boleh && dipilih.includes(f.kode)} disabled={!boleh} className="centang mt-0.5" />
                     <span className="min-w-0">
@@ -83,7 +83,7 @@ export function FormKeputusan({
     <form action={aksi} className="space-y-6">
       <input type="hidden" name="id" value={id} />
       <CentangFitur dipilih={mode === "setujui" && !fitur.includes("dashboard") ? [...fitur, "dashboard"] : fitur} diminta={diminta} global={global} />
-      <div className="max-w-xl space-y-5">
+      <div className="space-y-5">
         <div>
           <label className="label">Biaya</label>
           <PilihOpsi name="biaya" nilai={pilihBiaya} onUbah={setPilihBiaya} opsi={PILIHAN_BIAYA} label="Biaya" />

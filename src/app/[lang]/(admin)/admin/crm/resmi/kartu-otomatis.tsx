@@ -1,5 +1,6 @@
 "use client";
 
+import { JudulBagian } from "@/components/pola";
 import { useState, useTransition } from "react";
 import { CircleAlert, Loader2 } from "@/components/ikon";
 import { crmWaOtomatisAction, crmWaPindahAction } from "@/app/actions-crm-wa";
@@ -55,13 +56,11 @@ export function KartuOtomatis({ awal, menunggu, hari, rem, tahan, perkiraan }: {
 
   return (
     <section>
-      <div className="flex min-h-20 items-center justify-between gap-4 border-b border-line py-3">
-        <div className="min-w-0">
-          <h2 className="t-g">Sapaan otomatis</h2>
-          <p className="t-in mt-0.5 max-w-xl text-muted">Akun yang belum pernah dihubungi dikirimi satu template sesuai keadaannya dari nomor resmi.</p>
-        </div>
-        <Sakelar nyala={tersimpan.aktif} sibuk={sibuk} label="Sapaan otomatis" ubah={() => (tersimpan.aktif ? simpan({ ...tersimpan, aktif: false }) : setYakin(true))} />
-      </div>
+      <JudulBagian
+        judul="Sapaan otomatis"
+        teks="Akun yang belum pernah dihubungi dikirimi satu template sesuai keadaannya dari nomor resmi."
+        aksi={<Sakelar nyala={tersimpan.aktif} sibuk={sibuk} label="Sapaan otomatis" ubah={() => (tersimpan.aktif ? simpan({ ...tersimpan, aktif: false }) : setYakin(true))} />}
+      />
 
       {rem && !tersimpan.aktif && (
         <p role="alert" className="t-ik mt-4 flex items-start gap-2 rounded-[14px] bg-danger-soft px-5 py-4 text-danger">
@@ -87,15 +86,15 @@ export function KartuOtomatis({ awal, menunggu, hari, rem, tahan, perkiraan }: {
         </div>
       )}
 
-      <dl>
+      <dl className="grid grid-cols-3 gap-2 sm:gap-3">
         {[
           ["Terkirim hari ini", `${angka(hari.terkirim)} / ${angka(tersimpan.batasHari)}`],
           ["Dibalas", angka(hari.dibalas)],
           ["Biaya hari ini", `Rp${angka(hari.biaya)}`],
         ].map(([k, v]) => (
-          <div key={k} className="flex items-center justify-between gap-4 border-b border-line py-3">
-            <dt className="t-in text-muted">{k}</dt>
-            <dd className="t-lb tabular-nums">{v}</dd>
+          <div key={k} className="min-w-0 rounded-[14px] bg-santan px-3 py-3 sm:px-4 sm:py-3.5">
+            <dt className="t-ik text-muted">{k}</dt>
+            <dd className="t-k mt-1 tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
@@ -106,13 +105,13 @@ export function KartuOtomatis({ awal, menunggu, hari, rem, tahan, perkiraan }: {
           e.preventDefault();
           simpan(s);
         }}
-        className="mt-6 max-w-xl"
+        className="mt-6"
       >
         <fieldset>
-          <legend className="t-lb">Siapa yang disapa</legend>
-          <div className="mt-2 border-t border-line">
+          <legend className="t-ln">Siapa yang disapa</legend>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {KEADAAN_CRM.map((k) => (
-              <label key={k} className="t-in flex min-h-12 cursor-pointer items-center gap-3 border-b border-line">
+              <label key={k} className="opsi">
                 <input
                   type="checkbox"
                   checked={s.keadaan.includes(k)}
@@ -125,7 +124,7 @@ export function KartuOtomatis({ awal, menunggu, hari, rem, tahan, perkiraan }: {
             ))}
           </div>
         </fieldset>
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label htmlFor="oto-batas" className="label">
               Maksimal pesan per hari
@@ -186,10 +185,10 @@ export function PilihBalasan({ otak, pindah }: { otak: string | null; pindah: bo
   ];
   return (
     <fieldset disabled={sibuk}>
-      <legend className="t-lb">Kalau pelanggan membalas</legend>
-      <div className="mt-2 border-t border-line">
+      <legend className="t-ln">Kalau pelanggan membalas</legend>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {opsi.map((o) => (
-          <label key={o.judul} className="t-ik flex min-h-20 cursor-pointer items-center gap-3.5 border-b border-line py-3">
+          <label key={o.judul} className="t-ik opsi">
             <input
               type="radio"
               name="balasan-crm"
@@ -204,7 +203,7 @@ export function PilihBalasan({ otak, pindah }: { otak: string | null; pindah: bo
               className="bulat shrink-0"
             />
             <span>
-              <span className="t-lb block">{o.judul}</span>
+              <span className="t-ln block">{o.judul}</span>
               <span className="mt-0.5 block text-muted">{o.isi}</span>
             </span>
           </label>

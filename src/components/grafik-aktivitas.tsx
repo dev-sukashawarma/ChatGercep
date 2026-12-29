@@ -57,13 +57,13 @@ export function GrafikAktivitas({
   const kiri = aktif !== null && aktif < n / 2;
 
   return (
-    <section aria-labelledby={idJudul} className="flex min-w-0 flex-col">
+    <section aria-labelledby={idJudul} className="kartu-bagian flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 id={idJudul} className="t-g">
+          <h2 id={idJudul} className="t-k">
             {judul}
           </h2>
-          <p className="t-in mt-0.5 text-muted">
+          <p className="t-ik mt-0.5 text-muted">
             {t(`${angka(totalMasuk)} pesan masuk`, `${angka(totalMasuk, b)} incoming`)} · {t(`${angka(totalDibalas)} dibalas AI`, `${angka(totalDibalas, b)} AI replies`)}
             {rasio !== null && ` (${rasio}%)`}
           </p>

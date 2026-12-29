@@ -7,7 +7,7 @@ import { waktuSingkatWib } from "@/lib/format";
 import type { StatusKunciLuar } from "@/lib/konteks-luar";
 import { useBahasa, useRouterBahasa } from "./bahasa";
 import { TombolSalin } from "./tombol-salin";
-import { JudulBagian } from "./pola";
+import { JudulBagian, KotakInfo } from "./pola";
 import { Pesan, TombolKonfirmasi } from "./ui";
 
 /**
@@ -52,20 +52,14 @@ export function KartuPengirim({ numberId, awal, resmi, kini }: { numberId: numbe
       )}
 
       {awal && (
-        <dl className="t-ik grid gap-x-6 gap-y-2 border-y border-line py-4 sm:grid-cols-3">
-          <div>
-            <dt className="t-im text-muted">{t("Kunci", "Key")}</dt>
-            <dd className="font-mono">{`cgk_${awal.awalan}_••••`}</dd>
-          </div>
-          <div>
-            <dt className="t-im text-muted">{t("Dibuat", "Created")}</dt>
-            <dd className="tabular-nums">{waktuSingkatWib(awal.dibuat, kini, b)}</dd>
-          </div>
-          <div>
-            <dt className="t-im text-muted">{t("Terakhir dipakai", "Last used")}</dt>
-            <dd className="tabular-nums">{awal.dipakai_pada ? waktuSingkatWib(awal.dipakai_pada, kini, b) : t("Belum pernah", "Never")}</dd>
-          </div>
-        </dl>
+        <KotakInfo
+          kolom={3}
+          data={[
+            { label: t("Kunci", "Key"), nilai: <span className="t-ln font-mono break-all">{`cgk_${awal.awalan}_••••`}</span> },
+            { label: t("Dibuat", "Created"), nilai: waktuSingkatWib(awal.dibuat, kini, b) },
+            { label: t("Terakhir dipakai", "Last used"), nilai: awal.dipakai_pada ? waktuSingkatWib(awal.dipakai_pada, kini, b) : t("Belum pernah", "Never") },
+          ]}
+        />
       )}
 
       {kunci && (

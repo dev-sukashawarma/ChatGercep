@@ -93,10 +93,10 @@ export function FormMetaPixel({ awal }: { awal: PengaturanMetaPixel }) {
         const fd = new FormData(e.currentTarget);
         mulaiSimpan(() => aksi(fd));
       }}
-      className="space-y-10"
+      className="space-y-5"
     >
       {/* Baris Status & Saklar Utama */}
-      <div className="flex min-h-20 items-center justify-between gap-4 border-y border-line py-3">
+      <div className="kartu-bagian flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="t-lb flex flex-wrap items-center gap-2">
             Status pelacakan
@@ -115,9 +115,11 @@ export function FormMetaPixel({ awal }: { awal: PengaturanMetaPixel }) {
       </div>
 
       {/* Input Utama: ID Pixel / Kode Script */}
-      <fieldset className="max-w-xl">
-        <div className="space-y-2">
-          <label htmlFor="input-meta-pixel" className="label">
+      <section>
+        <JudulBagian samping judul="ID Meta Pixel" teks="Ketik angka Dataset / Pixel ID, atau tempel seluruh kode dari Meta Events Manager. ID-nya diambil otomatis." />
+        <div>
+        <div>
+          <label htmlFor="input-meta-pixel" className="sr-only">
             ID Meta Pixel atau Kode Script Meta
           </label>
           <div className="flex flex-wrap items-center gap-2">
@@ -149,11 +151,6 @@ export function FormMetaPixel({ awal }: { awal: PengaturanMetaPixel }) {
             )}
           </div>
         </div>
-        <p className="t-ik mt-2 text-muted">
-          Cukup ketik angka <strong>Dataset / Pixel ID</strong> (mis. <code className="font-mono text-fg">123456789012345</code>) atau{" "}
-          <strong>tempel langsung seluruh kode HTML/script</strong> dari Meta Events Manager — sistem otomatis mengambil ID-nya.
-        </p>
-
         <textarea
           id="input-meta-pixel"
           name="pixel_id"
@@ -189,17 +186,15 @@ export function FormMetaPixel({ awal }: { awal: PengaturanMetaPixel }) {
             </span>
           )}
         </div>
-      </fieldset>
+        </div>
+      </section>
 
       {/* Pilihan Event Otomatis */}
-      <fieldset>
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-          <div>
-            <legend className="t-g">
-              Event Konversi yang Dilacak Otomatis ({jumlahEventAktif}/{KUNCI_EVENT_META.length})
-            </legend>
-            <p className="t-in mt-0.5 text-muted">Pilih event standar Meta Ads yang dikirim otomatis saat pengunjung berinteraksi.</p>
-          </div>
+      <section aria-label="Event yang dilacak">
+        <JudulBagian
+          judul={`Yang dilacak (${jumlahEventAktif} dari ${KUNCI_EVENT_META.length})`}
+          teks="Dikirim ke Meta otomatis saat pengunjung melakukannya."
+          aksi={
           <button
             type="button"
             onClick={() => setEvent(Object.fromEntries(KUNCI_EVENT_META.map((k) => [k, true])) as Record<KunciEventMeta, boolean>)}
@@ -207,20 +202,21 @@ export function FormMetaPixel({ awal }: { awal: PengaturanMetaPixel }) {
           >
             Aktifkan semua
           </button>
-        </div>
+          }
+        />
 
-        <div>
+        <div className="grid gap-3 lg:grid-cols-2">
           {KUNCI_EVENT_META.map((k) => {
             const info = EVENT_META_PIXEL[k];
             const nyala = event[k];
             return (
-              <div key={k} className="flex min-h-20 items-center justify-between gap-4 border-b border-line py-3">
+              <div key={k} className="flex items-start justify-between gap-4 rounded-[14px] bg-santan px-4 py-3.5">
                 <div className="min-w-0">
-                  <p className="t-lb flex flex-wrap items-center gap-2">
+                  <p className="t-ln flex flex-wrap items-center gap-2">
                     {info.label.replace(`${info.kode} `, "").replace(/^\((.*)\)$/, "$1")}
                     <span className="t-lm inline-flex h-6 items-center rounded-lg bg-subtle px-2 font-mono text-muted">{info.kode}</span>
                   </p>
-                  <p className="t-in text-muted">{info.ket}</p>
+                  <p className="t-ik mt-0.5 text-muted">{info.ket}</p>
                 </div>
                 <div className="shrink-0">
                   <Saklar aktif={nyala} onUbah={(v) => setEvent((lama) => ({ ...lama, [k]: v }))} label={info.label} />
@@ -230,10 +226,10 @@ export function FormMetaPixel({ awal }: { awal: PengaturanMetaPixel }) {
             );
           })}
         </div>
-      </fieldset>
+      </section>
 
       {/* Opsional: Conversions API (CAPI) & Test Event Code */}
-      <div>
+      <section>
         <JudulBagian
           judul="Conversions API & kode uji (opsional)"
           teks="Kirim juga event pendaftaran, checkout, dan pembayaran dari server ke Meta agar tetap tercatat walau browser memakai ad-blocker."
@@ -253,7 +249,7 @@ export function FormMetaPixel({ awal }: { awal: PengaturanMetaPixel }) {
         )}
 
         {bukaCapi && (
-          <div className="max-w-xl space-y-5">
+          <div className="grid gap-5 lg:grid-cols-2">
             <div>
               <label htmlFor="capi_token" className="label">
                 Conversions API Access Token (Opsional)
@@ -283,7 +279,7 @@ export function FormMetaPixel({ awal }: { awal: PengaturanMetaPixel }) {
               </p>
             </div>
 
-            <div className="max-w-xs">
+            <div>
               <label htmlFor="test_event_code" className="label">
                 Test Event Code (Opsional, untuk uji coba)
               </label>
@@ -303,7 +299,7 @@ export function FormMetaPixel({ awal }: { awal: PengaturanMetaPixel }) {
             </div>
           </div>
         )}
-      </div>
+      </section>
 
       {/* Tombol Simpan & Kirim Event Uji */}
       <div className="flex flex-wrap items-center justify-between gap-3">

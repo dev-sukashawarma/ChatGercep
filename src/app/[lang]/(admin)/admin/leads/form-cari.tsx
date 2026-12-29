@@ -40,7 +40,7 @@ export function FormCari({ kota, riwayat, pakai, batas, siap }: { kota: string[]
 
   return (
     <section>
-      <JudulBagian judul="1. Cari usaha" />
+      <JudulBagian judul="1. Cari usaha" teks="Pilih jenis usaha dan lokasinya. Hasilnya diambil dari Google Maps." />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -49,9 +49,8 @@ export function FormCari({ kota, riwayat, pakai, batas, siap }: { kota: string[]
             setGalat(r.ok ? "" : (r.pesan ?? "Gagal mencari."));
           });
         }}
-        className="max-w-2xl"
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label htmlFor="leads-jenis" className="label">
               Jenis usaha
@@ -107,7 +106,7 @@ export function FormCari({ kota, riwayat, pakai, batas, siap }: { kota: string[]
               ))}
             </select>
           </div>
-          <button type="submit" disabled={sibuk || !siap} className="btn btn-primary justify-self-start sm:col-span-2">
+          <button type="submit" disabled={sibuk || !siap} className="btn btn-primary justify-self-start sm:col-span-2 lg:col-span-4">
             {sibuk ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Search aria-hidden />} Cari di Maps
           </button>
         </div>

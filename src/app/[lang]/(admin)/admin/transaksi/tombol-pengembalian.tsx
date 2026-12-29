@@ -85,9 +85,9 @@ export function FormModeRefund({ mode }: { mode: ModeRefund }) {
   const [hasil, aksi] = useActionState(adminModeRefundAction, null);
   return (
     <form action={aksi} className="space-y-3">
-      <div role="radiogroup" aria-label="Cara pengembalian dana">
+      <div role="radiogroup" aria-label="Cara pengembalian dana" className="grid gap-3">
         {OPSI_MODE.map((o) => (
-          <label key={o.nilai} className="flex min-h-20 cursor-pointer items-center gap-3.5 border-b border-line py-3">
+          <label key={o.nilai} className="opsi">
             <input type="radio" name="mode" value={o.nilai} checked={pilih === o.nilai} onChange={() => setPilih(o.nilai)} className="bulat shrink-0" />
             <span>
               <span className="t-lb block">{o.judul}</span>

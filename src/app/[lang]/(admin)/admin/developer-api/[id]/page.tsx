@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "@/components/ikon";
 import Link from "@/components/link";
-import { JudulBagian, KepalaHalaman } from "@/components/pola";
+import { JudulBagian, KepalaHalaman, KotakInfo } from "@/components/pola";
 import { LABEL_STATUS_APLIKASI, labelFitur } from "@/lib/api-def";
 import { sekarang } from "@/lib/db";
 import { aplikasiById, biayaEfektif, daftarInstalasi, daftarKunci, fiturUntuk, hargaEfektif, pengaturanApi, statusLisensi } from "@/lib/developer-api";
@@ -42,7 +42,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
   const biaya = biayaEfektif(a, umum);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       <div data-analitik-privat>
         <KepalaHalaman judul={a.nama} teks={`${a.pemilik} · ${a.email}`} />
         <p className="-mt-3 flex flex-wrap items-center gap-2">
@@ -50,26 +50,22 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
           {lisensi && lisensi !== "aktif" && <span className={labelNada("kuning")}>{LABEL_LISENSI[lisensi]}</span>}
           {aktif && <span className={labelNada("abu")}>{biaya === "gratis" ? "Gratis" : `Rp${angka(hargaEfektif(a, umum))}/30 hari`}</span>}
         </p>
-        <dl className="mt-4">
-          {[
-            ["Diajukan", tanggal(a.created_at)],
-            ["Ditinjau", a.ditinjau_pada ? tanggal(a.ditinjau_pada) : "Belum"],
-            ...(biaya === "berbayar" ? [["Dibayar sampai", a.dibayar_sampai ? tanggal(a.dibayar_sampai) : "Belum pernah"]] : []),
-          ].map(([k, v]) => (
-            <div key={k} className="t-in flex min-h-12 items-center justify-between gap-4 border-b border-line">
-              <dt className="text-muted">{k}</dt>
-              <dd className="t-ln">{v}</dd>
-            </div>
-          ))}
-          <div className="t-in flex min-h-12 items-center justify-between gap-4 border-b border-line">
-            <dt className="text-muted">Akun</dt>
-            <dd>
-              <Link href={`/admin/pengguna/${a.user_id}`} className="t-ln text-accent hover:underline">
-                Kelola pengguna
-              </Link>
-            </dd>
-          </div>
-        </dl>
+        <KotakInfo
+          className="mt-4"
+          data={[
+            { label: "Diajukan", nilai: tanggal(a.created_at) },
+            { label: "Ditinjau", nilai: a.ditinjau_pada ? tanggal(a.ditinjau_pada) : "Belum" },
+            biaya === "berbayar" && { label: "Dibayar sampai", nilai: a.dibayar_sampai ? tanggal(a.dibayar_sampai) : "Belum pernah" },
+            {
+              label: "Akun",
+              nilai: (
+                <Link href={`/admin/pengguna/${a.user_id}`} className="t-ln text-accent hover:underline">
+                  Kelola pengguna
+                </Link>
+              ),
+            },
+          ]}
+        />
       </div>
 
       {a.alasan && (
@@ -79,8 +75,8 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
         </p>
       )}
 
-      <div className="space-y-10">
-        <div className="min-w-0 space-y-10">
+      <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {(a.status === "menunggu" || a.status === "ditolak") && (
             <section>
               <JudulBagian judul={a.status === "ditolak" ? "Setujui ulang" : "Setujui pengajuan"} teks="Pilih fitur yang dibuka, biaya, dan batas. Developer lalu membuat API key sendiri di portalnya." />
@@ -120,14 +116,14 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
                   ))}
                 </ul>
               ) : (
-                <p className="t-in border-y border-line py-7 text-muted">Belum ada mesin yang aktif.</p>
+                <p className="kosong t-in text-muted">Belum ada mesin yang aktif.</p>
               )}
             </section>
           )}
 
           <section>
             <JudulBagian judul="Detail pengajuan" />
-            <dl data-analitik-privat className="t-ik grid max-w-2xl gap-x-6 gap-y-4 sm:grid-cols-2">
+            <dl data-analitik-privat className="t-ik grid gap-x-6 gap-y-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <dt className="text-muted">Kegunaan</dt>
                 <dd className="mt-0.5 whitespace-pre-line">{a.kegunaan}</dd>
@@ -181,16 +177,16 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
           </section>
         </div>
 
-        <div className="min-w-0 space-y-10">
+        <div className="min-w-0 space-y-5">
           {a.status === "menunggu" && (
-            <section className="max-w-xl">
-              <JudulBagian judul="Tolak pengajuan" />
+            <section>
+              <JudulBagian samping judul="Tolak pengajuan" teks="Alasannya dikirim ke developer." />
               <FormTolak id={a.id} />
             </section>
           )}
           {aktif && (
-            <section className="max-w-xl">
-              <JudulBagian judul="Status layanan" />
+            <section>
+              <JudulBagian samping judul="Status layanan" teks="Tangguhkan sementara atau cabut akses aplikasi ini." />
               <FormStatus id={a.id} status={a.status as "disetujui" | "ditangguhkan"} />
             </section>
           )}
@@ -217,7 +213,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
                   })}
                 </ul>
               ) : (
-                <p className="t-in border-y border-line py-7 text-muted">Developer belum membuat key.</p>
+                <p className="kosong t-in text-muted">Developer belum membuat key.</p>
               )}
             </section>
           )}

@@ -173,11 +173,11 @@ export function PanelKontak({
   const galatTarik = b === "en" ? ringkasan.galatEn : ringkasan.galat;
 
   return (
-    <section className="-mt-10" id="kontak-tersimpan">
-      <div className="flex min-h-20 items-center gap-3 py-3 sm:gap-4">
+    <section className="kartu-bagian" id="kontak-tersimpan">
+      <div className="flex items-start gap-3 pb-2 sm:gap-4">
         <div className="min-w-0 flex-1">
-          <h3 className="t-lb">{t("Jangan balas kontak yang tersimpan di HP", "Don't reply to contacts saved on the phone")}</h3>
-          <p className="t-in text-muted">
+          <h2 className="t-k">{t("Jangan balas kontak yang tersimpan di HP", "Don't reply to contacts saved on the phone")}</h2>
+          <p className="t-ik mt-1 text-muted">
             {resmi
               ? t("Hanya untuk nomor yang tersambung lewat scan QR.", "Only for numbers connected by scanning a QR code.")
               : aktif
@@ -205,7 +205,7 @@ export function PanelKontak({
         </p>
       )}
 
-      <div className="border-b border-line">
+      <div>
         <details ref={caraKerja}>
           <summary className="t-lk flex min-h-11 cursor-pointer items-center text-accent select-none">{t("Cara kerja fitur ini", "How this feature works")}</summary>
           <CaraKerja />
@@ -214,9 +214,9 @@ export function PanelKontak({
       </div>
 
       {!resmi && aktif && (
-        <div className="space-y-6 pt-2">
+        <div className="mt-3 space-y-6 border-t border-line pt-5">
           {/* Status buku telepon */}
-          <div data-tur="kontak-status" className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3">
+          <div data-tur="kontak-status" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[14px] bg-santan px-4 py-3.5">
             <div className="min-w-[14rem] flex-1">
               {ringkasan.sedang ? (
                 <p className="t-lb flex items-center gap-2">
@@ -280,7 +280,7 @@ export function PanelKontak({
             <label htmlFor={`cari-kontak-${numberId}`} className="t-k mb-2 block">
               {t("Kontak tersimpan di HP", "Contacts saved on the phone")}
             </label>
-            <div className="relative max-w-xl" data-tur="kontak-cari">
+            <div className="relative" data-tur="kontak-cari">
               <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" aria-hidden />
               <input
                 id={`cari-kontak-${numberId}`}
@@ -295,7 +295,7 @@ export function PanelKontak({
               {mencari && <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-faint" aria-hidden />}
             </div>
             {daftar.length === 0 ? (
-              <p className="t-in mt-2 border-y border-line py-7 text-muted">
+              <p className="kosong t-in mt-2 text-muted">
                 {cari.trim()
                   ? t("Tidak ada kontak yang cocok. Baru disimpan di HP? Ketuk “Perbarui daftar”.", "No matching contacts. Just saved it on the phone? Tap “Refresh list”.")
                   : ringkasan.sedang

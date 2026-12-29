@@ -137,7 +137,7 @@ async function Aplikasi({ sp, jumlah }: { sp: SP; jumlah: Record<FilterAplikasi,
   };
   const terakhir = daftar.at(-1);
   return (
-    <section className="min-w-0">
+    <section className="kartu-bagian">
       <div className="flex flex-col gap-3 pb-3 lg:flex-row lg:items-center lg:justify-between">
         <nav aria-label="Saring aplikasi" className={`${kelasSegmen} self-start`}>
           {FILTER.map((f) => (
@@ -187,7 +187,7 @@ async function Aplikasi({ sp, jumlah }: { sp: SP; jumlah: Record<FilterAplikasi,
           })}
         </ul>
       ) : (
-        <p className="t-in border-y border-line py-7 text-muted">
+        <p className="kosong t-in text-muted">
           {cari ? `Tidak ada aplikasi yang cocok dengan "${cari}".` : filter === "menunggu" ? "Tidak ada pengajuan yang menunggu." : "Belum ada aplikasi di saringan ini."}
         </p>
       )}
@@ -226,9 +226,10 @@ async function Sandbox({ sp }: { sp: SP }) {
     return `/admin/developer-api?${q}`;
   };
   return (
-    <div className="space-y-10">
-      <section className="max-w-xl">
-        <JudulBagian judul="Pengaturan sandbox" />
+    <div className="space-y-5">
+      <section>
+        <JudulBagian samping judul="Pengaturan sandbox" teks="Sandbox dipakai developer untuk mencoba API tanpa menunggu persetujuan." />
+        <div>
         <details className="mb-4">
           <summary data-analitik="Apa itu sandbox" className="t-lk cursor-pointer text-accent select-none">
             Apa itu sandbox
@@ -239,6 +240,7 @@ async function Sandbox({ sp }: { sp: SP }) {
           </p>
         </details>
         <FormPengaturanSandbox aktif={umum.aktif} hari={umum.hari} port={umum.port} />
+        </div>
       </section>
       <section>
         <JudulBagian
@@ -300,7 +302,7 @@ async function Sandbox({ sp }: { sp: SP }) {
             })}
           </ul>
         ) : (
-          <p className="t-in border-y border-line py-7 text-muted">
+          <p className="kosong t-in text-muted">
             {cari ? "Tidak ada sandbox yang cocok." : "Belum ada akun yang membuat sandbox."}
           </p>
         )}
@@ -359,7 +361,7 @@ async function Fitur({ sp, global }: { sp: SP; global: FiturApi[] }) {
             pengguna={{ id: akun.id, email: akun.email, nama: akun.nama, akses_api: akun.akses_api, khusus: akun.fitur !== null, global }}
           />
         ) : (
-          <p className="t-in border-y border-line py-7 text-muted">Akun tidak ditemukan.</p>
+          <p className="kosong t-in text-muted">Akun tidak ditemukan.</p>
         )}
       </div>
     );
@@ -376,7 +378,7 @@ async function Fitur({ sp, global }: { sp: SP; global: FiturApi[] }) {
     isi = <PilihPenggunaFitur awal={awal} total={FITUR_API.length} global={global.length} />;
   }
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <LingkupFitur lingkup={lingkup} jumlahKhusus={khusus.jumlah} />
       {isi}
     </div>
@@ -386,15 +388,20 @@ async function Fitur({ sp, global }: { sp: SP; global: FiturApi[] }) {
 async function Pengaturan() {
   const umum = await pengaturanApi();
   return (
-    <section className="max-w-xl">
-      <JudulBagian judul="Pengaturan umum" />
-      <p className="t-in mb-4 text-muted">
-        Biaya bawaan untuk semua aplikasi; pengaturan per aplikasi mengalahkannya. Fitur yang dibagikan diatur di tab{" "}
-        <Link prefetch={false} href="/admin/developer-api?tab=fitur" className="t-ln text-accent hover:underline">
-          Fitur
-        </Link>
-        .
-      </p>
+    <section>
+      <JudulBagian
+        samping
+        judul="Pengaturan umum"
+        teks={
+          <>
+            Biaya bawaan untuk semua aplikasi; pengaturan per aplikasi mengalahkannya. Fitur yang dibagikan diatur di tab{" "}
+            <Link prefetch={false} href="/admin/developer-api?tab=fitur" className="t-lk text-accent hover:underline">
+              Fitur
+            </Link>
+            .
+          </>
+        }
+      />
       <FormPengaturanApi biaya={umum.biaya} harga={umum.harga} />
     </section>
   );

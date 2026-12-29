@@ -23,7 +23,7 @@ export function FormGabungAfiliasi() {
   const [bank, setBank] = useState<string>(DAFTAR_BANK[0].id);
 
   return (
-    <form action={aksi} className="max-w-xl space-y-5">
+    <form action={aksi} className="space-y-5">
       <div className="t-ik rounded-[14px] bg-santan px-5 py-4 text-muted">
         {b === "en" ? (
           <>
@@ -120,9 +120,9 @@ export function KartuTautanReferral({
   };
 
   return (
-    <section>
-      <div className="rounded-[20px] bg-santan px-[22px] py-5">
-        <h2 className="t-g">{t("Tautan Afiliasi Anda", "Your Affiliate Links")}</h2>
+    <section className="kartu-bagian">
+      <div>
+        <h2 className="t-k">{t("Tautan Afiliasi Anda", "Your Affiliate Links")}</h2>
         <p className="t-ik mt-1 max-w-2xl text-muted">
             {t(
               `Setiap pengguna baru yang mendaftar melalui tautan Anda dan membeli paket, komisinya langsung masuk ke saldo Anda dan bisa ditarik ${MASA_ID} setelah pembeli membayar (masa jaminan uang kembali).`,
@@ -133,7 +133,7 @@ export function KartuTautanReferral({
         <div>
           <p className="t-lk mb-1.5">{t("Tautan ke Halaman Utama (Landing Page)", "Link to the Home Page (Landing Page)")}</p>
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <code className="t-k block min-w-0 flex-1 truncate rounded-xl bg-surface px-4 py-3 select-all">{tautanUtama}</code>
+            <code className="t-ln block min-w-0 flex-1 truncate rounded-xl bg-santan px-4 py-3 select-all">{tautanUtama}</code>
             <button type="button" data-analitik="Salin tautan afiliasi (landing)" onClick={() => salin(tautanUtama, "utama")} className="btn btn-primary shrink-0">
               {disalin === "utama" ? <Check aria-hidden /> : <Copy aria-hidden />}
               {disalin === "utama" ? t("Disalin", "Copied") : t("Salin", "Copy")}
@@ -143,7 +143,7 @@ export function KartuTautanReferral({
         <div>
           <p className="t-lk mb-1.5">{t("Tautan Langsung ke Pendaftaran", "Direct Link to Sign-up")}</p>
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <code className="t-k block min-w-0 flex-1 truncate rounded-xl bg-surface px-4 py-3 select-all">{tautanDaftar}</code>
+            <code className="t-ln block min-w-0 flex-1 truncate rounded-xl bg-santan px-4 py-3 select-all">{tautanDaftar}</code>
             <button type="button" data-analitik="Salin tautan afiliasi (daftar)" onClick={() => salin(tautanDaftar, "daftar")} className="btn btn-ghost shrink-0">
               {disalin === "daftar" ? <Check aria-hidden /> : <Copy aria-hidden />}
               {disalin === "daftar" ? t("Disalin", "Copied") : t("Salin", "Copy")}
@@ -153,7 +153,7 @@ export function KartuTautanReferral({
         </div>
       </div>
 
-      <div className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-line py-3">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <span data-analitik-privat className="t-in flex min-w-0 flex-1 basis-64 items-start gap-2 text-muted">
           <Landmark className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
           <span className="min-w-0 [overflow-wrap:anywhere]">
@@ -171,7 +171,7 @@ export function KartuTautanReferral({
       </div>
 
       {bukaEdit && (
-        <form action={aksi} className="mt-5 max-w-xl animate-masuk space-y-5">
+        <form action={aksi} className="mt-5 animate-masuk space-y-5">
           <p className="t-lb">{t("Ubah rekening tujuan pencairan komisi", "Change your commission payout account")}</p>
           <div className="space-y-5">
             <div>
@@ -257,7 +257,7 @@ export function FormTarikKomisi({
   return (
     <section>
       <JudulBagian className="pb-1" judul={t("Tarik saldo komisi (Withdraw)", "Withdraw commission balance")} />
-      <p className="t-in max-w-2xl text-muted">
+      <p className="t-in text-muted">
         {b === "en" ? (
           <>
             Minimum payout <strong className="t-lk text-fg">{u(minTarik)}</strong> ({rp(minTarik)}). Funds will be sent to{" "}

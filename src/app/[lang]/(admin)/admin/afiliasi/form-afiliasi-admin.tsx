@@ -64,7 +64,7 @@ export function FormAturanAfiliasi({ awal }: { awal: PengaturanAfiliasi }) {
       </div>
 
       <div className="space-y-5">
-        <div role="radiogroup" aria-label="Siklus pemberian komisi">
+        <div role="radiogroup" aria-label="Siklus pemberian komisi" className="grid content-start gap-3">
           <p className="t-lk">Siklus pemberian komisi</p>
           <input type="hidden" name="siklus" value={siklus} />
           {OPSI_SIKLUS.map((o) => {
@@ -76,7 +76,7 @@ export function FormAturanAfiliasi({ awal }: { awal: PengaturanAfiliasi }) {
                 role="radio"
                 aria-checked={terpilih}
                 onClick={() => setSiklus(o.nilai)}
-                className="flex min-h-20 w-full cursor-pointer items-center gap-3.5 border-b border-line py-3 text-left"
+                className="opsi w-full text-left"
               >
                 <span
                   aria-hidden
@@ -95,7 +95,7 @@ export function FormAturanAfiliasi({ awal }: { awal: PengaturanAfiliasi }) {
           })}
         </div>
 
-        <div role="radiogroup" aria-label="Pendaftaran afiliator baru">
+        <div role="radiogroup" aria-label="Pendaftaran afiliator baru" className="grid content-start gap-3">
           <p className="t-lk">Pendaftaran afiliator baru</p>
           <input type="hidden" name="persetujuan" value={persetujuan} />
           {OPSI_PERSETUJUAN.map((o) => {
@@ -107,7 +107,7 @@ export function FormAturanAfiliasi({ awal }: { awal: PengaturanAfiliasi }) {
                 role="radio"
                 aria-checked={terpilih}
                 onClick={() => setPersetujuan(o.nilai)}
-                className="flex min-h-20 w-full cursor-pointer items-center gap-3.5 border-b border-line py-3 text-left"
+                className="opsi w-full text-left"
               >
                 <span
                   aria-hidden

@@ -4,7 +4,7 @@ import { tingkatPaket } from "@/lib/tingkat-paket";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Activity, ChevronRight, History, LayoutGrid, MessageCircle, Package, Receipt, Settings, ShieldAlert } from "@/components/ikon";
+import { Activity, ChevronLeft, ChevronRight, History, LayoutGrid, MessageCircle, Package, Receipt, Settings, ShieldAlert } from "@/components/ikon";
 import { formatNomor, tanggal, waktuSingkatWib } from "@/lib/format";
 import { nomorMilik } from "@/lib/numbers";
 import { penggunaById } from "@/lib/pengguna";
@@ -27,7 +27,7 @@ import { followupAkun } from "@/lib/followup";
 import { LABEL_ACK, LABEL_STATUS } from "@/lib/followup-def";
 import { AntrekanUlang, FormTautChatCs } from "../../followup/followup-akun";
 import { labelPeran, staf } from "@/lib/peran";
-import { JudulBagian, KepalaHalaman } from "@/components/pola";
+import { JudulBagian, KotakInfo } from "@/components/pola";
 import { TabBilah, type TabBilahDef } from "@/components/tab-bilah";
 
 export const metadata: Metadata = { title: `Kelola pengguna · ${MEREK}` };
@@ -125,7 +125,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
             </li>
           );
         })}
-        {nomor.length === 0 && <li className="t-in border-b border-line py-7 text-muted">Belum menambahkan nomor.</li>}
+        {nomor.length === 0 && <li className="kosong t-in text-muted">Belum menambahkan nomor.</li>}
       </ul>
     </Bagian>
   );
@@ -147,34 +147,43 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
           ))}
         </ul>
       ) : (
-        <p className="t-in border-y border-line py-7 text-muted">Belum pernah berlangganan.</p>
+        <p className="t-in border-t border-line pt-5 text-muted">Belum pernah berlangganan.</p>
       )}
     </Bagian>
   );
 
   const ringkas = (
-    <section aria-label="Ringkasan akun">
-      <dl className="border-t border-line">
-        {staf(u.peran) ? <Angka label="Peran" nilai={labelPeran(u.peran)} sub="Akses panel admin" /> : <Angka label="Paket" nilai={hak.paket} sub={masaPaket} />}
-        <Angka
-          label="Balasan AI"
-          nilai={`${angka(terpakai)} / ${hak.balasan === null ? "∞" : angka(hak.balasan)}`}
-          sub={hak.bonus > 0 ? `Termasuk bonus +${angka(hak.bonus)}` : persenBalasan === null ? "Tanpa batas" : `${persenBalasan}% terpakai`}
-          persen={persenBalasan}
-        />
-        <Angka label="Perangkat WA" nilai={`${nomor.length} / ${kuotaNomor ?? "∞"}`} sub={`${tersambung} tersambung${hak.nomorTambahan ? ` · +${hak.nomorTambahan} tambahan` : ""}`} />
-        {staf(u.peran) ? (
-          <Angka label="Mesin AI" nilai={ai.penyedia === "anthropic" ? "Claude API" : "Hermes"} sub={ai.penyedia === "anthropic" ? atur.model : "Bawaan"} />
-        ) : (
-          <Angka
-            label="Riwayat order"
-            nilai={u.jumlah_order ? `${u.jumlah_order}x order` : "Belum pernah"}
-            sub={u.jumlah_order >= 2 ? `Re-order ${u.jumlah_order - 1}x` : u.jumlah_order === 1 ? "Pembeli baru" : "Belum membeli"}
-            href={u.jumlah_order ? `/admin/transaksi?q=${u.id}&s=lunas` : undefined}
-          />
-        )}
-      </dl>
-    </section>
+    <KotakInfo
+      className="mt-5"
+      data={[
+        staf(u.peran) ? { label: "Peran", nilai: labelPeran(u.peran), ket: "Akses panel admin" } : { label: "Paket", nilai: hak.paket, ket: masaPaket, nada: aktif ? "hijau" : "biasa" },
+        {
+          label: "Balasan AI terpakai",
+          nilai: `${angka(terpakai)} / ${hak.balasan === null ? "∞" : angka(hak.balasan)}`,
+          persen: persenBalasan,
+          ket: hak.bonus > 0 ? `Termasuk bonus +${angka(hak.bonus)}` : persenBalasan === null ? "Tanpa batas" : `${persenBalasan}% terpakai`,
+        },
+        {
+          label: "Nomor WhatsApp",
+          nilai: `${nomor.length} / ${kuotaNomor ?? "∞"}`,
+          persen: kuotaNomor ? Math.min(100, Math.round((nomor.length / kuotaNomor) * 100))  : null,
+          ket: `${tersambung} tersambung${hak.nomorTambahan ? ` · +${hak.nomorTambahan} tambahan` : ""}`,
+        },
+        staf(u.peran)
+          ? { label: "Mesin AI", nilai: ai.penyedia === "anthropic" ? "Claude API" : "Hermes", ket: ai.penyedia === "anthropic" ? atur.model : "Bawaan" }
+          : {
+              label: "Pembelian",
+              nilai: u.jumlah_order ? (
+                <Link href={`/admin/transaksi?q=${u.id}&s=lunas`} className="text-accent hover:underline">
+                  {u.jumlah_order} kali
+                </Link>
+              ) : (
+                "Belum pernah"
+              ),
+              ket: u.jumlah_order >= 2 ? `Beli ulang ${u.jumlah_order - 1} kali` : u.jumlah_order === 1 ? "Pembeli baru" : "Belum membeli lewat pembayaran online",
+            },
+      ]}
+    />
   );
 
   const tab: TabBilahDef[] = [
@@ -183,8 +192,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
       label: { id: "Ringkasan", en: "Overview" },
       ikon: <LayoutGrid />,
       isi: (
-        <div className="space-y-10">
-          {ringkas}
+        <div className={`grid items-start gap-5 ${staf(u.peran) ? "" : "xl:grid-cols-2"}`}>
           {kartuPerangkat}
           {!staf(u.peran) && kartuRiwayat}
         </div>
@@ -197,12 +205,11 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
       label: { id: "Paket & kuota", en: "Plan & quota" },
       ikon: <Package />,
       isi: (
-        <div className="max-w-2xl space-y-10">
-          <Bagian
-            judul="Berikan / perpanjang paket"
-            keterangan="Untuk pembayaran di luar gateway (transfer, tunai) atau kompensasi. Pembayarannya ikut tercatat di Transaksi."
-            aksi={aktif ? <HentikanLangganan id={u.id} /> : undefined}
-          >
+        <div className="space-y-5">
+          {aktif && (
+            <Bagian judul={`Paket sekarang: ${aktif.nama_paket}`} keterangan={`Aktif sampai ${tanggal(aktif.sampai)}, dengan ${angka(aktif.kuota_balasan)} balasan AI dan ${angka(aktif.kuota_nomor)} nomor WhatsApp.`} aksi={<HentikanLangganan id={u.id} />} />
+          )}
+          <Bagian judul={aktif ? "Perpanjang atau ganti paket" : "Berikan paket"} keterangan="Untuk pembayaran di luar gateway (transfer, tunai) atau kompensasi. Pembayarannya ikut tercatat di Transaksi.">
             <BerikanPaket
               userId={u.id}
               paket={paket.map((p) => ({ id: p.id, kode: p.kode, nama: p.nama, harga: p.harga, durasi_hari: p.durasi_hari, kuota_nomor: p.kuota_nomor, kuota_balasan: p.kuota_balasan, aktif: p.aktif }))}
@@ -211,7 +218,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
               saran={usdCustom === null ? null : { spek: custom, konteks: { usd: usdCustom, kurs, balasanPerNomorBulan: nyata.balasanPerNomorBulan } }}
             />
           </Bagian>
-          <div className="min-w-0 space-y-10">
+          <div className="grid min-w-0 gap-5 xl:grid-cols-3">
             <Bagian
               judul="Bonus kuota balasan AI"
               keterangan={`Gratis, tidak tercatat di Transaksi. Berlaku di periode ini (${hak.sampai ? `paket sampai ${tanggal(hak.sampai)}` : hak.percobaan ? "masa free trial" : "bulan ini"}).`}
@@ -261,29 +268,29 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
     label: { id: "Pengaturan", en: "Settings" },
     ikon: <Settings />,
     isi: (
-      <div className="max-w-2xl space-y-10">
-        <Bagian judul="Mesin AI akun" keterangan={`Sekarang dijawab: ${mesinAi}`}>
+      <div className="space-y-5">
+        <Bagian samping judul="Mesin AI akun" keterangan={`Sekarang dijawab: ${mesinAi}`}>
           <FormAiAkun id={u.id} penyedia={u.ai_penyedia} umum={umum} adaKunci={!!kunciAnthropic()} />
         </Bagian>
         {!staf(u.peran) && admin.peran === "developer" && (
-          <Bagian judul="Follow-up otomatis" keterangan="Khusus developer. Nyalakan setelah pengguna memintanya lewat WhatsApp.">
+          <Bagian samping judul="Follow-up otomatis" keterangan="Khusus developer. Nyalakan setelah pengguna memintanya lewat WhatsApp.">
             <FormIzinFollowup id={u.id} nyala={!!u.followup_izin} berbayar={!!u.paket_nama} />
           </Bagian>
         )}
         {admin.peran === "developer" && (
-          <Bagian judul="Sambungan aplikasi pengirim template" keterangan="Fitur internal, khusus developer. Aplikasi LEADS mengirim template pembuka, lalu balasannya dijawab AI nomor akun ini.">
+          <Bagian samping judul="Sambungan aplikasi pengirim template" keterangan="Fitur internal, khusus developer. Aplikasi LEADS mengirim template pembuka, lalu balasannya dijawab AI nomor akun ini.">
             <FormIzinPengirim id={u.id} nyala={!!u.pengirim_izin} />
           </Bagian>
         )}
         {!staf(u.peran) && (
-          <Bagian judul="Katalog Pintar" keterangan="Izin fitur katalog per nomor WhatsApp. Pilih nomor mana saja yang boleh memakainya dan berapa lama; lewat masanya, mati otomatis.">
+          <Bagian samping judul="Katalog Pintar" keterangan="Izin fitur katalog per nomor WhatsApp. Pilih nomor mana saja yang boleh memakainya dan berapa lama; lewat masanya, mati otomatis.">
             <FormKatalogPintar id={u.id} nomor={nomor.map((n) => ({ id: n.id, label: n.label, wa_id: n.wa_id, nyala: n.katalog_pintar, sampai: n.katalog_pintar_sampai }))}
               berbayar={!!u.paket_nama}
               kini={kini}
             />
           </Bagian>
         )}
-        <Bagian judul="Funnel Lead" keterangan="Fitur custom: izin per nomor WhatsApp. Pilih nomor mana saja yang boleh memakainya dan berapa lama; lewat masanya, mati otomatis.">
+        <Bagian samping judul="Funnel Lead" keterangan="Fitur custom: izin per nomor WhatsApp. Pilih nomor mana saja yang boleh memakainya dan berapa lama; lewat masanya, mati otomatis.">
           <FormFunnel id={u.id} nomor={nomor.map((n) => ({ id: n.id, label: n.label, wa_id: n.wa_id, nyala: n.funnel, sampai: n.funnel_sampai }))}
             berbayar={!!u.paket_nama || staf(u.peran)}
             kini={kini}
@@ -298,7 +305,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
       label: { id: "Aktivitas", en: "Activity" },
       ikon: <History />,
       isi: (
-        <div className="max-w-2xl">
+        <div>
           <Suspense fallback={<div aria-hidden className="h-56 animate-denyut rounded-[20px] bg-santan" />}>
             <AktivitasAkun id={u.id} />
           </Suspense>
@@ -310,7 +317,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
       label: { id: "Follow-up WA", en: "WA follow-up" },
       ikon: <MessageCircle />,
       isi: (
-        <div className="max-w-2xl">
+        <div>
           <Suspense fallback={<div aria-hidden className="h-56 animate-denyut rounded-[20px] bg-santan" />}>
             <FollowupAkun id={u.id} />
           </Suspense>
@@ -323,12 +330,12 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
     label: { id: "Akses & keamanan", en: "Access & security" },
     ikon: <ShieldAlert />,
     isi: (
-      <div className="max-w-2xl space-y-10">
-        <Bagian judul="Tindakan akun" keterangan="Peran, password, dan sesi login.">
+      <div className="space-y-5">
+        <Bagian samping judul="Tindakan akun" keterangan="Peran, password, dan sesi login.">
           <AksiAkun id={u.id} nama={u.nama} email={u.email} jumlahNomor={nomor.length} peran={u.peran} pelakuAdmin={admin.peran === "admin"} diriSendiri={diriSendiri} tanpaHapus />
         </Bagian>
         {!diriSendiri && !terkunci && (
-          <Bagian judul="Zona bahaya" bahaya>
+          <Bagian samping judul="Zona bahaya" bahaya>
             <h3 className="t-lb">{u.status === "diblokir" ? "Akun diblokir" : "Blokir akun"}</h3>
             <div className="mt-2">
               <FormBlokir id={u.id} diblokir={u.status === "diblokir"} alasan={u.alasan_blokir} />
@@ -349,49 +356,52 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
   const label = "t-lm inline-flex h-7 items-center rounded-lg px-2.5";
   return (
     <div>
+      <Link href="/admin/pengguna" className="t-lk mb-4 inline-flex items-center gap-1 text-muted hover:text-fg">
+        <ChevronLeft className="size-4" aria-hidden /> Semua pengguna
+      </Link>
       {/* Nama & email akun: klik di dalamnya tercatat "(isi privat)" (analitik tidak menyimpan teks data pribadi). */}
-      <KepalaHalaman
-        judul={<span data-analitik-privat className="break-words">{u.nama || "(tanpa nama)"}</span>}
-        teks={
-          <>
-            <span data-analitik-privat className="block break-all">
+      <header className="mb-5 rounded-[20px] border-[1.5px] border-line bg-surface p-4 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <span aria-hidden data-analitik-privat className="t-g grid size-16 shrink-0 place-items-center rounded-full bg-[#ffe4a3] text-kunyit-tua">
+            {(u.nama || u.email).trim().charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <h1 data-analitik-privat className="t-g break-words">
+                {u.nama || "(tanpa nama)"}
+              </h1>
+              {staf(u.peran) && <span className={`${label} bg-accent-soft text-accent-hover`}>{labelPeran(u.peran)}</span>}
+              {u.paket_nama && <LencanaPaket tingkat={tingkatPaket(u.paket_kode, u.paket_nama)} nama={u.paket_nama} />}
+              <span className={`${label} ${u.status === "diblokir" ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent-hover"}`}>{u.status === "diblokir" ? "Diblokir" : "Aktif"}</span>
+            </div>
+            <p data-analitik-privat className="t-in mt-0.5 break-all text-muted">
               {u.email}
-            </span>
-            <span className="t-ik mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <span className="flex flex-wrap items-center gap-2">
-                {staf(u.peran) && <span className={`${label} bg-accent-soft text-accent-hover`}>{labelPeran(u.peran)}</span>}
-                {u.paket_nama && <LencanaPaket tingkat={tingkatPaket(u.paket_kode, u.paket_nama)} nama={u.paket_nama} />}
-                {u.google && <span className={`${label} bg-subtle text-muted`}>Google</span>}
-                <span className={`${label} ${u.status === "diblokir" ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent-hover"}`}>{u.status === "diblokir" ? "Diblokir" : "Aktif"}</span>
-              </span>
-              <span>
-                Terdaftar <span className="t-lk text-fg">{tanggal(u.created_at)}</span>
-              </span>
-              <span>
-                Login terakhir <span className="t-lk text-fg">{u.login_terakhir ? waktuSingkatWib(u.login_terakhir) : "belum pernah"}</span>
-              </span>
+              {u.google && " · masuk dengan Google"}
+            </p>
+            <p className="t-ik mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-muted">
+              <span>Terdaftar {tanggal(u.created_at)}</span>
+              <span>Login terakhir {u.login_terakhir ? waktuSingkatWib(u.login_terakhir) : "belum pernah"}</span>
               <Suspense fallback={null}>
                 <AsalDaftar id={u.id} />
               </Suspense>
               {u.telepon && (
-                <span data-analitik-privat>
-                  WhatsApp <span className="t-lk text-fg tabular-nums">{formatNomor(u.telepon)}</span>
+                <span data-analitik-privat className="tabular-nums">
+                  WhatsApp {formatNomor(u.telepon)}
                 </span>
               )}
-            </span>
-          </>
-        }
-        aksi={
-          <>
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2.5">
             <Link href={`/admin/transaksi?q=${u.id}`} className="btn btn-ghost btn-kecil">
               <Receipt aria-hidden /> Transaksi
             </Link>
             <Link href={`/admin/analitik?pengguna=${u.id}`} className="btn btn-ghost btn-kecil">
               <Activity aria-hidden /> Analitik
             </Link>
-          </>
-        }
-      />
+          </div>
+        </div>
+        {ringkas}
+      </header>
       <TabBilah tab={tab} />
     </div>
   );
@@ -421,38 +431,12 @@ async function AktivitasAkun({ id }: { id: number }) {
 }
 
 /** Bagian tab: judul, keterangan singkat, tindakan di kanan. */
-function Bagian({ judul, keterangan, aksi, bahaya, children }: { judul: string; keterangan?: string; aksi?: React.ReactNode; bahaya?: boolean; children: React.ReactNode }) {
+function Bagian({ judul, keterangan, aksi, bahaya, samping, children }: { judul: string; keterangan?: string; aksi?: React.ReactNode; bahaya?: boolean; samping?: boolean; children?: React.ReactNode }) {
   return (
     <section className="min-w-0">
-      <JudulBagian judul={bahaya ? <span className="text-danger">{judul}</span> : judul} teks={keterangan} aksi={aksi} />
-      <div>{children}</div>
+      <JudulBagian judul={bahaya ? <span className="text-danger">{judul}</span> : judul} teks={keterangan} aksi={aksi} samping={samping} />
+      {children && <div>{children}</div>}
     </section>
-  );
-}
-
-/** Satu angka akun sebagai baris: nama di kiri, nilai dan keterangannya di kanan. */
-function Angka({ label, nilai, sub, persen, href }: { label: string; nilai: string; sub: string; persen?: number | null; href?: string }) {
-  return (
-    <div className="flex min-h-20 items-center gap-4 border-b border-line py-3">
-      <dt className="min-w-0 flex-1">
-        <span className="t-lb block">{label}</span>
-        <span className="t-in block text-muted">{sub}</span>
-      </dt>
-      {persen != null && (
-        <dd aria-hidden className="hidden h-3 w-40 overflow-hidden rounded-md bg-subtle sm:block">
-          <span className={`block h-full rounded-md ${persen >= 90 ? "bg-danger" : persen >= 70 ? "bg-kunyit" : "bg-accent"}`} style={{ width: `${Math.max(persen, 2)}%` }} />
-        </dd>
-      )}
-      <dd className="t-lb text-right tabular-nums">
-        {href ? (
-          <Link href={href} className="text-accent hover:underline">
-            {nilai}
-          </Link>
-        ) : (
-          nilai
-        )}
-      </dd>
-    </div>
   );
 }
 
@@ -472,7 +456,7 @@ async function AsalDaftar({ id }: { id: number }) {
   ].filter(Boolean);
   return (
     <span className="min-w-0 break-words" title={a?.utm ? JSON.stringify(a.utm) : undefined}>
-      Asal <span className="t-lk text-fg">{bagian.length ? bagian.join(" · ") : "langsung"}</span>
+      Asal {bagian.length ? bagian.join(" · ") : "langsung"}
     </span>
   );
 }
@@ -483,16 +467,17 @@ async function FollowupAkun({ id }: { id: number }) {
   const b = f.baris;
   return (
     <section>
-      <h2 className="t-g">Follow-up WhatsApp</h2>
-      <p className="t-in mt-0.5 text-muted">
-        {f.tanpaNomorCs
+      <JudulBagian
+        samping
+        judul="Follow-up WhatsApp"
+        teks={f.tanpaNomorCs
           ? "Nomor CS follow-up belum diatur (Admin › Follow-up WA)."
           : f.chat
             ? `Tujuan: ${f.chat.nama || "(tanpa nama)"}${f.chat.telepon ? ` · ${formatNomor(f.chat.telepon)}` : ""}${f.chat.manual ? " · ditautkan manual" : " · cocok otomatis"}`
-            : "Belum ada chat CS yang cocok: akun ini tidak akan dikirimi follow-up sampai nomornya diisi di bawah."}
-      </p>
+            : "Belum ada chat CS yang cocok: akun ini tidak akan dikirimi follow-up sampai nomornya diisi."}
+      />
       {b && (
-        <div className="t-ik mt-3 rounded-[14px] bg-santan px-5 py-4">
+        <div className="t-ik mb-4 rounded-[14px] bg-santan px-5 py-4">
           <p className="t-lk">
             {LABEL_STATUS[b.status]}
             {b.tahap > 0 && <span className="t-ik text-muted"> · {b.tahap} pesan terkirim</span>}
@@ -509,7 +494,7 @@ async function FollowupAkun({ id }: { id: number }) {
         </div>
       )}
       {!f.tanpaNomorCs && (
-        <div className="mt-4">
+        <div>
           <FormTautChatCs id={id} manual={f.chat?.manual ? f.chat.telepon : null} />
         </div>
       )}

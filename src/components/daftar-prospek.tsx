@@ -33,7 +33,7 @@ export function DaftarProspek({ numberId, awal, adaLagiAwal }: { numberId: numbe
     <section>
       <JudulBagian judul={t("Yang serius mau beli", "Serious buyers")} className="pb-2" />
       {daftar.length === 0 ? (
-        <p className="t-in border-y border-line py-7 text-muted">{t("Belum ada. Pelanggan yang menanyakan harga, stok, atau cara pesan akan muncul di sini.", "None yet. Customers who ask about price, stock, or how to order will show up here.")}</p>
+        <p className="kosong t-in text-muted">{t("Belum ada. Pelanggan yang menanyakan harga, stok, atau cara pesan akan muncul di sini.", "None yet. Customers who ask about price, stock, or how to order will show up here.")}</p>
       ) : (
         <ul data-analitik-privat>
           {daftar.map((p) => {

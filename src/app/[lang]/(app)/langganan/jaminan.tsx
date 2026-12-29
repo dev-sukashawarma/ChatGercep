@@ -34,11 +34,11 @@ export function FormJaminan({ jumlah, mode, kanal }: { jumlah: string; mode: Mod
     );
 
   return (
-    <form action={aksi} className="max-w-xl space-y-5">
+    <form action={aksi} className="space-y-5">
       {manual && (
         <fieldset className="space-y-5">
           <legend className="t-lb mb-3">{t("Kirim uangnya ke mana?", "Where should we send the money?")}</legend>
-          <div className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <label htmlFor="jaminan-bank" className="label">
                 {t("Bank / e-wallet", "Bank / e-wallet")}

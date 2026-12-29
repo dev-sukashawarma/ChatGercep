@@ -59,9 +59,9 @@ export function TabBilah({ tab }: { tab: TabBilahDef[] }) {
     <div>
       <div
         ref={nav}
-        className="sticky top-14 z-20 -mx-4 scroll-mt-14 border-b border-line bg-canvas/95 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:scroll-mt-0 lg:px-10"
+        className="sticky top-14 z-20 -mx-4 scroll-mt-14 bg-canvas/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:scroll-mt-0"
       >
-        <div role="tablist" aria-label={t("Bagian halaman", "Page sections")} data-geser className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div role="tablist" aria-label={t("Bagian halaman", "Page sections")} data-geser className="flex gap-1 overflow-x-auto rounded-2xl bg-subtle p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tab.map((x) => {
             const ya = aktif === x.id;
             return (
@@ -85,8 +85,8 @@ export function TabBilah({ tab }: { tab: TabBilahDef[] }) {
                   pilih(tab[j].id);
                   document.getElementById(`tab-${tab[j].id}`)?.focus();
                 }}
-                className={`t-ln relative inline-flex h-12 shrink-0 items-center gap-2 px-3 transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t-full ${
-                  ya ? "text-accent-hover after:bg-accent" : "text-muted after:bg-transparent hover:text-fg"
+                className={`t-lk inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 whitespace-nowrap transition-colors lg:flex-auto ${
+                  ya ? "bg-surface text-accent-hover shadow-[0_1px_3px_rgba(74,46,18,0.16)]" : "text-muted hover:text-fg"
                 }`}
               >
                 <span className={`inline-flex [&_svg]:size-4 ${ya ? "text-accent" : "text-faint"}`}>{x.ikon}</span>
@@ -100,7 +100,7 @@ export function TabBilah({ tab }: { tab: TabBilahDef[] }) {
         </div>
       </div>
       {tab.map((x) => (
-        <div key={x.id} role="tabpanel" id={`panel-${x.id}`} aria-labelledby={`tab-${x.id}`} hidden={aktif !== x.id} className="pt-6">
+        <div key={x.id} role="tabpanel" id={`panel-${x.id}`} aria-labelledby={`tab-${x.id}`} hidden={aktif !== x.id} className="pt-3">
           {x.isi}
         </div>
       ))}

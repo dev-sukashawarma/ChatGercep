@@ -126,14 +126,14 @@ async function Isi() {
         judul={<h1 className="t-h max-lg:text-[28px]">Ringkasan</h1>}
         isi={{ "7": <Kartu id="7" k={semua["7"]} daftar={r.daftar} />, "30": <Kartu id="30" k={semua["30"]} daftar={r.daftar} />, tahun: <Kartu id="tahun" k={semua.tahun} daftar={r.daftar} /> }}
       />
-      <section data-tur="admin-perhatian" aria-labelledby="judul-tindak" className="mt-8">
-        <h2 id="judul-tindak" className="t-g pb-3">
+      <section data-tur="admin-perhatian" aria-labelledby="judul-tindak" className="kartu-bagian mt-5">
+        <h2 id="judul-tindak" className="t-k pb-1">
           Perlu ditindak
         </h2>
         {tindak.length === 0 ? (
-          <p className="t-in border-y border-line py-7 text-muted">Tidak ada yang perlu ditindak sekarang.</p>
+          <p className="kosong t-in text-muted">Tidak ada yang perlu ditindak sekarang.</p>
         ) : (
-          <ul className="space-y-1">
+          <ul className="-mb-3">
             {tindak.map((x) => (
               <li key={x.judul} className="flex h-20 items-center gap-4 border-b border-line">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">

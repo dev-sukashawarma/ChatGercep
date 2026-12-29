@@ -34,7 +34,7 @@ export function FormProspek({
   const otomatis = nomor.find((n) => n.id === otomatisId);
   return (
     <form action={aksi} onChange={() => setBerubah(true)} onSubmit={() => setBerubah(false)} className="space-y-5">
-      <div className="max-w-xl">
+      <div>
         <label htmlFor="fp-nomor" className="label">
           {resmi ? "Nomor CS sumber chat" : "Nomor CS pengirim"}
         </label>
@@ -55,7 +55,7 @@ export function FormProspek({
         <p className="t-im mt-1 text-muted">{resmi ? "Prospek diambil dari chat nomor ini, pesannya dikirim dari WhatsApp resmi." : "Nomor WhatsApp yang mengirim follow-up."} Sama dengan nomor di tab Akun gratis: mengubahnya di sini mengubah keduanya.</p>
       </div>
       {aktif && <input type="hidden" name="aktif" value="on" />}
-      <div className="flex min-h-20 items-center justify-between gap-4 border-y border-line py-3">
+      <div className="flex items-center justify-between gap-4 rounded-[14px] bg-santan px-4 py-3.5">
         <div>
           <p className="t-lb">Follow-up prospek otomatis</p>
           <p className="t-in text-muted">
@@ -73,14 +73,14 @@ export function FormProspek({
           label="Follow-up prospek otomatis"
         />
       </div>
-      <div className="max-w-xl space-y-5">
+      <div className="grid gap-5 sm:grid-cols-2">
         <Isian id="fp-panas" nama="jeda_panas_jam" label="Pesan 1 untuk lead panas (jam diam)" nilai={awal.jedaPanasJam} batas={BATAS_SETELAN_PROSPEK.jedaPanasJam} catatan="Siap bayar tapi berhenti membalas." />
         <Isian id="fp-hangat" nama="jeda_hangat_jam" label="Pesan 1 untuk lead hangat (jam diam)" nilai={awal.jedaHangatJam} batas={BATAS_SETELAN_PROSPEK.jedaHangatJam} catatan="Sudah tanya harga/paket lalu diam." />
         <Isian id="fp-t2" nama="tahap2_jam" label="Pesan 2 setelah pesan 1 (jam)" nilai={awal.tahap2Jam} batas={BATAS_SETELAN_PROSPEK.tahap2Jam} catatan={resmi ? "Manfaat AI untuk chat pelanggannya." : "Nilai & bukti: kerugian, harga per hari."} />
         <Isian id="fp-t3" nama="tahap3_jam" label="Pesan 3 setelah pesan 2 (jam)" nilai={awal.tahap3Jam} batas={BATAS_SETELAN_PROSPEK.tahap3Jam} catatan="Pesan pamit + jaminan uang kembali." />
         <Isian id="fp-maks" nama="maks_tahap" label="Jumlah pesan per siklus" nilai={awal.maksTahap} batas={BATAS_SETELAN_PROSPEK.maksTahap} catatan="1–3. Berhenti begitu dibalas." />
       </div>
-      <p className="t-ik max-w-xl text-muted">
+      <p className="t-ik text-muted">
         Nomor CS, jam kirim, batas pesan per hari, jeda acak, dan rem otomatis dipakai bersama dengan follow-up akun gratis (atur di tab Akun gratis).
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

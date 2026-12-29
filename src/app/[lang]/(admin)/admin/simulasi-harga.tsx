@@ -408,7 +408,7 @@ export function SimulasiHarga({
                       key={pct}
                       type="button"
                       onClick={() => setKomisiGlobalNilai(pct)}
-                      className={`min-h-9 rounded-lg border px-3 t-lm tabular-nums transition-colors sm:min-h-0 sm:py-0.5 ${
+                      className={`min-h-[38px] rounded-[10px] border px-3.5 t-lk tabular-nums transition-colors sm:py-0.5 ${
                         komisiGlobalNilai === pct ? "border-accent bg-accent text-on-accent" : "border-line bg-surface text-muted hover:text-fg"
                       }`}
                     >

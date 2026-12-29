@@ -123,14 +123,15 @@ export function BerikanPaket({
   };
 
   return (
-    <form onSubmit={kirim} className="space-y-5">
+    <form onSubmit={kirim} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0 space-y-6">
       <fieldset>
-        <legend className="label">1. Paket</legend>
-        <div role="radiogroup" aria-label="Paket" className="border-t border-line">
+        <legend className="t-ln mb-2.5">1. Pilih paket</legend>
+        <div role="radiogroup" aria-label="Paket" className="grid gap-3 sm:grid-cols-2">
           {paket.map((x) => (
             <PilihanBaris key={x.id} aktif={pilih === x.id} onPilih={() => pilihPaket(x)}>
               <span className="min-w-0">
-                <span className="t-lb flex flex-wrap items-center gap-2">
+                <span className="t-ln flex flex-wrap items-center gap-2">
                   {x.nama}
                   {x.kode === KODE_CUSTOM && <span className="t-lm rounded-lg bg-accent-soft px-2 py-0.5 text-accent-hover">Custom</span>}
                   {!x.aktif && x.kode !== KODE_CUSTOM && <span className="rounded-md bg-subtle px-1.5 py-0.5 t-lm text-muted">tidak dijual</span>}
@@ -140,12 +141,12 @@ export function BerikanPaket({
                   {angka(x.kuota_balasan)} balasan · {angka(x.kuota_nomor)} nomor · {x.durasi_hari} hari
                 </span>
               </span>
-              <span className="t-ln shrink-0 tabular-nums">{x.harga > 0 ? rp(x.harga) : "Rp0"}</span>
+              <span className="t-k mt-1 tabular-nums">{x.harga > 0 ? rp(x.harga) : "Rp0"}</span>
             </PilihanBaris>
           ))}
           <PilihanBaris aktif={khusus} onPilih={pilihKhusus}>
             <span className="min-w-0">
-              <span className="t-lb flex items-center gap-2">
+              <span className="t-ln flex items-center gap-2">
                 <Sparkles className="size-3.5 text-accent" aria-hidden /> Isi khusus untuk akun ini
               </span>
               <span className="t-ik block text-muted">Kuota, nomor, dan durasi hasil kesepakatan. Tidak mengubah paket mana pun.</span>
@@ -199,7 +200,7 @@ export function BerikanPaket({
       )}
 
       <fieldset>
-        <legend className="label">2. Pembayaran</legend>
+        <legend className="t-ln mb-2.5">2. Cara bayar</legend>
         <div className="flex flex-wrap gap-1.5">
           {METODE.map((m) => (
             <Chip key={m.id} aktif={metode === m.id} onClick={() => (setMetode(m.id), setTanya(false))}>
@@ -239,11 +240,15 @@ export function BerikanPaket({
           <input value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={300} placeholder={kompensasi ? "mis. kompensasi gangguan 30 Okt" : "mis. BCA a.n. Budi, 31 Okt 10.15"} className="field" />
         </label>
       </fieldset>
+      </div>
 
+      {/* Ringkasan selalu terlihat di kanan: yang akan terjadi + satu tombol, seperti halaman bayar. */}
+      <div className="space-y-4 rounded-2xl bg-santan p-5 lg:sticky lg:top-20">
+      <p className="t-ln">3. Periksa dan aktifkan</p>
+      {!isi && <p className="t-ik text-muted">Pilih paket dulu. Masa aktif, kuota, dan pembayarannya akan muncul di sini.</p>}
       {isi && (
-        <div className="t-ik space-y-1.5 rounded-[14px] bg-santan px-5 py-4">
-          <p className="t-lk">3. Ringkasan</p>
-          <p className="t-lk">
+        <div className="t-ik space-y-2">
+          <p className="t-k">
             {isi.nama || "(tanpa nama)"}
             {khusus && <span className="t-ik text-muted"> · isi khusus</span>}
           </p>
@@ -270,9 +275,9 @@ export function BerikanPaket({
       )}
 
       {tanya && !kurang ? (
-        <div className="flex flex-wrap items-center gap-2 t-ik rounded-[14px] bg-kunyit-soft px-5 py-4 text-kunyit-tua">
+        <div className="flex flex-wrap items-center gap-2 t-ik rounded-[14px] bg-kunyit-soft px-4 py-3.5 text-kunyit-tua">
           <CircleAlert className="size-4 shrink-0" aria-hidden />
-          <span className="flex-1">Langsung berlaku untuk akun ini. Lanjutkan?</span>
+          <span className="min-w-0 flex-1">Langsung berlaku untuk akun ini. Lanjutkan?</span>
           <button type="submit" disabled={menyimpan} className="btn btn-primary">
             {menyimpan ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />} Ya, aktifkan
           </button>
@@ -282,13 +287,14 @@ export function BerikanPaket({
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={!!kurang || menyimpan} className="btn btn-primary">
+          <button type="submit" disabled={!!kurang || menyimpan} className="btn btn-primary w-full">
             {diperpanjang ? "Perpanjang paket" : "Aktifkan paket"}
           </button>
           {kurang && pilih !== null && <span className="t-im text-muted">{kurang}</span>}
         </div>
       )}
       {!menyimpan && hasil && <Pesan ok={hasil.ok}>{hasil.pesan}</Pesan>}
+      </div>
     </form>
   );
 }
@@ -300,10 +306,10 @@ function PilihanBaris({ aktif, onPilih, children }: { aktif: boolean; onPilih: (
       role="radio"
       aria-checked={aktif}
       onClick={onPilih}
-      className={`flex min-h-20 w-full items-center gap-3.5 border-b border-line px-3 py-3 text-left transition-colors ${aktif ? "bg-accent-soft" : "hover:bg-santan"}`}
+      className={`flex w-full items-start gap-3 rounded-[14px] p-4 text-left transition-shadow ${aktif ? "bg-accent-soft shadow-[inset_0_0_0_2px_var(--c-accent)]" : "shadow-[inset_0_0_0_1.5px_var(--c-line)] hover:shadow-[inset_0_0_0_1.5px_var(--c-line-strong)]"}`}
     >
-      <span aria-hidden className={`size-5 shrink-0 rounded-full border-2 ${aktif ? "border-[6px] border-accent bg-white" : "border-line-strong"}`} />
-      <span className="flex min-w-0 flex-1 items-center justify-between gap-3">{children}</span>
+      <span aria-hidden className={`mt-px size-5 shrink-0 rounded-full border-2 ${aktif ? "border-[6px] border-accent bg-white" : "border-line-strong"}`} />
+      <span className="flex min-w-0 flex-1 flex-col">{children}</span>
     </button>
   );
 }

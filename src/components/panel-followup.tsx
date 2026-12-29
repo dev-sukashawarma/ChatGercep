@@ -80,7 +80,7 @@ export function PanelFollowup({
   const persenKirim = status.batasHariIni > 0 ? Math.round((status.kirimHariIni / status.batasHariIni) * 100) : null;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
       {status.kunci === "izin" && <KartuMintaAktivasi urlMinta={urlMinta} urlSaklar={urlSaklar} />}
       {status.kunci === "paket" && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[14px] bg-santan px-5 py-4">
@@ -143,7 +143,7 @@ export function PanelFollowup({
 
       {(status.kunci !== "izin" || daftar.length > 0) && <Daftar numberId={numberId} daftar={daftar} kini={kini} />}
 
-      <div>
+      <div className="space-y-5">
         <details className="group border-b border-line">
           <summary className="t-lb flex min-h-[76px] cursor-pointer list-none items-center justify-between gap-4 select-none [&::-webkit-details-marker]:hidden">
             {t("Cara kerjanya", "How it works")}
@@ -298,12 +298,13 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
   const ubah = () => setBerubah(true);
   const jam = (n: number) => `${String(n).padStart(2, "0")}.00`;
   return (
-    <form action={aksi} onChange={ubah} onSubmit={() => setBerubah(false)} className="space-y-10">
+    <form action={aksi} onChange={ubah} onSubmit={() => setBerubah(false)} className="space-y-5">
       <input type="hidden" name="number_id" value={numberId} />
       {aktif && <input type="hidden" name="aktif" value="on" />}
       {ulang && <input type="hidden" name="ulang_aktif" value="on" />}
       <section>
-        <JudulBagian judul={t("Yang disapa lagi", "Who gets a follow-up")} teks={t("Tekan Simpan di bawah setelah mengubah.", "Press Save below after changing.")} className="pb-1" />
+        <JudulBagian judul={t("Yang disapa lagi", "Who gets a follow-up")} teks={t("Tekan Simpan di bawah setelah mengubah.", "Press Save below after changing.")} samping />
+        <div>
         <BarisSaklar
           judul={t("Pelanggan yang tanya lalu diam", "Customers who went quiet")}
           isi={aktif ? t("Menyala: maks 3 pesan per pelanggan, berhenti begitu dibalas.", "On: max 3 messages per customer, stops once they reply.") : t("Mati: tidak ada pesan yang dikirim.", "Off: no messages are sent.")}
@@ -324,10 +325,16 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
             ubah();
           }}
         />
+        </div>
       </section>
 
-      <section className="max-w-3xl space-y-5">
-        <JudulBagian judul={t("Kapan dan seberapa sering", "When and how often")} className="" />
+      <section>
+        <JudulBagian
+          samping
+          judul={t("Kapan dan seberapa sering", "When and how often")}
+          teks={t("Pesan hanya dikirim di jam ini, dengan jeda acak seperti manusia.", "Messages only go out in these hours, with human-like random gaps.")}
+        />
+        <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <div>
           <label htmlFor="fu-jam-mulai" className="label">
@@ -426,7 +433,7 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
         <p className="t-ik mt-1 text-muted">{t("Contoh: laundry 7, kuliner 14, skincare 30. Pembeli yang diam lebih dari 90 hari tidak disapa.", "E.g. laundry 7, food 14, skincare 30. Buyers quiet for more than 90 days are not contacted.")}</p>
       </div>
 
-      <details className="border-y border-line">
+      <details className="border-t border-line">
         <summary className="t-lk flex min-h-14 cursor-pointer items-center text-accent select-none">{t("Pengaturan lanjutan", "Advanced settings")}</summary>
         <div className="grid grid-cols-1 gap-5 pt-2 pb-5 sm:grid-cols-2">
           <Isian id="fu-panas" nama="jeda_panas_jam" label={t("Pesan 1 untuk pelanggan siap pesan (jam diam)", "1st message, ready-to-buy (hours quiet)")} nilai={jeda.jedaPanasJam} batas={BATAS_SETELAN_USAHA.jedaPanasJam} onUbah={(v) => setJeda((j) => ({ ...j, jedaPanasJam: v }))} />
@@ -447,6 +454,7 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
         <SubmitButton>{t("Simpan", "Save")}</SubmitButton>
         {berubah ? <span className="t-lk text-kunyit-tua">{t("Belum disimpan", "Not saved yet")}</span> : <Pesan ok={!!hasil?.ok}>{hasil?.pesan}</Pesan>}
       </div>
+        </div>
       </section>
     </form>
   );
@@ -454,10 +462,10 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
 
 function BarisSaklar({ judul, isi, aktif, disabled, onUbah }: { judul: string; isi: string; aktif: boolean; disabled: boolean; onUbah: (v: boolean) => void }) {
   return (
-    <div className="flex min-h-20 items-center gap-4 border-b border-line py-3">
+    <div className="flex items-center gap-4 border-b border-line py-4 first:pt-0 last:border-b-0 last:pb-0">
       <div className="min-w-0 flex-1">
-        <p className="t-lb">{judul}</p>
-        <p className="t-in text-muted">{isi}</p>
+        <p className="t-ln">{judul}</p>
+        <p className="t-ik text-muted">{isi}</p>
       </div>
       <Saklar aktif={aktif} onUbah={onUbah} label={judul} disabled={disabled} />
     </div>
@@ -538,7 +546,7 @@ function Daftar({ numberId, daftar, kini }: { numberId: number; daftar: BarisUsa
         ))}
       </nav>
       {tampil.length === 0 ? (
-        <p className="t-in mt-3 border-y border-line py-7 text-muted">
+        <p className="kosong t-in mt-3 text-muted">
           {daftar.length
             ? t("Tidak ada yang cocok dengan saringan ini.", "Nothing matches this filter.")
             : t("Belum ada pelanggan yang di-follow-up. Pelanggan yang tanya lalu diam, dan pembeli lama, akan muncul di sini.", "No customers followed up yet. Customers who asked then went quiet, and past buyers, will show up here.")}

@@ -83,7 +83,7 @@ export function KnowledgePanel({ numberId, dokumen, total, batasUtuh }: { number
           {t("Tersimpan", "Saved")} ({dokumen.length})
         </h3>
         {dokumen.length === 0 ? (
-          <p className="t-in border-y border-line py-6 text-muted">
+          <p className="kosong t-in text-muted">
             {t(
               "Belum ada. Tulis info usaha Anda di atas, atau unggah daftar harga/menu dalam PDF.",
               "Nothing yet. Write your business info above, or upload a price list/menu as a PDF.",

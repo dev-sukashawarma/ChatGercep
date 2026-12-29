@@ -104,9 +104,10 @@ async function Jaminan() {
   const tujuan = p?.tujuan ? `${namaBankTampil(p.tujuan.bank)} ${p.tujuan.nomor} a.n. ${p.tujuan.nama}` : null;
   return (
     <section aria-labelledby="judul-jaminan" className="order-3">
-      <JudulBagian id="judul-jaminan" className="pb-2" judul={selesai ? t("Dana sudah dikembalikan", "Money refunded") : t(`Jaminan uang kembali ${MASA_ID}`, `${MASA_EN_ADJ} money-back guarantee`)} />
+      <JudulBagian samping id="judul-jaminan" judul={selesai ? t("Dana sudah dikembalikan", "Money refunded") : t(`Jaminan uang kembali ${MASA_ID}`, `${MASA_EN_ADJ} money-back guarantee`)} />
+      <div>
       {selesai ? (
-        <p className="t-in max-w-2xl text-muted">
+        <p className="t-in text-muted">
           {p.cara === "manual"
             ? t(
                 `${rp} dari pembelian ${j.orderId} sudah ditransfer kembali${tujuan ? ` ke ${tujuan}` : ""} pada ${tanggal(p.selesai ?? p.dibuat, b)}.`,
@@ -118,7 +119,7 @@ async function Jaminan() {
               )}
         </p>
       ) : p?.status === "menunggu" || p?.status === "diproses" ? (
-        <p className="t-in max-w-2xl text-muted">
+        <p className="t-in text-muted">
           {p.cara === "manual"
             ? t(
                 `Pengajuan diterima pada ${tanggal(p.dibuat, b)}. Admin akan mentransfer ${rp}${tujuan ? ` ke ${tujuan}` : ""} dalam ${teksProsesRefund(t)}, lalu Anda dapat notifikasi. Paket tetap aktif sampai dana ditransfer.`,
@@ -127,12 +128,12 @@ async function Jaminan() {
             : t("Pengembalian dana sedang diproses Midtrans. Halaman ini diperbarui begitu selesai.", "Midtrans is processing your refund. This page updates once it's done.")}
         </p>
       ) : p?.status === "ditolak" ? (
-        <p className="t-in max-w-2xl text-muted">
+        <p className="t-in text-muted">
           {t(`Pengajuan uang kembali ditolak admin${p.catatan ? `: ${p.catatan}` : "."} Paket Anda tetap aktif.`, `The refund request was declined by the admin${p.catatan ? `: ${p.catatan}` : "."} Your plan stays active.`)}
         </p>
       ) : (
         <>
-          <p className="t-in max-w-2xl text-muted">
+          <p className="t-in text-muted">
             {t(
               `Kurang cocok? Pembayaran pertama ${rp} bisa diminta kembali penuh sampai ${tanggal(j.sampai, b)}, selama balasan AI yang terpakai paling banyak ${angka(j.batasPakai)} (${JAMINAN_MAKS_PAKAI_PERSEN}% kuota). Terpakai sekarang: ${angka(j.terpakai)}.`,
               `Not a fit? Your first payment of ${rp} can be fully refunded until ${tanggal(j.sampai, b)}, as long as you've used at most ${angka(j.batasPakai, b)} AI replies (${JAMINAN_MAKS_PAKAI_PERSEN}% of the quota). Used so far: ${angka(j.terpakai, b)}.`,
@@ -150,7 +151,7 @@ async function Jaminan() {
           ) : (
             j.alasan && <p className="t-lk mt-2">{b === "en" ? j.alasan.en : j.alasan.id}</p>
           )}
-          <details className="group mt-4 border-y border-line py-3">
+          <details className="group mt-4 border-t border-line pt-4">
             <summary className="t-lk cursor-pointer marker:text-muted">{t("Syarat & ketentuan garansi", "Guarantee terms")}</summary>
             <ol className="t-ik mt-2 max-w-2xl list-decimal space-y-1 pl-5 text-muted">
               {syaratJaminan(t).map((x) => (
@@ -160,6 +161,7 @@ async function Jaminan() {
           </details>
         </>
       )}
+      </div>
     </section>
   );
 }

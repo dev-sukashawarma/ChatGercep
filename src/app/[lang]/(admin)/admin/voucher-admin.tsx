@@ -139,7 +139,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
   return (
     <div className="space-y-6">
       {/* Metrik Ringkasan Voucher */}
-      <dl className="border-t border-line">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {(
           [
             ["Total Voucher Terbit", ringkasan.total, `${angka(ringkasan.dari_panduan)} panduan · ${angka(ringkasan.dari_admin)} manual`],
@@ -148,12 +148,10 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
             ["Dibatalkan", ringkasan.dibatalkan, "Tidak berlaku lagi"],
           ] as const
         ).map(([judul, n, ket]) => (
-          <div key={judul} className="flex items-center justify-between gap-4 border-b border-line py-3">
-            <dt className="min-w-0">
-              <span className="t-ln block">{judul}</span>
-              <span className="t-ik block text-muted">{ket}</span>
-            </dt>
-            <dd className="t-lb tabular-nums">{angka(n)}</dd>
+          <div key={judul} className="flex min-w-0 flex-col rounded-[14px] bg-santan px-4 py-3.5">
+            <dt className="t-ik text-muted">{judul}</dt>
+            <dd className="t-k mt-1 tabular-nums">{angka(n)}</dd>
+            <dd className="t-im mt-1 text-muted">{ket}</dd>
           </div>
         ))}
       </dl>
@@ -162,7 +160,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
       <form action={aksiSetelan} className="space-y-5 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <div>
-            <h3 className="t-k">Spesifikasi Paket Voucher Panduan (Default)</h3>
+            <h3 className="t-k">Isi paket voucher Panduan</h3>
             <p className="mt-0.5 t-ik text-muted">
               Setiap kali ada pembelian Panduan ChatGerCep di akbaralatas.com, voucher yang terbit otomatis membawa kuota & durasi di bawah ini.
             </p>
@@ -170,7 +168,7 @@ export function PanelVoucherAdmin({ pengaturanAwal, ringkasanAwal, daftarAwal }:
           <div className="flex items-center gap-2.5">
             {aktif && <input type="hidden" name="aktif" value="on" />}
             <span className="t-lk text-fg">
-              {aktif ? "Klaim Voucher Aktif" : "Klaim Voucher Nonaktif"}
+              {aktif ? "Klaim aktif" : "Klaim nonaktif"}
             </span>
             <Saklar
               aktif={aktif}

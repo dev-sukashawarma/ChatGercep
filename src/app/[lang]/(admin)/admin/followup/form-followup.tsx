@@ -29,7 +29,7 @@ export function FormFollowup({ awal, nomor, otomatisId, resmi, csResmi }: {
   return (
     <form action={aksi} className="space-y-5">
       {aktif && <input type="hidden" name="aktif" value="on" />}
-      <div className="flex min-h-20 items-center justify-between gap-4 border-b border-line py-3">
+      <div className="flex items-center justify-between gap-4 rounded-[14px] bg-santan px-4 py-3.5">
         <div>
           <p className="t-lb">Follow-up otomatis</p>
           <p className="t-in text-muted">
@@ -53,7 +53,7 @@ export function FormFollowup({ awal, nomor, otomatisId, resmi, csResmi }: {
       ) : (
       <fieldset>
         <legend className="label">Dikirim dari</legend>
-        <div>
+        <div className="grid gap-3 sm:grid-cols-2">
           {(
             [
               ["resmi", "WhatsApp resmi (SendWia)", resmi ?? "Belum disambungkan. Atur di CRM, tab WhatsApp resmi."],
@@ -62,7 +62,7 @@ export function FormFollowup({ awal, nomor, otomatisId, resmi, csResmi }: {
           ).map(([nilai, judul, ket]) => (
             <label
               key={nilai}
-              className="flex min-h-[76px] cursor-pointer items-center gap-3.5 border-b border-line py-3 has-focus-visible:ring-2 has-focus-visible:ring-accent"
+              className="opsi"
             >
               <input type="radio" name="lewat" value={nilai} checked={lewat === nilai} onChange={() => setLewat(nilai)} className="size-5 shrink-0 accent-[var(--c-accent)]" />
               <span className="min-w-0">
@@ -78,7 +78,7 @@ export function FormFollowup({ awal, nomor, otomatisId, resmi, csResmi }: {
       </fieldset>
       )}
 
-      <div className="max-w-xl">
+      <div>
         <label htmlFor="fu-nomor" className="label">
           {lewat === "resmi" ? "Nomor CS sumber chat" : "Nomor CS pengirim"}
         </label>
@@ -95,14 +95,14 @@ export function FormFollowup({ awal, nomor, otomatisId, resmi, csResmi }: {
         <p className="t-im mt-1 text-muted">Follow-up hanya dikirim ke orang yang sudah pernah chat nomor ini.{lewat === "resmi" && " Balasannya diarahkan kembali ke nomor ini."}</p>
       </div>
 
-      <div className="max-w-xl space-y-5">
+      <div className="grid gap-5 sm:grid-cols-2">
         <Isian id="fu-batas" nama="batas_harian" label="Maksimal pesan per hari" nilai={awal.batasHarian} batas={BATAS_SETELAN.batasHarian} catatan="Sapaan + pengingat. Disarankan ≤ 30." />
         <Isian id="fu-tunda" nama="tunda_jam" label="Tunggu setelah kuota habis (jam)" nilai={awal.tundaJam} batas={BATAS_SETELAN.tundaJam} catatan="Kesempatan pengguna chat CS duluan." />
         <Isian id="fu-mulai" nama="jam_mulai" label="Jam kirim mulai (WIB)" nilai={awal.jamMulai} batas={BATAS_SETELAN.jamMulai} />
         <Isian id="fu-selesai" nama="jam_selesai" label="Jam kirim selesai (WIB)" nilai={awal.jamSelesai} batas={BATAS_SETELAN.jamSelesai} />
         <Isian id="fu-ingat" nama="pengingat_hari" label="Pengingat setelah (hari)" nilai={awal.pengingatHari} batas={BATAS_SETELAN.pengingatHari} catatan="Sekali saja bila sapaan tidak dibalas. 0 = tanpa pengingat." />
       </div>
-      <p className="t-ik max-w-xl text-muted">
+      <p className="t-ik text-muted">
         Antarpesan selalu diberi jeda acak {lewat === "resmi" ? "1–3" : "3–10"} menit, dan satu akun paling banyak menerima 2 pesan seumur akunnya.
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

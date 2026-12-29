@@ -503,11 +503,11 @@ export function KartuSapaan({ numberId, awal, produk, terkirim }: { numberId: nu
     });
 
   return (
-    <section data-tur="katalog-pintar-sapaan">
-      <div className="flex min-h-20 items-center justify-between gap-4 border-b border-line pb-4">
+    <section data-tur="katalog-pintar-sapaan" className="kartu-bagian">
+      <div className="flex items-start justify-between gap-4 border-b border-line pb-5">
         <div className="min-w-0">
-          <h2 className="t-lb">{t("Kirim sapaan pertama", "Send a first greeting")}</h2>
-          <p className="t-in text-muted">
+          <h2 className="t-k">{t("Kirim sapaan pertama", "Send a first greeting")}</h2>
+          <p className="t-ik mt-1 text-muted">
             {t(
               "Dikirim otomatis sekali, saat orang baru pertama kali chat. Pesan berikutnya dijawab AI seperti biasa.",
               "Sent automatically once, when someone chats for the first time. Later messages are answered by AI as usual.",
@@ -517,18 +517,18 @@ export function KartuSapaan({ numberId, awal, produk, terkirim }: { numberId: nu
         <Saklar aktif={s.aktif} onUbah={(v) => ubah({ aktif: v })} label={t("Sapaan pertama aktif", "First greeting on")} analitik="Katalog Pintar: saklar sapaan" />
       </div>
 
-      <div className={`mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px] ${s.aktif ? "" : "opacity-60"}`}>
+      <div className={`mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px] ${s.aktif ? "" : "opacity-60"}`}>
         <div className="min-w-0 space-y-5">
         <fieldset>
           <legend className="label">{t("Kirim untuk", "Send to")}</legend>
-          <div>
+          <div className="grid gap-3 sm:grid-cols-2">
             {(
               [
                 ["iklan", t("Lead dari iklan Meta saja", "Meta ad leads only"), t("Chat yang masuk lewat iklan Click-to-WhatsApp", "Chats that come from Click-to-WhatsApp ads")],
                 ["semua", t("Semua chat baru", "All new chats"), t("Setiap orang yang pertama kali chat", "Everyone who chats for the first time")],
               ] as const
             ).map(([v, judul, ket]) => (
-              <label key={v} className="flex min-h-16 cursor-pointer items-center gap-3 border-b border-line py-2.5">
+              <label key={v} className="opsi">
                 <input type="radio" name={`cakupan-${numberId}`} checked={s.cakupan === v} onChange={() => ubah({ cakupan: v })} className="size-5 shrink-0 accent-[var(--color-accent)]" />
                 <span>
                   <span className="t-ln block">{judul}</span>
@@ -743,10 +743,10 @@ export function KartuTelegram({ awal }: { awal: StatusTg }) {
         </p>
       ) : st.tersambung ? (
         <div className="space-y-5">
-          <div className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-line py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-santan px-4 py-3.5">
             <div className="min-w-0">
-              <p className="t-lb">{t("Tersambung", "Connected")}</p>
-              {st.nama && <p className="t-in truncate text-muted">{st.nama}</p>}
+              <p className="t-ln">{t("Tersambung", "Connected")}</p>
+              {st.nama && <p className="t-ik truncate text-muted">{st.nama}</p>}
             </div>
             <button type="button" onClick={putus} disabled={sedang} className="btn btn-danger btn-kecil">
               {t("Putuskan", "Disconnect")}

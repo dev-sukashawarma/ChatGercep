@@ -82,7 +82,7 @@ export function InstruksiNomor({ awal }: { awal: string }) {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <label htmlFor="instruksi" className="label mb-0">
           {t("Instruksi khusus", "Custom instructions")} <span className="t-ik text-faint">{t("(opsional)", "(optional)")}</span>
@@ -92,10 +92,10 @@ export function InstruksiNomor({ awal }: { awal: string }) {
         </span>
       </div>
 
-      <div className="mb-4 border-b border-line pb-4">
+      <div className="mb-3 rounded-[14px] bg-santan px-4 py-3.5">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="t-lb">
+            <p className="t-ln">
               <span>{t("Template AI per jenis usaha", "AI template by business type")}</span>
             </p>
             <p className="t-ik mt-0.5 text-muted">

@@ -37,7 +37,7 @@ export function DaftarNotifikasi({ awal, adaLagiAwal, kini }: { awal: NotifKlien
 
   if (!daftar.length) {
     return (
-      <div className="px-6 py-14 text-center">
+      <div className="kosong">
         <Bell className="mx-auto size-7 text-faint" aria-hidden />
         <p className="t-lb mt-3">{t("Belum ada notifikasi", "No notifications yet")}</p>
         <p className="t-in mx-auto mt-1 max-w-sm text-muted">
@@ -47,7 +47,7 @@ export function DaftarNotifikasi({ awal, adaLagiAwal, kini }: { awal: NotifKlien
     );
   }
   return (
-    <section>
+    <section className="kartu-bagian">
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <p className="t-ik text-muted">{belum > 0 ? t(`${belum} belum dibaca`, `${belum} unread`) : t("Semua sudah dibaca", "All caught up")}</p>
         {belum > 0 && (

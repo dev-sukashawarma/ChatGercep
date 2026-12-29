@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Avatar, JudulBagian, kelasButir, kelasSegmen } from "@/components/pola";
+import { Avatar, JudulBagian, kelasButir, kelasSegmen, KotakInfo } from "@/components/pola";
 import LinkNiat from "@/components/link-niat";
 import { AlertTriangle, ArrowDown, CheckCircle2, ChevronRight, Info, Repeat } from "@/components/ikon";
 import { angka, tanggal, waktuSingkatWib } from "@/lib/format";
@@ -55,58 +55,53 @@ export async function MesinAi() {
   const dasar = daftarModel?.length ? daftarModel : MODEL_SARAN;
   const opsi = [...dasar, ...[atur.model, atur.cadangan].filter((id) => id && !dasar.some((m) => m.id === id)).map((id) => ({ id, nama: id }))].map((m) => opsiModel(m, KURS));
   const total = pakai.reduce((a, p) => ({ n: a.n + p.balasan, usd: a.usd + p.biaya_usd }), { n: 0, usd: 0 });
+  const rata = total.usd > 0 ? Math.round((total.usd * KURS) / Math.max(1, pakai.filter((p) => p.biaya_usd > 0).reduce((a, p) => a + p.balasan, 0))) : null;
+  const suara = sttTerkonfigurasi();
   return (
-    <section>
-      <p className="t-in text-muted">
-        Sekarang:{" "}
-        <span className="t-lk text-fg">
-          {atur.mode === "anthropic" ? `Claude API · ${atur.model}` : atur.mode === "per_paket" ? `Otomatis: gratis Hermes, berbayar Claude API · ${atur.model} (cadangan Hermes)` : "Hermes"}
-        </span>
-      </p>
-      <p className="mt-1 t-ik text-muted">Penyedia untuk akun tertentu bisa dipaksa dari halaman Pengguna (Kelola pengguna → Mesin AI akun); pilihan itu menang atas pengaturan di sini.</p>
-      <p className={`mt-1 t-ik ${kunci && daftarModel === null ? "text-danger" : "text-muted"}`}>
-        API key Anthropic:{" "}
-        {!kunci ? "belum dipasang di server (developer: ANTHROPIC_API_KEY di .env)." : daftarModel === null ? "terpasang di server tapi ditolak/tak terjangkau, hubungi developer." : "terpasang di server ✓"}
-      </p>
-      <p className={`mt-1 t-ik ${sttTerkonfigurasi() ? "text-muted" : "text-warning"}`}>
-        Transkripsi pesan suara:{" "}
-        {sttTerkonfigurasi()
-          ? "terpasang di server ✓ (pesan suara pelanggan dibaca AI)"
-          : "belum dipasang, jadi AI meminta pelanggan mengetik (developer: STT_API_KEY di .env, lalu buat ulang container)."}
-      </p>
-      <div className="mt-4">
+    <div className="space-y-5">
+      <KotakInfo
+        data={[
+          {
+            label: "Yang menjawab sekarang",
+            nilai: atur.mode === "anthropic" ? "Claude API" : atur.mode === "per_paket" ? "Menurut paket" : "Hermes",
+            ket: atur.mode === "anthropic" ? atur.model : atur.mode === "per_paket" ? `Gratis: Hermes. Berbayar: ${atur.model}` : "Untuk semua nomor",
+            nada: "hijau",
+          },
+          {
+            label: "Kunci Claude API",
+            nilai: !kunci ? "Belum dipasang" : daftarModel === null ? "Ditolak" : "Terpasang",
+            ket: !kunci ? "Developer: ANTHROPIC_API_KEY di .env" : daftarModel === null ? "Hubungi developer" : "Siap dipakai",
+            nada: kunci && daftarModel === null ? "merah" : "biasa",
+          },
+          { label: "Pesan suara", nilai: suara ? "Bisa dibaca AI" : "Belum bisa", ket: suara ? "Transkripsi aktif" : "AI meminta pelanggan mengetik. Developer: STT_API_KEY di .env", nada: suara ? "biasa" : "kuning" },
+          { label: "Balasan 7 hari terakhir", nilai: angka(total.n), ket: rata === null ? "Tanpa biaya API" : `Rata-rata Rp${angka(rata)} per balasan` },
+        ]}
+      />
+      <section>
+        <JudulBagian samping judul="Penyedia AI" teks="Dipakai semua nomor. Untuk satu akun saja, atur di Pengguna, tab Pengaturan; pilihan di sana menang atas yang ini." />
         <FormAi penyedia={atur.mode} model={atur.model} cadangan={atur.cadangan} adaKunci={!!kunci} opsi={opsi} />
-      </div>
-      <div className="mt-3">
-        <TarifInfo info={tarifI} />
-      </div>
-      <div className="mt-5 border-t border-line pt-4">
-        <p className="t-lk">7 hari terakhir</p>
-        <p className="mt-0.5 t-im text-faint">
-          Biaya dalam Rp memakai kurs pasar Rp{angka(KURS)}/USD ({kursI.cadangan ? "perkiraan cadangan" : kursI.sumber}).
-        </p>
+      </section>
+      <section>
+        <JudulBagian samping judul="Biaya 7 hari terakhir" teks={`Kurs pasar Rp${angka(KURS)} per USD (${kursI.cadangan ? "perkiraan cadangan" : kursI.sumber}).`} />
         {pakai.length === 0 ? (
-          <p className="mt-1 t-ik text-muted">Belum ada balasan AI tercatat.</p>
+          <p className="kosong t-in text-muted">Belum ada balasan AI tercatat.</p>
         ) : (
-          <ul className="mt-2 space-y-1.5 t-ik">
+          <ul>
             {pakai.map((p) => (
-              <li key={`${p.penyedia}-${p.model}`} className="flex justify-between gap-3">
-                <span className="truncate text-muted">{p.model ?? p.penyedia}</span>
-                <span className="shrink-0 tabular-nums">
+              <li key={`${p.penyedia}-${p.model}`} className="flex items-center justify-between gap-3 border-b border-line py-3 first:pt-0">
+                <span className="t-ln truncate">{p.model ?? p.penyedia}</span>
+                <span className="t-in shrink-0 text-muted tabular-nums">
                   {angka(p.balasan)} balasan{p.biaya_usd > 0 && ` · Rp${angka(Math.round(p.biaya_usd * KURS))}`}
                 </span>
               </li>
             ))}
-            {total.usd > 0 && (
-              <li className="flex justify-between gap-3 border-t border-line pt-1.5 t-lk">
-                <span>Rata-rata per balasan</span>
-                <span className="tabular-nums">Rp{angka(Math.round((total.usd * KURS) / Math.max(1, pakai.filter((p) => p.biaya_usd > 0).reduce((a, p) => a + p.balasan, 0))))}</span>
-              </li>
-            )}
           </ul>
         )}
-      </div>
-    </section>
+        <div className="mt-4">
+          <TarifInfo info={tarifI} />
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -116,7 +111,7 @@ export async function Pengaturan() {
   return (
     <section>
       <JudulBagian judul="Aturan pendaftaran" teks="Berlaku langsung setelah disimpan, untuk semua akun yang belum berlangganan." />
-      <div className="max-w-xl">
+      <div>
         <FormPengaturan buka={buka} kuota={kuota} percobaan={percobaan} kurs={kurs} />
       </div>
     </section>
@@ -161,7 +156,8 @@ export async function KelolaPaket() {
   await requireStaf();
   const [paket, acuan, nyata, kursI, custom, daftarAcuan, tarifI] = await Promise.all([daftarPaket({ semua: true }), acuanHarga(), pemakaianNyata(), infoKurs(), paketCustom(), modelAcuan(), infoTarif()]);
   return (
-    <section aria-label="Paket langganan">
+    <div className="space-y-5">
+      <section aria-label="Paket langganan">
       <JudulBagian judul="Paket langganan" teks="Perubahan berlaku untuk pembelian berikutnya; pelanggan yang sedang aktif tetap memakai kuota saat ia membeli." />
       <ul>
         {paket.map((p) => (
@@ -183,7 +179,7 @@ export async function KelolaPaket() {
                   <span className="hidden group-open:inline">Tutup</span>
                 </span>
               </summary>
-              <div className="max-w-xl pt-1 pb-6">
+              <div className="pt-1 pb-6">
                 <FormPaket paket={p} />
               </div>
             </details>
@@ -204,8 +200,9 @@ export async function KelolaPaket() {
           </a>
         </li>
       </ul>
+      </section>
       <Lipatan judul="Buat paket baru">
-        <div className="max-w-xl">
+        <div>
           <FormPaket />
         </div>
       </Lipatan>
@@ -231,7 +228,7 @@ export async function KelolaPaket() {
           <TarifInfo info={tarifI} />
         </div>
       </Lipatan>
-    </section>
+    </div>
   );
 }
 
@@ -241,11 +238,13 @@ function Lipatan({ judul, teks, label, children }: { judul: string; teks?: strin
     // suppressHydrationWarning: tautan #paket-custom membuat peramban membuka lipatan sebelum React hidup.
     <details suppressHydrationWarning className="group border-b border-line">
       <summary className="flex min-h-20 cursor-pointer list-none items-center gap-4 py-3 [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 flex-1">
-          <span className="t-lb block">{judul}</span>
-          {teks && <span className="t-in block text-muted">{teks}</span>}
+        <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-2 sm:flex-row sm:items-center">
+          <span className="min-w-0 flex-1">
+            <span className="t-k block">{judul}</span>
+            {teks && <span className="t-ik mt-0.5 block text-muted">{teks}</span>}
+          </span>
+          {label && <span className="flex">{label}</span>}
         </span>
-        {label}
         <ChevronRight className="size-5 shrink-0 text-muted transition-transform group-open:rotate-90" aria-hidden />
       </summary>
       <div className="pt-1 pb-6">{children}</div>
@@ -301,7 +300,7 @@ export async function KelolaVoucher() {
       <Lipatan
         judul="Voucher Panduan Produk Digital dan Promo"
         teks="Spesifikasi paket voucher pembeli Panduan, kode manual, dan pantauan klaim."
-        label={<span className={`t-lm inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 ${pengaturan.aktif ? "bg-accent-soft text-accent-hover" : "bg-subtle text-muted"}`}>{pengaturan.aktif ? "Klaim Voucher Aktif" : "Klaim Nonaktif"}</span>}
+        label={<span className={`t-lm inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 ${pengaturan.aktif ? "bg-accent-soft text-accent-hover" : "bg-subtle text-muted"}`}>{pengaturan.aktif ? "Klaim aktif" : "Klaim nonaktif"}</span>}
       >
         <div id="voucher-panduan" className="scroll-mt-24">
           <p className="t-ik mb-4 max-w-2xl text-muted">
@@ -441,7 +440,7 @@ export async function TabelPengguna({ searchParams }: { searchParams: Promise<Re
 
   const grid = "lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_132px_auto] lg:items-center lg:gap-4";
   return (
-    <section aria-label="Daftar pengguna" className="min-w-0">
+    <section aria-label="Daftar pengguna" className="kartu-bagian">
       <div className="flex flex-col gap-3 pb-5">
         <nav aria-label="Saring pengguna" className={`${kelasSegmen} self-start`}>
           {FILTER.map((f) => (
@@ -533,7 +532,7 @@ export async function TabelPengguna({ searchParams }: { searchParams: Promise<Re
             </div>
           </li>
         ))}
-        {daftar.length === 0 && <li className="t-in border-b border-line py-7 text-muted">Tidak ada pengguna yang cocok.</li>}
+        {daftar.length === 0 && <li className="kosong t-in text-muted">Tidak ada pengguna yang cocok.</li>}
       </ul>
       <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
         <p className="t-ik text-muted">
@@ -563,8 +562,8 @@ export async function Log({ batas = 25 }: { batas?: number } = {}) {
   await requireStaf();
   const log = await daftarLog(batas);
   return (
-    <section>
-      <ol data-analitik-privat>
+    <section className="kartu-bagian">
+      <ol data-analitik-privat className="-my-2">
         {log.map((l) => (
           <li key={l.id} className="border-b border-line py-3">
             <p className="t-in">
@@ -577,7 +576,7 @@ export async function Log({ batas = 25 }: { batas?: number } = {}) {
             </p>
           </li>
         ))}
-        {log.length === 0 && <li className="t-in border-y border-line py-7 text-muted">Belum ada tindakan.</li>}
+        {log.length === 0 && <li className="kosong t-in text-muted">Belum ada tindakan.</li>}
       </ol>
     </section>
   );

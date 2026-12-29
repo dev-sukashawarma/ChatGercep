@@ -32,13 +32,13 @@ export function SemuaNomor({ nomor, dipilih, adaKuota }: { nomor: RingkasNomor[]
   const lengkap = terhubung === nomor.length;
   return (
     // Ruang kosong di bawah: saklar nomor terakhir bisa digulir melewati maskot di pojok kanan bawah.
-    <section aria-labelledby="judul-semua-nomor" className="pb-24 lg:pb-32">
+    <section aria-labelledby="judul-semua-nomor" className="kartu-bagian mb-24 lg:mb-32">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3">
         <div className="min-w-0">
-          <h2 id="judul-semua-nomor" className="t-g">
+          <h2 id="judul-semua-nomor" className="t-k">
             {t("Semua nomor WhatsApp", "All WhatsApp numbers")}
           </h2>
-          <p className="t-in mt-0.5 text-muted">
+          <p className="t-ik mt-1 text-muted">
             {t(`Hari ini ${angka(masuk)} pesan masuk, ${angka(dibalas)} dibalas AI.`, `Today: ${angka(masuk, b)} ${masuk === 1 ? "message" : "messages"} in, ${angka(dibalas, b)} answered by the AI.`)}
           </p>
         </div>
@@ -49,7 +49,7 @@ export function SemuaNomor({ nomor, dipilih, adaKuota }: { nomor: RingkasNomor[]
           </span>
         )}
       </div>
-      <ul className="border-t border-line">
+      <ul className="-mb-3">
         {nomor.map((n) => (
           <Baris key={n.id} n={n} dipilih={n.id === dipilih} adaKuota={adaKuota} />
         ))}
