@@ -32,8 +32,6 @@ import {
 } from "@/components/ikon";
 import { logoutAction } from "@/app/actions";
 import Link from "@/components/link";
-import type { T } from "@/lib/bahasa";
-import type { StatusSesiWa } from "@/lib/types";
 import { AJARI, type IdBagian, LABEL_BAGIAN, bukaBagian, diAjari, ingatNomor, turUntuk, useHalamanNomor, useNomorDipilih } from "./bagian-nomor";
 import { useBahasa, useJalur, useRouterBahasa } from "./bahasa";
 import { BilahBawah, Lembar, LencanaTab, TabBawah, TabLembar } from "./bilah-bawah";
@@ -43,6 +41,7 @@ import { Logo, TandaMerek } from "./logo";
 import { Hitungan, IsiAkun, kelasAnak, kelasMenu } from "./menu-sisi";
 import { TombolTambahNomor } from "./tambah-nomor";
 import { TombolTur } from "./tur";
+import { teksStatus, warnaStatus, warnaTitik } from "./status-sesi";
 import { useSesiNomor, useWaStatus } from "./wa-status";
 
 export interface ItemNomorNav {
@@ -59,17 +58,6 @@ export interface PropsNav {
   /** Tautan portal Developer API: hanya akun yang dipilih developer internal (users.akses_api) di server pusat. */
   developer?: boolean;
 }
-
-function teksStatus(s: StatusSesiWa | undefined, t: T): string {
-  if (!s) return t("Memeriksa WhatsApp", "Checking WhatsApp");
-  if (s === "WORKING") return t("WhatsApp terhubung", "WhatsApp connected");
-  if (s === "SCAN_QR_CODE") return t("Menunggu scan QR", "Waiting for QR scan");
-  if (s === "STARTING") return t("Menyiapkan", "Starting up");
-  if (s === "FAILED") return t("Perlu dimulai ulang", "Needs a restart");
-  return t("Belum terhubung", "Not connected");
-}
-const warnaTitik = (s: StatusSesiWa | undefined): string => (!s ? "bg-line-strong" : s === "WORKING" ? "bg-merek" : s === "SCAN_QR_CODE" || s === "STARTING" ? "bg-kunyit" : "bg-sambal");
-const warnaStatus = (s: StatusSesiWa | undefined): string => (!s ? "text-muted" : s === "WORKING" ? "text-accent-hover" : s === "SCAN_QR_CODE" || s === "STARTING" ? "text-warning" : "text-danger");
 
 function StatusNomor({ id }: { id: number }) {
   const { t } = useBahasa();

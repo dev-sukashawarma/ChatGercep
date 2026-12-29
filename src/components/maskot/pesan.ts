@@ -180,7 +180,7 @@ function masalahPengguna(d: DataPengguna, l: Langsung, t: T): Pesan[] {
         teks: qr
           ? t(`Nomor "${n.label}" belum tersambung. Scan kode QR-nya dulu ya, setelah itu saya langsung jaga.`, `"${n.label}" isn't connected yet. Scan its QR code and I'll start looking after it right away.`)
           : t(`Nomor "${n.label}" terputus${s.alasan ? `: ${s.alasan}` : ""}. Sambungkan lagi supaya chat di sana tetap terbalas.`, `"${n.label}" got disconnected${s.alasan ? `: ${s.alasan}` : ""}. Reconnect it so chats there keep getting replies.`),
-        aksi: { label: t("Sambungkan", "Connect"), href: `/nomor/${n.id}` },
+        aksi: { label: t("Sambungkan", "Connect"), href: `/nomor/${n.id}#koneksi` },
       });
     }
   for (const n of d.nomor)
@@ -202,8 +202,8 @@ function masalahPengguna(d: DataPengguna, l: Langsung, t: T): Pesan[] {
           id: `bot-mati-${n.id}`,
           pose: "tunjuk",
           nada: "info",
-          teks: t(`Balasan AI di "${n.label}" sedang dimatikan, jadi chat di sana kamu balas sendiri.`, `AI replies are switched off for "${n.label}", so you're answering chats there yourself.`),
-          aksi: { label: t("Nyalakan", "Turn on"), href: `/nomor/${n.id}` },
+          teks: t(`Balasan AI di "${n.label}" sedang dimatikan, jadi chat di sana Anda balas sendiri.`, `AI replies are switched off for "${n.label}", so you're answering chats there yourself.`),
+          aksi: { label: t("Nyalakan", "Turn on"), href: `/nomor/${n.id}#koneksi` },
         });
   return out;
 }
@@ -211,20 +211,22 @@ function masalahPengguna(d: DataPengguna, l: Langsung, t: T): Pesan[] {
 function pesanHari(d: DataPengguna, l: Langsung, t: T, b: Bahasa): Pesan {
   const h = hariIni(d, l);
   const r = persen(h.dibalas, h.masuk);
+  // Kartu di Beranda menghitung nomor yang dipilih saja; angka maskot mencakup semua nomor di akun.
+  const semua = d.nomor.length > 1 ? [" di semua nomor", " across all numbers"] : ["", ""];
   const banding =
     d.kemarin.masuk === 0
       ? ""
       : h.masuk > d.kemarin.masuk
         ? t(` Lebih ramai dari kemarin (${angka(d.kemarin.masuk)}) 🚀`, ` Busier than yesterday (${angka(d.kemarin.masuk, b)}) 🚀`)
-        : t(` Kemarin ${angka(d.kemarin.masuk)} chat.`, ` Yesterday: ${angka(d.kemarin.masuk, b)} chats.`);
+        : t(` Kemarin ${angka(d.kemarin.masuk)} pesan.`, ` Yesterday: ${angka(d.kemarin.masuk, b)} messages.`);
   if (h.masuk === 0)
     return {
       id: "hari-kosong",
       pose: malam() ? "malam" : "bekerja",
       nada: "info",
       teks: t(
-        `Belum ada chat masuk hari ini. Saya standby, siap membalas begitu pelanggan menyapa.${d.pekan.masuk ? ` Seminggu ini sudah ${angka(d.pekan.masuk)} chat.` : ""}`,
-        `No chats yet today. I'm on standby, ready to reply the moment a customer says hi.${d.pekan.masuk ? ` ${angka(d.pekan.masuk, b)} chats this week.` : ""}`,
+        `Belum ada chat masuk hari ini. Saya standby, siap membalas begitu pelanggan menyapa.${d.pekan.masuk ? ` Seminggu ini sudah ${angka(d.pekan.masuk)} pesan.` : ""}`,
+        `No chats yet today. I'm on standby, ready to reply the moment a customer says hi.${d.pekan.masuk ? ` ${angka(d.pekan.masuk, b)} messages this week.` : ""}`,
       ),
     };
   return {
@@ -232,8 +234,8 @@ function pesanHari(d: DataPengguna, l: Langsung, t: T, b: Bahasa): Pesan {
     pose: r !== null && r >= 90 ? "jempol" : "analitik",
     nada: r !== null && r >= 90 ? "baik" : "info",
     teks: t(
-      `Hari ini ${angka(h.masuk)} chat masuk, ${angka(h.dibalas)} sudah saya balas${r === null ? "" : ` (${r}%)`}.${banding}`,
-      `${angka(h.masuk, b)} chats came in today and I've replied to ${angka(h.dibalas, b)}${r === null ? "" : ` (${r}%)`}.${banding}`,
+      `Hari ini${semua[0]} ada ${angka(h.masuk)} pesan masuk, ${angka(h.dibalas)} sudah saya balas${r === null ? "" : ` (${r}%)`}.${banding}`,
+      `${angka(h.masuk, b)} messages came in today${semua[1]} and I've replied to ${angka(h.dibalas, b)}${r === null ? "" : ` (${r}%)`}.${banding}`,
     ),
   };
 }
@@ -263,7 +265,7 @@ const TIPS_PENGGUNA = (t: T, d: DataPengguna): Pesan[] => {
       pose: "tunjuk",
       nada: "info",
       teks: t(
-        "Tips: begitu kamu membalas sendiri dari HP, saya otomatis diam di chat itu. Kamu tetap pegang kendali penuh.",
+        "Tips: begitu Anda membalas sendiri dari HP, saya otomatis diam di chat itu. Anda tetap pegang kendali penuh.",
         "Tip: as soon as you reply from your phone, I go quiet in that chat automatically. You stay fully in control.",
       ),
     },
@@ -278,7 +280,7 @@ const TIPS_PENGGUNA = (t: T, d: DataPengguna): Pesan[] => {
       pose: "tablet",
       nada: "info",
       teks: t("Tips: tambahkan foto produk di katalog, saya bisa mengirimkannya saat pelanggan bertanya.", "Tip: add product photos to the catalog and I can send them when customers ask."),
-      aksi: n ? { label: t("Buka nomor", "Open number"), href: `/nomor/${n.id}` } : undefined,
+      aksi: n ? { label: t("Buka katalog", "Open catalog"), href: `/nomor/${n.id}#katalog` } : undefined,
     },
   ];
 };
@@ -369,7 +371,7 @@ export function keadaan(d: DataMaskot, l: Langsung, t: T): Keadaan {
     // ditandai titik kuning + lencana jumlah, supaya robot tetap terlihat bekerja / jaga malam.
     const m = masalahPengguna(d, l, t);
     const gawat = m.find((x) => x.nada === "bahaya");
-    if (gawat) return { pose: gawat.pose, label: t("Butuh bantuanmu", "Needs your help"), nada: "bahaya" };
+    if (gawat) return { pose: gawat.pose, label: t("Butuh bantuan Anda", "Needs your help"), nada: "bahaya" };
     const cek = m.some((x) => x.nada === "waspada");
     if (malam()) return { pose: "malam", label: cek ? t("Jaga malam · ada yang perlu dicek", "On night watch · something to check") : t("Jaga malam", "On night watch"), nada: cek ? "waspada" : "baik" };
     return { pose: "bekerja", label: cek ? t("Siaga · ada yang perlu dicek", "Ready · something to check") : t("Siaga membalas", "Ready to reply"), nada: cek ? "waspada" : "baik" };
@@ -387,7 +389,7 @@ export function sapaan(d: DataMaskot, l: Langsung, t: T, b: Bahasa): Pesan[] {
     const m = masalahPengguna(d, l, t).filter((x) => x.nada !== "info");
     if (m.length) return [{ ...m[0], id: `sapa-${m[0].id}`, teks: `${halo} ${m[0].teks}` }, ...m.slice(1)];
     const h = pesanHari(d, l, t, b);
-    return [{ id: "sapa", pose: "sapa", nada: "baik", teks: `${halo} ${t("Saya GerCep, robot yang membalas chat pelangganmu.", "I'm GerCep, the robot answering your customers' chats.")}` }, h];
+    return [{ id: "sapa", pose: "sapa", nada: "baik", teks: `${halo} ${t("Saya GerCep, robot yang membalas chat pelanggan Anda.", "I'm GerCep, the robot answering your customers' chats.")}` }, h];
   }
   const m = tindakAdmin(d, l);
   const awal: Pesan = {

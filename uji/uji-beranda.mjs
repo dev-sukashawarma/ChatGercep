@@ -114,6 +114,21 @@ await cek("menunggu: nomor yang ramai tidak menghabiskan jatah nomor yang sepi",
   assert.equal((await daftarMenunggu([sepi.id])).length, 5);
 });
 
+await cek("tema: :has() mengabaikan halaman yang disembunyikan Next (Chat tidak menghapus jarak tepi halaman lain)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("src/app/[lang]/dasbor.css", "utf8");
+  assert.doesNotMatch(css, /\[data-(?:dasbor|penuh)\](?!:not\(\[style\*="display: none"\], \[style\*="display: none"\] \*\)| di halaman)/);
+});
+
+await cek("semua nomor: Informasi Usaha berisi dibaca sekali untuk semua, nomor kosong tidak ikut", async () => {
+  const { nomorBerisi } = await import("../src/lib/topik-nomor.ts");
+  const u = await buatAkun({ email: "berisi@uji.test", nama: "Berisi", password: "rahasia-uji-01" });
+  const [isi, kosong] = [await tambahNomor("Isi", u.id), await tambahNomor("Kosong", u.id)];
+  await tambahDokumen({ numberId: isi.id, judul: "Info", sumber: "teks", teks: "Buka setiap hari jam 08.00 sampai 20.00." });
+  assert.deepEqual([...(await nomorBerisi([isi.id, kosong.id]))], [isi.id]);
+  assert.equal((await nomorBerisi([])).size, 0);
+});
+
 await sql.end({ timeout: 2 });
 await pg.berhenti().catch((e) => console.log("folder sementara belum terhapus:", e.code)); // Windows: berkas postgres kadang masih terkunci
 console.log(gagal ? `${gagal} uji gagal` : "semua uji beranda lolos");

@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { connection } from "next/server";
 import { BukuIsi, RobotIsi, TrendingDown, TrendingUp, UserIsi } from "@/components/ikon";
 import { BannerGagalBayar, BannerKuota } from "@/components/banner-akun";
@@ -8,26 +8,29 @@ import { TUR_DASHBOARD } from "@/components/isi-tur";
 import { TurTampilan } from "@/components/tur-tampilan";
 import { BatangHari, Cincin, KartuGrafik, KartuProspek } from "@/components/kartu-grafik";
 import { KotakKlaimVoucher } from "@/components/klaim-voucher";
+import { Maskot } from "@/components/maskot/maskot";
 import { MulaiDariNol } from "@/components/mulai-dari-nol";
 import { KepalaHalaman, TautanPanah } from "@/components/pola";
 import { PeringatanAi } from "@/components/ringkasan-langsung";
 import { SaklarAi } from "@/components/saklar-ai";
+import { SemuaNomor } from "@/components/semua-nomor";
+import { TeksStatusAi } from "@/components/teks-status-ai";
 import { TurOtomatis } from "@/components/tur";
 import type { T } from "@/lib/bahasa";
 import { teksHalaman } from "@/lib/bahasa-halaman";
 import { angka } from "@/lib/format";
-import { sisaKuotaAi, syaratBotTerpenuhi } from "@/lib/langganan";
+import { hakAkunSekali, sisaKuotaAi, syaratBotTerpenuhi } from "@/lib/langganan";
 import { daftarMenunggu } from "@/lib/menunggu";
 import { fiturBoleh } from "@/lib/mesin/lisensi";
 import { nomorPilihan } from "@/lib/nomor-pilihan";
-import { tanggalWib } from "@/lib/numbers";
+import { type Nomor, statHarian, tanggalWib } from "@/lib/numbers";
 import { turSelesai } from "@/lib/pengguna";
 import { staf } from "@/lib/peran";
 import { requireUser } from "@/lib/session";
 import { angkaBeranda } from "@/lib/stat-periode";
-import { topikNomor } from "@/lib/topik-nomor";
+import { nomorBerisi, topikNomor } from "@/lib/topik-nomor";
 import { topikKosong } from "@/lib/topik-usaha";
-import { persen } from "@/lib/tren";
+import { deretHarian, hariTerakhir, persen } from "@/lib/tren";
 import { voucherBelumDiklaimEmail } from "@/lib/voucher";
 
 const HARI = { id: new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", weekday: "short" }), en: new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short" }) };
@@ -77,10 +80,43 @@ function Kabar({ id }: { id?: number }) {
   );
 }
 
+/** Angka tujuh hari semua nomor di akun (satu query lewat primary key stats), untuk daftar nomor dan maskot. */
+const semuaNomorAkun = cache(async (userId: number, nomor: Nomor[]) => {
+  const hari = hariTerakhir(tanggalWib(), 7);
+  const [stat, berisi] = await Promise.all([statHarian(hari[0], { userId }), nomorBerisi(nomor.map((n) => n.id))]);
+  return {
+    tren: deretHarian(hari, stat),
+    daftar: nomor.map((n) => {
+      const d = deretHarian(hari, stat.filter((s) => s.number_id === n.id));
+      return { id: n.id, label: n.label, bot_aktif: n.bot_aktif, adaKnowledge: berisi.has(n.id), tren: d.map((x) => x.masuk), dibalas: d[d.length - 1].dibalas };
+    }),
+  };
+});
+
+async function MaskotBeranda({ user, nama, nomor }: { user: { id: number; peran: string }; nama: string; nomor: Nomor[] }) {
+  const [{ tren, daftar }, hak, sisa] = await Promise.all([semuaNomorAkun(user.id, nomor), hakAkunSekali(user), sisaKuotaAi(user.id)]);
+  const kini = tren[tren.length - 1];
+  const lalu = tren[tren.length - 2];
+  return (
+    <Maskot
+      tur={{ nama: "dashboard", langkah: TUR_DASHBOARD }}
+      data={{
+        jenis: "pengguna",
+        nama,
+        hariIni: { masuk: kini.masuk, dibalas: kini.dibalas },
+        kemarin: { masuk: lalu.masuk, dibalas: lalu.dibalas },
+        pekan: { masuk: tren.reduce((a, x) => a + x.masuk, 0), dibalas: tren.reduce((a, x) => a + x.dibalas, 0) },
+        nomor: daftar.map((n) => ({ id: n.id, label: n.label, botAktif: n.bot_aktif, knowledge: n.adaKnowledge })),
+        kuota: { aktif: !(hak.sampai === null && hak.balasan === 0), sisa, batas: hak.balasan },
+      }}
+    />
+  );
+}
+
 async function Isi() {
   await connection();
   const [user, { b, t }] = await Promise.all([requireUser(), teksHalaman()]);
-  const { pilihan: n } = await nomorPilihan(user.id);
+  const { nomor, pilihan: n } = await nomorPilihan(user.id);
   const nama = (user.nama || user.email.split("@")[0]).split(/\s+/)[0];
   const judul = (
     <>
@@ -95,12 +131,15 @@ async function Isi() {
         <Kabar />
         <KepalaHalaman judul={judul} teks={t("Tiga langkah lagi sampai AI membalas pelanggan Anda.", "Three steps until the AI replies to your customers.")} />
         <MulaiDariNol />
+        <Suspense fallback={null}>
+          <MaskotBeranda user={user} nama={nama} nomor={nomor} />
+        </Suspense>
       </>
     );
   }
 
   // Semua angka diagregasi di database dan diambil bersamaan; nomornya dari cache memori.
-  const [a, menunggu, { topik, terisi: adaKnowledge }, tur, sisaAi] = await Promise.all([angkaBeranda(n.id, tanggalWib()), fiturBoleh("percakapan") ? daftarMenunggu([n.id]) : null, topikNomor(n.id), turSelesai(user.id), sisaKuotaAi(user.id)]);
+  const [a, menunggu, { topik, terisi: adaKnowledge }, tur, sisaAi, semua] = await Promise.all([angkaBeranda(n.id, tanggalWib()), fiturBoleh("percakapan") ? daftarMenunggu([n.id]) : null, topikNomor(n.id), turSelesai(user.id), sisaKuotaAi(user.id), nomor.length > 1 ? semuaNomorAkun(user.id, nomor) : null]);
   const kini = a.chat[a.chat.length - 1].jumlah;
   const beda = kini - a.chat[a.chat.length - 2].jumlah;
   const dijawab = a.ai + a.admin;
@@ -115,7 +154,7 @@ async function Isi() {
       <Kabar id={n.id} />
       <KepalaHalaman
         judul={judul}
-        teks={membalas ? t("AI sedang menjawab chat Anda.", "The AI is answering your chats.") : t("AI sedang tidak menjawab chat Anda.", "The AI isn't answering your chats right now.")}
+        teks={<TeksStatusAi id={n.id} membalas={membalas} />}
         aksi={<SaklarAi key={n.id} id={n.id} aktif={n.bot_aktif} label={n.label} adaKnowledge={adaKnowledge} adaKuota={adaKuota} />}
       />
       <div className="space-y-8">
@@ -166,7 +205,12 @@ async function Isi() {
             </TautanPanah>
           </div>
         )}
+
+        {semua && <SemuaNomor nomor={semua.daftar} dipilih={n.id} adaKuota={adaKuota} />}
       </div>
+      <Suspense fallback={null}>
+        <MaskotBeranda user={user} nama={nama} nomor={nomor} />
+      </Suspense>
     </>
   );
 }

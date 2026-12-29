@@ -56,6 +56,8 @@ export function StatPeriodeNomor({
   tetap,
   pelangganTotal,
   masukTotal,
+  aiTotal,
+  manusiaTotal,
 }: {
   numberId: number;
   b: Bahasa;
@@ -63,6 +65,8 @@ export function StatPeriodeNomor({
   tetap: Record<PeriodeTetap, AngkaPeriode>;
   pelangganTotal: number;
   masukTotal: number;
+  aiTotal: number;
+  manusiaTotal: number;
 }) {
   const t = useMemo(() => pembuatT(b), [b]);
   const sp = useSearchParams();
@@ -262,8 +266,8 @@ export function StatPeriodeNomor({
             ? t(`${angka(a.pelanggan ?? 0)} pelanggan chat di periode ini. `, `${angka(a.pelanggan ?? 0, b)} ${a.pelanggan === 1 ? "customer" : "customers"} chatted in this period. `)
             : ""}
         {t(
-          `Sepanjang waktu ada ${angka(pelangganTotal)} pelanggan dan ${angka(masukTotal)} pesan. Status prospek dinilai AI dari isi chat.`,
-          `All time: ${angka(pelangganTotal, b)} customers and ${angka(masukTotal, b)} messages. Prospect status is rated by AI from the chat.`,
+          `Sepanjang waktu ada ${angka(pelangganTotal)} pelanggan dan ${angka(masukTotal)} pesan masuk, dijawab ${angka(aiTotal)} kali oleh AI dan ${angka(manusiaTotal)} kali oleh Anda. Status prospek dinilai AI dari isi chat.`,
+          `All time: ${angka(pelangganTotal, b)} customers and ${angka(masukTotal, b)} incoming messages, with ${angka(aiTotal, b)} AI replies and ${angka(manusiaTotal, b)} replies from you. Prospect status is rated by AI from the chat.`,
         )}
       </p>
     </section>

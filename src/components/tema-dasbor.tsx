@@ -7,8 +7,8 @@ const figtree = Figtree({ subsets: ["latin"], weight: ["400", "500", "600", "700
 
 /**
  * Menyalakan tema dashboard (app/[lang]/dasbor.css) untuk halaman di dalamnya. Nama hurufnya dipasang di :root, bukan di
- * pembungkus, supaya dialog & panel yang diportalkan ke <body> ikut memakainya. Berpindah ke landing page melepas
- * semuanya karena <style> dan penandanya ikut hilang bersama layout ini.
+ * pembungkus, supaya dialog & panel yang diportalkan ke <body> ikut memakainya. Saat pindah ke halaman publik, Next hanya
+ * menyembunyikan layout ini (tetap di DOM); dasbor.css mengabaikan penanda yang tersembunyi, jadi temanya ikut lepas.
  */
 export function TemaDasbor({ children }: { children: ReactNode }) {
   return (

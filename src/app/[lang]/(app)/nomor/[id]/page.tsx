@@ -171,7 +171,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
             teks: { id: "Siapa yang chat, siapa yang siap beli, dan seberapa banyak yang terjawab.", en: "Who messaged, who's ready to buy, and how many got an answer." },
             isi: (
               <div className="space-y-10">
-                <StatPeriodeNomor numberId={id} b={b} hariIni={hariIni} tetap={angkaPeriode} pelangganTotal={ringkasanChat.total_percakapan} masukTotal={ringkasanChat.total_masuk} />
+                <StatPeriodeNomor numberId={id} b={b} hariIni={hariIni} tetap={angkaPeriode} pelangganTotal={ringkasanChat.total_percakapan} masukTotal={ringkasanChat.total_masuk} aiTotal={ringkasanChat.total_bot} manusiaTotal={ringkasanChat.total_manusia} />
                 {lihatChat && fiturBoleh("percakapan") && (
                   <Suspense fallback={<div aria-hidden className="h-80 animate-denyut rounded-[20px] bg-subtle" />}>
                     <Prospek numberId={id} />

@@ -43,3 +43,11 @@ export async function topikNomor(numberId: number): Promise<TopikNomor> {
   memo.set(numberId, { sidik, nilai });
   return nilai;
 }
+
+/** Nomor mana saja yang sudah punya Informasi Usaha berisi (syarat AI menyala), satu query lewat documents_number_idx. */
+export async function nomorBerisi(ids: number[]): Promise<Set<number>> {
+  if (!ids.length) return new Set();
+  const sql = await db();
+  const r = await sql<{ id: number }[]>`SELECT n.id FROM unnest(${ids}::int[]) AS n(id) WHERE EXISTS (SELECT 1 FROM documents d WHERE d.number_id = n.id AND d.jumlah_karakter > 0)`;
+  return new Set(r.map((x) => x.id));
+}
