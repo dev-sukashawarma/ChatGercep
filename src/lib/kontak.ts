@@ -13,14 +13,24 @@ import { type KontakWa, WaError, padaKontak, tarikKontak } from "./wa";
  * Sumber kontak: app-state WhatsApp (`contactAction`), diteruskan wa.ts lewat padaKontak. Hanya disimpan selama fitur
  * ini aktif di nomor itu (tidak menimbun buku telepon pemilik yang tidak memakainya). Saat fitur dinyalakan, daftar
  * lengkapnya ditarik ulang dari WhatsApp (tarikUlangKontak); tarikan penuh juga membuang kontak yang sudah dihapus di HP.
- * Jalur resmi (Cloud API Meta) tidak punya buku telepon, jadi fitur ini hanya untuk nomor yang tersambung lewat QR.
+ * Jalur resmi (Cloud API Meta) tidak punya buku telepon: kontaknya diisi lewat API (`simpanKontak`: CRM, impor berkas
+ * kontak) atau disalin dari HP nomor QR yang pengetahuannya dipakai nomor resmi itu (`ambilDariHp`).
+ *
+ * Kendali per kontak (`aturan`): "umum" = ikut sakelar, "balas" = selalu dibalas AI, "diam" = tidak pernah dibalas AI,
+ * juga saat sakelarnya mati.
  *
  * Pengecekan per pesan memakai peta di memori per nomor (hanya nomor yang fiturnya aktif, dimuat sekali lalu
  * dibuang setiap kali kontaknya berubah), jadi tanpa query di jalur pesan.
  */
 
-/** Kunci peta: `t:<digit>` (nomor telepon) atau `l:<lid>`. Nilai: true = pengecualian (tetap dibalas AI). */
-type Peta = Map<string, boolean>;
+export type AturanKontak = "umum" | "balas" | "diam";
+export interface InfoKontak {
+  nama: string | null;
+  aturan: AturanKontak;
+}
+/** Kunci peta: `t:<digit>` (nomor telepon) atau `l:<lid>`. */
+type Peta = Map<string, InfoKontak>;
+const aturanDari = (b: { tetap_balas: boolean; selalu_diam: boolean }): AturanKontak => (b.selalu_diam ? "diam" : b.tetap_balas ? "balas" : "umum");
 
 interface StatusTarik {
   sedang: boolean;
@@ -38,9 +48,11 @@ interface Keadaan {
   tarik: Map<number, StatusTarik>;
   /** Kontak yang tiba selama tarikan penuh sedang berjalan, per nomor. */
   diterima: Map<number, number>;
+  /** Nomor HP (QR) -> nomor resmi yang sedang menyalin buku teleponnya (ambilDariHp). */
+  salin: Map<number, number>;
 }
 const g = globalThis as unknown as { __waKontak?: Keadaan };
-const st: Keadaan = (g.__waKontak ??= { peta: new Map(), tulis: new Map(), tarik: new Map(), diterima: new Map() });
+const st: Keadaan = (g.__waKontak ??= { peta: new Map(), tulis: new Map(), tarik: new Map(), diterima: new Map(), salin: new Map() });
 
 const BATAS_SISIP = 500;
 /** Jarak minimum antar-tarikan penuh per nomor (tombol "Perbarui daftar" ditekan berulang). */
@@ -56,6 +68,8 @@ function antreTulis(numberId: number, kerja: () => Promise<void>): Promise<void>
   });
   return janji;
 }
+
+const jidTelepon = (telepon: string): string => `${telepon}@s.whatsapp.net`;
 
 async function simpan(numberId: number, daftar: KontakWa[]): Promise<void> {
   // Satu jid sekali per INSERT (ON CONFLICT tidak boleh menyentuh baris yang sama dua kali).
@@ -81,6 +95,12 @@ async function simpan(numberId: number, daftar: KontakWa[]): Promise<void> {
 function terima(sesi: string, daftar: KontakWa[]): void {
   void nomorBySesi(sesi)
     .then((n) => {
+      const tujuan = n && st.salin.get(n.id);
+      if (tujuan !== undefined) {
+        st.diterima.set(tujuan, (st.diterima.get(tujuan) ?? 0) + daftar.length);
+        // Nomor resmi mengenali orang dari nomor teleponnya saja.
+        void antreTulis(tujuan, () => simpan(tujuan, daftar.filter((k) => k.telepon).map((k) => ({ ...k, jid: jidTelepon(k.telepon!) }))));
+      }
       if (!n?.abaikan_kontak) return;
       if (st.diterima.has(n.id)) st.diterima.set(n.id, st.diterima.get(n.id)! + daftar.length);
       return antreTulis(n.id, () => simpan(n.id, daftar));
@@ -94,16 +114,18 @@ function petaKontak(numberId: number): Promise<Peta> {
   if (!janji) {
     janji = (async () => {
       const sql = await db();
-      const baris = await sql<{ telepon: string | null; lid: string | null; tetap_balas: boolean }[]>`
-        SELECT telepon, lid, tetap_balas FROM kontak_wa WHERE number_id = ${numberId}`;
+      const baris = await sql<{ telepon: string | null; lid: string | null; nama: string | null; tetap_balas: boolean; selalu_diam: boolean }[]>`
+        SELECT telepon, lid, nama, tetap_balas, selalu_diam FROM kontak_wa WHERE number_id = ${numberId}`;
       const peta: Peta = new Map();
-      // Orang yang sama bisa punya dua baris (PN & LID): satu saja yang dikecualikan sudah cukup untuk dilayani AI.
-      const pasang = (k: string, v: boolean) => {
-        if (!peta.get(k)) peta.set(k, v);
+      // Orang yang sama bisa punya dua baris (PN & LID): yang aturannya dipilih pemilik menang atas "umum".
+      const pasang = (k: string, v: InfoKontak) => {
+        const ada = peta.get(k);
+        if (!ada || ada.aturan === "umum") peta.set(k, v);
       };
       for (const b of baris) {
-        if (b.telepon) pasang(`t:${b.telepon}`, b.tetap_balas);
-        if (b.lid) pasang(`l:${b.lid}`, b.tetap_balas);
+        const v = { nama: b.nama, aturan: aturanDari(b) };
+        if (b.telepon) pasang(`t:${b.telepon}`, v);
+        if (b.lid) pasang(`l:${b.lid}`, v);
       }
       return peta;
     })();
@@ -115,19 +137,23 @@ function petaKontak(numberId: number): Promise<Peta> {
   return janji;
 }
 
+/** Kontak tersimpan milik lawan bicara ini, dari peta di memori; null = tidak tersimpan. */
+export async function infoKontak(numberId: number, telepon: string | null, chat = ""): Promise<InfoKontak | null> {
+  const peta = await petaKontak(numberId);
+  if (!peta.size) return null;
+  const lid = chat.endsWith("@lid") ? chat.replace(/:\d+(?=@)/, "") : null;
+  const ada = [telepon ? peta.get(`t:${telepon}`) : undefined, lid ? peta.get(`l:${lid}`) : undefined].filter((x) => !!x);
+  return ada.find((x) => x.aturan !== "umum") ?? ada[0] ?? null;
+}
+export const kontakDiam = (k: InfoKontak | null, abaikanUmum: boolean): boolean => !!k && (k.aturan === "diam" || (k.aturan === "umum" && abaikanUmum));
+
 /**
- * Pesan masuk dari lawan bicara ini tidak dibalas AI? true = tersimpan di HP dan bukan pengecualian. Gagal membaca
- * database = false (AI tetap membalas; lebih baik membalas daripada diam tanpa sebab).
+ * Pesan masuk dari lawan bicara ini tidak dibalas AI? `umum` = sakelar "jangan balas kontak tersimpan" nomor ini. Gagal
+ * membaca database = false (AI tetap membalas; lebih baik membalas daripada diam tanpa sebab).
  */
-export async function kontakDiabaikan(numberId: number, telepon: string | null, chat: string): Promise<boolean> {
+export async function kontakDiabaikan(numberId: number, telepon: string | null, chat: string, umum: boolean): Promise<boolean> {
   try {
-    const peta = await petaKontak(numberId);
-    if (!peta.size) return false;
-    const lid = chat.endsWith("@lid") ? chat.replace(/:\d+(?=@)/, "") : null;
-    const viaTelepon = telepon ? peta.get(`t:${telepon}`) : undefined;
-    const viaLid = lid ? peta.get(`l:${lid}`) : undefined;
-    if (viaTelepon === undefined && viaLid === undefined) return false;
-    return !(viaTelepon || viaLid);
+    return kontakDiam(await infoKontak(numberId, telepon, chat), umum);
   } catch (e) {
     console.warn(`[kontak] gagal membaca kontak nomor ${numberId}:`, e instanceof Error ? e.message : e);
     return false;
@@ -199,7 +225,7 @@ export async function setTetapBalas(numberId: number, jid: string, tetap: boolea
   const [k] = await sql<{ telepon: string | null; lid: string | null }[]>`SELECT telepon, lid FROM kontak_wa WHERE number_id = ${numberId} AND jid = ${jid}`;
   if (!k) return false;
   await sql`
-    UPDATE kontak_wa SET tetap_balas = ${tetap}
+    UPDATE kontak_wa SET tetap_balas = ${tetap}, selalu_diam = false
      WHERE number_id = ${numberId}
        AND (jid = ${jid} ${k.lid ? sql`OR lid = ${k.lid} OR jid = ${k.lid}` : sql``} ${k.telepon ? sql`OR telepon = ${k.telepon}` : sql``})`;
   st.peta.delete(numberId);
@@ -243,7 +269,7 @@ export async function tarikUlangKontak(nomor: Nomor): Promise<{ ok: boolean; pes
       // Hanya kontak bernomor telepon (contactAction, pasti ada di snapshot critical_unblock_low). Baris LID-saja bisa
       // berasal dari lidContactAction yang belum tentu ikut snapshot ini: dibiarkan supaya kontak yang masih tersimpan
       // tidak tiba-tiba dibalas AI.
-      await sql`DELETE FROM kontak_wa WHERE number_id = ${nomor.id} AND diperbarui < ${mulai} AND telepon IS NOT NULL`;
+      await sql`DELETE FROM kontak_wa WHERE number_id = ${nomor.id} AND diperbarui < ${mulai} AND telepon IS NOT NULL AND sumber = 'hp'`;
       st.peta.delete(nomor.id);
     }
     status.jumlah = jumlah;
@@ -274,4 +300,120 @@ export function kontakSaatTerhubung(numberId: number): void {
       if (!r.ada) await tarikUlangKontak(nomor);
     })().catch((e) => console.warn(`[kontak] gagal memeriksa kontak nomor ${numberId}:`, e instanceof Error ? e.message : e));
   }, skala(5_000));
+}
+
+// ---------- Dikelola lewat API (CRM), termasuk untuk nomor jalur resmi ----------
+
+/** 08xx / +62 / 62 -> digit internasional; null = bukan nomor telepon. */
+export function rapikanTelepon(v: unknown): string | null {
+  const d = String(v ?? "").replace(/\D/g, "").replace(/^0+(?=8)/, "62").replace(/^620+/, "62").replace(/^8(?=\d{8,11}$)/, "628");
+  return /^[1-9]\d{8,14}$/.test(d) ? d : null;
+}
+
+export interface KontakBaru {
+  telepon: string;
+  /** Kosong / tidak ada = nama lama dipertahankan. */
+  nama?: string | null;
+  /** Tidak ada = aturan lama dipertahankan (baru: "umum"). */
+  aturan?: AturanKontak;
+}
+/** Tambah atau ubah kontak. Satu orang = satu nomor telepon; baris lain dengan nomor yang sama (dari HP) ikut diubah. */
+export async function simpanKontak(numberId: number, daftar: KontakBaru[]): Promise<number> {
+  const unik = new Map<string, KontakBaru>();
+  for (const k of daftar) unik.set(k.telepon, { ...unik.get(k.telepon), ...k });
+  const semua = [...unik.values()];
+  if (!semua.length) return 0;
+  const sql = await db();
+  const t = sekarang();
+  await antreTulisKetat(numberId, async () => {
+    for (let i = 0; i < semua.length; i += BATAS_SISIP) {
+      const b = semua.slice(i, i + BATAS_SISIP);
+      await sql.begin(async (tx) => {
+        const data = tx`unnest(${b.map((k) => k.telepon)}::text[], ${b.map((k) => k.nama?.trim().slice(0, 120) || null)}::text[], ${b.map((k) => k.aturan ?? null)}::text[]) AS d(telepon, nama, aturan)`;
+        await tx`
+          INSERT INTO kontak_wa (number_id, jid, telepon, nama, tetap_balas, selalu_diam, sumber, diperbarui)
+          SELECT ${numberId}, d.telepon || '@s.whatsapp.net', d.telepon, d.nama, COALESCE(d.aturan = 'balas', false), COALESCE(d.aturan = 'diam', false), 'manual', ${t} FROM ${data}
+          ON CONFLICT (number_id, jid) DO UPDATE SET nama = COALESCE(EXCLUDED.nama, kontak_wa.nama), telepon = EXCLUDED.telepon, diperbarui = EXCLUDED.diperbarui`;
+        await tx`
+          UPDATE kontak_wa k SET tetap_balas = d.aturan = 'balas', selalu_diam = d.aturan = 'diam'
+            FROM ${data} WHERE k.number_id = ${numberId} AND k.telepon = d.telepon AND d.aturan IS NOT NULL`;
+      });
+    }
+  });
+  st.peta.delete(numberId);
+  return semua.length;
+}
+/** Seperti antreTulis, tetapi galatnya sampai ke pemanggil. */
+async function antreTulisKetat(numberId: number, kerja: () => Promise<void>): Promise<void> {
+  let galat: unknown;
+  await antreTulis(numberId, () => kerja().catch((e) => void (galat = e ?? new Error("gagal"))));
+  if (galat) throw galat;
+}
+
+export async function hapusKontak(numberId: number, telepon: string[]): Promise<number> {
+  const sql = await db();
+  const r = await sql`DELETE FROM kontak_wa WHERE number_id = ${numberId} AND telepon = ANY(${telepon})`;
+  st.peta.delete(numberId);
+  return r.count;
+}
+
+export interface KontakApi {
+  telepon: string;
+  nama: string | null;
+  aturan: AturanKontak;
+}
+/** Daftar bernomor telepon, urut nama, dengan jumlah per aturan. Satu perjalanan ke database per bagian, lewat primary key. */
+export async function kontakUntukApi(numberId: number, o: { cari?: string; aturan?: AturanKontak; mulai?: number; batas?: number }): Promise<{ data: KontakApi[]; adaLagi: boolean; jumlah: Record<AturanKontak, number> }> {
+  const sql = await db();
+  const cari = (o.cari ?? "").trim().slice(0, 60);
+  const pola = cari ? `%${cari.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
+  const digit = cari.replace(/\D/g, "").replace(/^0/, "62");
+  const batas = Math.min(Math.max(1, o.batas ?? 50), 200);
+  const [baris, [j]] = await Promise.all([
+    sql<{ telepon: string; nama: string | null; tetap_balas: boolean; selalu_diam: boolean }[]>`
+      SELECT telepon, nama, tetap_balas, selalu_diam FROM kontak_wa
+       WHERE number_id = ${numberId} AND telepon IS NOT NULL
+         ${o.aturan === "diam" ? sql`AND selalu_diam` : o.aturan === "balas" ? sql`AND tetap_balas AND NOT selalu_diam` : o.aturan === "umum" ? sql`AND NOT tetap_balas AND NOT selalu_diam` : sql``}
+         ${pola ? sql`AND (nama ILIKE ${pola} ${digit.length >= 3 ? sql`OR telepon LIKE ${`%${digit}%`}` : sql``})` : sql``}
+       ORDER BY (nama IS NULL), lower(COALESCE(nama, telepon)), jid LIMIT ${batas + 1} OFFSET ${Math.max(0, Math.floor(o.mulai ?? 0))}`,
+    sql<{ umum: number; balas: number; diam: number }[]>`
+      SELECT COUNT(*) FILTER (WHERE NOT tetap_balas AND NOT selalu_diam)::int AS umum, COUNT(*) FILTER (WHERE tetap_balas AND NOT selalu_diam)::int AS balas, COUNT(*) FILTER (WHERE selalu_diam)::int AS diam
+        FROM kontak_wa WHERE number_id = ${numberId} AND telepon IS NOT NULL`,
+  ]);
+  return { data: baris.slice(0, batas).map((b) => ({ telepon: b.telepon, nama: b.nama, aturan: aturanDari(b) })), adaLagi: baris.length > batas, jumlah: { ...j } };
+}
+
+/** Lawan bicara yang menurut AI bukan pelanggan (percakapan.pihak = 2, gaya-admin.ts) dan belum tersimpan sebagai kontak. */
+export async function saranKontak(numberId: number): Promise<{ telepon: string; nama: string | null }[]> {
+  const sql = await db();
+  const baris = await sql<{ telepon: string; nama: string | null }[]>`
+    SELECT p.telepon, p.nama FROM percakapan p
+     WHERE p.number_id = ${numberId} AND p.pihak = 2 AND p.telepon IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM kontak_wa k WHERE k.number_id = p.number_id AND k.telepon = p.telepon)
+     ORDER BY p.terakhir_pada DESC, p.id DESC LIMIT 50`;
+  return [...baris];
+}
+
+/** Salin buku telepon HP nomor `hp` (QR) ke kontak nomor `tujuan` (resmi). Aturan yang sudah dipilih tidak berubah. */
+export async function ambilDariHp(tujuan: number, hp: Nomor): Promise<{ jumlah: number }> {
+  if (hp.jalur === "resmi" || st.salin.has(hp.id)) throw new WaError("Kontak sedang diambil. Tunggu sebentar.", "Contacts are being fetched. Please wait.");
+  st.salin.set(hp.id, tujuan);
+  st.diterima.set(tujuan, 0);
+  const mulai = sekarang();
+  try {
+    if (!(await tarikKontak(hp.sesi))) throw new WaError(`HP nomor "${hp.label}" sedang tidak tersambung ke ChatGerCep.`, "That number is not connected.");
+    await tidur(400);
+    await (st.tulis.get(tujuan) ?? Promise.resolve());
+    const jumlah = st.diterima.get(tujuan) ?? 0;
+    if (jumlah) {
+      const sql = await db();
+      // Yang sudah dihapus di HP ikut hilang, kecuali yang aturannya dipilih sendiri.
+      await sql`DELETE FROM kontak_wa WHERE number_id = ${tujuan} AND sumber = 'hp' AND diperbarui < ${mulai} AND NOT tetap_balas AND NOT selalu_diam`;
+      st.peta.delete(tujuan);
+    }
+    return { jumlah };
+  } finally {
+    st.salin.delete(hp.id);
+    st.diterima.delete(tujuan);
+  }
 }

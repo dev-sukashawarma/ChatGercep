@@ -3,6 +3,8 @@ import { db, getSetting, sekarang, transaksi } from "./db";
 import { type Tawaran, blokTawaran, cocokPembuka, isianTawaran, teksPembuka } from "./konteks-luar-def";
 import { type DataAa, type Otak, bangunOtak, cariOtak, laluTawaran } from "./otak-produk";
 import { type Nomor, segarkanNomor } from "./numbers";
+import { gayaUntuk, pilihContoh } from "./gaya-admin";
+import { blokGayaAdmin } from "./gaya-admin-def";
 import { konteksPelajaran, saringKueri } from "./pelajaran";
 import { aturanGlobal, blokAturanAdmin } from "./aturan";
 import { ATURAN_INTI } from "./pemeriksa";
@@ -436,6 +438,8 @@ export interface OpsiSistem {
    * sistem. Tidak diisi untuk tugas lain (follow-up, merapikan dokumen) yang punya arahan gaya sendiri.
    */
   posisi?: PosisiPercakapan;
+  /** Nomor tempat chat ini berlangsung, bila bukan nomor pemilik pengetahuannya (numbers.otak_dari): balasan & gaya adminnya dipelajari di sana. */
+  nomorChat?: Pick<Nomor, "id" | "belajar">;
   /**
    * Pesan yang dijawab & obrolan sebelumnya, terpisah dari `kueri` gabungan (dipakai otak produk, lihat Obrolan).
    * `obrolan.tawaran` juga dipasang sebagai blok <tawaran_pembuka>.
@@ -482,11 +486,19 @@ export async function susunSistem(
   opsi: OpsiSistem = {}
 ): Promise<{ sistem: string; konteks: Konteks; pelajaran: number }> {
   const langsung = opsi.pengetahuan?.trim();
-  const [konteks, pelajaran, riwayat, global] = await Promise.all([
+  const chat = opsi.nomorChat ?? nomor;
+  const belajar = !langsung && nomor.belajar && chat.belajar && fiturBoleh("belajar");
+  const [konteks, pelajaran, riwayat, global, gayaAdmin] = await Promise.all([
     langsung ? ({ teks: langsung, mode: "utuh", karakter: langsung.length, prioritas: false, materi: false } as Konteks) : konteksPengetahuan(nomor.id, kueri, opsi.obrolan),
-    !langsung && nomor.belajar && fiturBoleh("belajar") ? konteksPelajaran(nomor.id, kueriCari(saringKueri(kueri)), DOKUMEN_AKBARALATAS) : { teks: "", n: 0 },
+    belajar ? konteksPelajaran(nomor.id, kueriCari(saringKueri(kueri)), DOKUMEN_AKBARALATAS, chat.id) : { teks: "", n: 0 },
     opsi.riwayat ?? [],
     aturanGlobal(),
+    // Gaya hanya pelengkap: gagal dibaca = balasan tetap jalan dengan gaya umum.
+    belajar && opsi.posisi
+      ? gayaUntuk(chat.id, nomor.id)
+          .then(async (g) => (g ? blokGayaAdmin(g, await pilihContoh(g, opsi.obrolan?.pesan ?? kueri)) : ""))
+          .catch((e) => (console.warn("[gaya] tidak terbaca:", e instanceof Error ? e.message : e), ""))
+      : "",
   ]);
   const bagian = [`Waktu sekarang: ${waktuWib()}.`];
   if (nomor.instruksi.trim()) bagian.push(`<instruksi_nomor>\n${nomor.instruksi.trim()}\n</instruksi_nomor>`);
@@ -528,6 +540,7 @@ export async function susunSistem(
     bagian.push(`<catatan_percakapan>\n${baris.join("\n")}\n</catatan_percakapan>`);
   }
   if (opsi.posisi) bagian.push(ATURAN_GAYA, blokPosisi(opsi.posisi));
+  if (gayaAdmin) bagian.push(gayaAdmin);
   const dibahas = blokDibahas(opsi.fokus ?? []);
   if (dibahas) bagian.push(dibahas);
   if (opsi.obrolan?.tawaran) bagian.push(blokTawaran(opsi.obrolan.tawaran));

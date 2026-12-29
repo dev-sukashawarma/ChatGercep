@@ -5,7 +5,7 @@ import { buangTandaSistem, tanpaIngatan, tanyaAiTerjaga } from "@/lib/ai";
 import { aiUntukAkun } from "@/lib/langganan";
 import { adaKnowledge, susunSistem } from "@/lib/knowledge";
 import { TOLAK_KODE, adaKode } from "@/lib/penjaga";
-import { buangSalamUlang } from "@/lib/gaya";
+import { balasanLalu, buangBasaBasiUlang, buangSalamUlang } from "@/lib/gaya";
 import { type Foto, MAKS_FOTO_BYTE } from "@/lib/types";
 import { sesiDanNomor } from "@/lib/akses";
 import { catatFitur } from "@/lib/analitik";
@@ -131,7 +131,7 @@ export async function POST(req: Request) {
     if (!j.teks && j.nilai) return jawab({ teks: "", ms: j.ms, selesai: true, nilai: j.nilai });
     // Penjaga yang sama dengan WhatsApp, supaya hasil uji mencerminkan yang benar-benar terkirim.
     const diblokir = adaKode(j.teks);
-    const teks = diblokir ? TOLAK_KODE : buangSalamUlang(formatWa(j.teks), posisi);
+    const teks = diblokir ? TOLAK_KODE : buangBasaBasiUlang(buangSalamUlang(formatWa(j.teks), posisi), balasanLalu(semuaRiwayat));
     return jawab({
       teks,
       ms: j.ms,

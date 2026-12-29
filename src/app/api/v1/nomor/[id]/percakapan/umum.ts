@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
+import { type InfoKontak, infoKontak, kontakDiam } from "@/lib/kontak";
+import type { Nomor } from "@/lib/numbers";
 import type { ItemPercakapan, ItemPesan } from "@/lib/percakapan";
 
 const PERAN = ["pelanggan", "ai", "manusia"] as const;
 const MINAT = ["dingin", "hangat", "panas"] as const;
 
-/** Bentuk percakapan di API v1 (id string, status bot ringkas). */
-export function percakapanApi(p: ItemPercakapan, kini = Math.floor(Date.now() / 1000)) {
+/** Bentuk percakapan di API v1 (id string, status bot ringkas). Kontak dibaca dari memori, tanpa query per baris. */
+export async function percakapanApi(p: ItemPercakapan, n: Pick<Nomor, "id" | "abaikan_kontak">, kini = Math.floor(Date.now() / 1000)) {
+  const k: InfoKontak | null = await infoKontak(n.id, p.telepon).catch(() => null);
   return {
     id: String(p.id),
     kunci: p.kunci,
@@ -18,6 +21,10 @@ export function percakapanApi(p: ItemPercakapan, kini = Math.floor(Date.now() / 
     bot: p.prospek === 2 ? "dibisukan" : p.jeda_sampai > kini ? "dijeda" : "aktif",
     jeda_sampai: p.jeda_sampai,
     spam: p.spam === 1,
+    /** Kontak tersimpan: nama & aturannya (umum | balas | diam). null = tidak tersimpan. */
+    kontak: k,
+    /** AI tidak membalas chat ini karena kontaknya (aturan "diam", atau "umum" saat sakelar kontak menyala). */
+    kontak_diam: kontakDiam(k, n.abaikan_kontak),
     /** Tingkat minat beli (lead): dingin | hangat | panas; null = belum dinilai / bukan prospek. */
     minat: p.minat === null || p.minat === undefined ? null : MINAT[p.minat],
   };

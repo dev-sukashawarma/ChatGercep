@@ -2,6 +2,9 @@ import type { KodeGalat } from "@/lib/api-def";
 import { aturJedaChat } from "@/lib/bridge";
 import { sekarang } from "@/lib/db";
 import { catatPesan, ambilPesanPercakapan } from "@/lib/percakapan";
+import { kabariBalasanAdmin } from "@/lib/gaya-admin";
+import { kontakDiabaikan } from "@/lib/kontak";
+import { pelajariBalasan } from "@/lib/pelajaran";
 import { aman, bacaJson, bukanKonteks, galat, nomorAtau404, ok, otorisasi } from "@/lib/mesin/api";
 import { AntreanError, masukkanPesan } from "@/lib/mesin/antrean";
 import { fiturBoleh } from "@/lib/mesin/lisensi";
@@ -34,6 +37,11 @@ export async function POST(req: Request, ctx: Ctx) {
       const kini = sekarang();
       await aturJedaChat(h.percakapan.kunci, kini + Math.max(60, n.jeda_detik));
       await catatPesan({ numberId: n.id, kunci: h.percakapan.kunci, peran: 2, teks: teks.trim(), waktu: kini, telepon: h.percakapan.telepon });
+      // Balasan dari CRM/panel juga diketik admin: dipelajari seperti balasan dari HP. Gagal belajar tidak menggagalkan balasan.
+      if (n.belajar && fiturBoleh("belajar") && !(await kontakDiabaikan(n.id, h.percakapan.telepon, "", n.abaikan_kontak))) {
+        await pelajariBalasan({ numberId: n.id, kunci: h.percakapan.kunci, jawaban: teks, waktu: kini }).catch((e) => console.warn("[belajar] balasan API gagal dicatat:", e instanceof Error ? e.message : e));
+        kabariBalasanAdmin(n);
+      }
       return ok({ id: String(pesan.id), status: pesan.status }, k, 202);
     } catch (e) {
       if (e instanceof AntreanError) return galat(e.kode as KodeGalat, e.message, k.id, k.kepala);

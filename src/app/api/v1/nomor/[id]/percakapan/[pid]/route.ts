@@ -33,7 +33,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
     if (d.layani_lagi === true) await bangunkanChat(n.id, h.percakapan.kunci);
     if (d.bukan_spam === true) await tandaiBukanSpam(n.id, pid);
     const baru = await ambilPesanPercakapan(n.id, pid, { batas: 1 });
-    return ok(percakapanApi(baru!.percakapan), k);
+    return ok(await percakapanApi(baru!.percakapan, n), k);
   });
 }
 

@@ -6,7 +6,7 @@ import { daftarProduk } from "@/lib/katalog";
 import { fokusBelanja } from "@/lib/tautan-produk";
 import { nomorById } from "@/lib/numbers";
 import { TOLAK_KODE, adaKode } from "@/lib/penjaga";
-import { buangSalamUlang } from "@/lib/gaya";
+import { balasanLalu, buangBasaBasiUlang, buangSalamUlang } from "@/lib/gaya";
 import { aman, bacaJson, bukanKonteks, galat, hitungLaju, idJalur, ok, otorisasi } from "@/lib/mesin/api";
 import { fiturBoleh } from "@/lib/mesin/lisensi";
 
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     }
     const token = { masuk: j.tokenMasuk, keluar: j.tokenKeluar };
     if (j.abaikan) return ok({ jawaban: "", ms: j.ms, token, abaikan: j.abaikan.jenis }, k);
-    const jawaban = adaKode(j.teks) ? TOLAK_KODE : buangSalamUlang(formatWa(j.teks), posisi);
+    const jawaban = adaKode(j.teks) ? TOLAK_KODE : buangBasaBasiUlang(buangSalamUlang(formatWa(j.teks), posisi), balasanLalu(riwayat));
     return ok({ jawaban, ms: j.ms, token }, k);
   });
 }

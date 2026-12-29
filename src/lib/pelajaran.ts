@@ -53,11 +53,12 @@ export async function pelajariBalasan(d: { numberId: number; kunci: string; jawa
   const sql = await db();
   // Balasan yang sama ke pertanyaan lain: pertanyaan terbaru yang dipakai (lebih mungkin dicari lagi).
   await sql`
-    INSERT INTO pelajaran (number_id, sidik, pertanyaan, jawaban, terakhir_pada)
-    VALUES (${d.numberId}, ${sidik}, ${pertanyaan}, ${jawaban}, ${d.waktu})
+    INSERT INTO pelajaran (number_id, sidik, pertanyaan, jawaban, terakhir_pada, percakapan_id)
+    VALUES (${d.numberId}, ${sidik}, ${pertanyaan}, ${jawaban}, ${d.waktu}, (SELECT id FROM percakapan WHERE kunci = ${d.kunci}))
     ON CONFLICT (number_id, sidik) DO UPDATE SET
       pertanyaan    = CASE WHEN EXCLUDED.pertanyaan = '' THEN pelajaran.pertanyaan ELSE EXCLUDED.pertanyaan END,
       jawaban       = EXCLUDED.jawaban,
+      percakapan_id = COALESCE(EXCLUDED.percakapan_id, pelajaran.percakapan_id),
       kali          = pelajaran.kali + 1,
       terakhir_pada = GREATEST(pelajaran.terakhir_pada, EXCLUDED.terakhir_pada)`;
   if (++st.tulis % 50 === 0) {
@@ -91,15 +92,20 @@ const PRIBADI = "https?://|www\\.|drive\\.|docs\\.google|[a-z0-9._-]+@[a-z0-9-]+
  *
  * `dokumenToko`: nomor yang punya dokumen itu menjual produk digital dari data website, jadi balasan yang memuat hal
  * milik satu pembeli (link akses, email, nomor, kode voucher, sandi) atau harga (bisa usang) tidak ikut.
+ *
+ * `nomorChat`: nomor tempat chat ini berlangsung bila pengetahuannya milik nomor lain (numbers.otak_dari). Balasan admin
+ * tercatat di nomor chat-nya, jadi keduanya dicari; yang dari nomor chat hanya dari chat yang sudah dinilai "pelanggan"
+ * dan tanpa isi pribadi. Balasan dari chat internal (gaya-admin.ts) tidak pernah ikut.
  */
-export async function konteksPelajaran(numberId: number, cari: string | null, dokumenToko = ""): Promise<{ teks: string; n: number }> {
+export async function konteksPelajaran(numberId: number, cari: string | null, dokumenToko = "", nomorChat = numberId): Promise<{ teks: string; n: number }> {
   if (!cari) return { teks: "", n: 0 };
   const sql = await db();
   const baris = await sql<{ pertanyaan: string; jawaban: string }[]>`
     SELECT p.pertanyaan, p.jawaban
-      FROM to_tsquery('simple', ${cari}) q, pelajaran p
-     WHERE p.number_id = ${numberId} AND p.cari @@ q
-       AND (NOT EXISTS (SELECT 1 FROM documents d WHERE d.number_id = ${numberId} AND d.nama_berkas = ${dokumenToko})
+      FROM to_tsquery('simple', ${cari}) q, pelajaran p LEFT JOIN percakapan c ON c.id = p.percakapan_id
+     WHERE p.number_id IN (${numberId}, ${nomorChat}) AND p.cari @@ q
+       AND CASE WHEN p.number_id = ${numberId} THEN c.pihak IS DISTINCT FROM 2 ELSE c.pihak = 1 END
+       AND ((p.number_id = ${numberId} AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.number_id = ${numberId} AND d.nama_berkas = ${dokumenToko}))
             OR (p.jawaban !~* ${PRIBADI} AND p.pertanyaan !~* ${PRIBADI}))
      ORDER BY ts_rank(p.cari, q, 1) DESC, p.kali DESC, p.terakhir_pada DESC
      LIMIT ${MAKS_DIPAKAI}`;

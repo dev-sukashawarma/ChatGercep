@@ -36,6 +36,6 @@ export async function GET(req: Request, ctx: Ctx) {
       batas: Number.isInteger(b) ? Math.min(Math.max(b, 1), 50) : 25,
     });
     const akhir = daftar.at(-1);
-    return ok({ data: daftar.map((p) => percakapanApi(p)), berikutnya: adaLagi && akhir ? `${akhir.terakhir_pada}_${akhir.id}` : null }, k);
+    return ok({ data: await Promise.all(daftar.map((p) => percakapanApi(p, n))), berikutnya: adaLagi && akhir ? `${akhir.terakhir_pada}_${akhir.id}` : null }, k);
   });
 }

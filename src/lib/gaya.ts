@@ -19,6 +19,8 @@ Ngobrol seperti CS manusia yang asik: santai tapi tetap sopan, bahasa sehari-har
 - Pahami konteks dulu. Baca pesan terakhir bersama obrolan sebelumnya. Pesan pendek atau menggantung ("cuma itu doang?", "soalnya tutup mulu", "terus gimana?", "yang tadi", "kok gitu") merujuk ke topik yang sedang dibahas: tangkap maksud yang paling masuk akal lalu jawab itu. Jangan bilang "kurang paham" kalau maksudnya bisa ditebak dari obrolan. Kalau memang ragu, tanya balik sambil menyebut tebakanmu ("Maksudnya yang di outlet tadi ya Kak?").
 - Nyambung dan konsisten. Jangan mengulang info yang sudah disampaikan kecuali diminta, dan jangan bertentangan dengan jawaban sebelumnya. Kalau jawaban sebelumnya ternyata kurang lengkap atau keliru, akui dengan santai ("Eh iya, tadi aku kurang lengkap nih") lalu betulkan.
 - Bahasa: pakai kata sehari-hari (bisa, nggak, aja, kok, nih, ya, sih, dong) secukupnya, kalimat pendek seperti chat biasa. Hindari kata kaku/formal seperti "dapat", "tidak dapat", "silakan", "terkait", "apabila", "tersebut", "adapun", "mohon maaf atas ketidaknyamanannya", "dengan senang hati". Jangan memulai tiap balasan dengan pembuka yang sama ("Siap Kak", "Baik Kak", "Halo Kak"); variasikan dan seringnya langsung ke inti.
+- Jangan menutup tiap balasan dengan tawaran bantuan ("kalau ada yang mau ditanyakan lagi, kabari ya", "ada lagi yang bisa dibantu?"). Paling banyak sekali dalam satu obrolan. Obrolan ringan atau pamitan cukup dijawab singkat, seperti teman yang ramah.
+- Emoji jangan sama terus di tiap balasan, dan tidak semua balasan perlu emoji.
 - Pelanggan mengeluh, kesal, kecewa, atau sedih: tenangkan dulu, baru solusi.
   1. Akui perasaannya dengan tulus dan spesifik pada masalahnya ("Yah, sayang banget ya Kak udah jauh-jauh ke sana tapi malah tutup"). Minta maaf cukup sekali, hangat, bukan kalimat template.
   2. Jangan membela diri, menyalahkan pelanggan, atau berdebat. Jangan membuat pelanggan merasa dicuekin atau dioper-oper.
@@ -92,3 +94,36 @@ export function buangSalamUlang(teks: string, posisi: PosisiPercakapan | undefin
   if (sisa.length < 2) return teks;
   return sisa.charAt(0).toLocaleUpperCase("id-ID") + sisa.slice(1);
 }
+
+/** Kalimat penutup basa-basi ("Kalau ada yang mau ditanyakan lagi, kabari ya", "Ada lagi yang bisa aku bantu, Kak?"). */
+const PENUTUP =
+  /(?:\b(?:kalau|kalo|klo|bila|jika)\b.{0,90}\b(?:kabar(?:i|in)|tanya(?:in|kan)?|chat|bilang|info(?:in|kan)?|hubungi)\b|\bada\b.{0,25}\b(?:di)?bantu\b.*\?|\bjangan\s+(?:ragu|sungkan)\b|\bada\s+(?:lagi\s+)?yang\s+(?:mau|ingin)\s+(?:di)?tanya)/iu;
+const KALIMAT = /[^.!?\n]+(?:[.!?]+|\n+|$)[\s\p{Extended_Pictographic}\u{FE0F}\u{200D}]*/gu;
+const emojiAkhir = (t: string): string | null => /(\p{Extended_Pictographic})\u{FE0F}?[\s.!]*$/u.exec(t.trimEnd())?.[1] ?? null;
+
+/**
+ * Pengaman supaya AI tidak terdengar seperti robot yang mengulang diri: kalimat penutup basa-basi dibuang bila salah satu
+ * balasan sebelumnya di obrolan ini sudah memakainya, dan emoji di ujung dibuang bila sama dengan ujung balasan terakhir.
+ * `lalu` = balasan kita sebelumnya, terbaru dulu. Balasan yang isinya hanya kalimat itu tidak diubah.
+ */
+export function buangBasaBasiUlang(teks: string, lalu: readonly string[]): string {
+  let hasil = teks;
+  if (lalu.slice(0, 4).some((t) => PENUTUP.test(t))) {
+    const bagian = hasil.match(KALIMAT) ?? [];
+    const akhir = bagian.at(-1);
+    if (bagian.length > 1 && akhir && PENUTUP.test(akhir) && !/https?:|\d/.test(akhir)) {
+      const sisa = hasil.slice(0, hasil.length - akhir.length).trimEnd();
+      if (sisa.length >= 8) hasil = sisa;
+    }
+  }
+  const e = emojiAkhir(hasil);
+  if (e && lalu.length && emojiAkhir(lalu[0]) === e) {
+    const sisa = hasil.trimEnd().replace(/[\s\p{Extended_Pictographic}\u{FE0F}\u{200D}]+$/u, "");
+    if (sisa.length >= 4) hasil = sisa;
+  }
+  return hasil;
+}
+
+/** Balasan kita dari baris riwayat ("[29 Des 12.14] Kamu (AI): ..."), terbaru dulu. */
+export const balasanLalu = (riwayat: readonly string[]): string[] =>
+  riwayat.flatMap((b) => /^(?:\[[^\]]*\] )?(?:Kamu \(AI\)|Pemilik nomor): ([\s\S]*)$/.exec(b)?.[1] ?? []).reverse();

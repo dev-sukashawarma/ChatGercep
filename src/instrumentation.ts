@@ -42,6 +42,9 @@ export async function register() {
     // Penyaring prospek: model ML dipanaskan di latar & ujian tiap malam (src/lib/prospek.ts).
     const { mulaiPenyaringProspek } = await import("@/lib/prospek");
     mulaiPenyaringProspek();
+    // Gaya bahasa admin: dipelajari dari balasan yang sudah ada, lalu diperbarui sendiri saat admin membalas.
+    const { mulaiGaya } = await import("@/lib/gaya-admin");
+    mulaiGaya();
     // Histori percakapan yang lebih lama dari 30 hari dihapus berkala.
     const { mulaiPembersihanHistori } = await import("@/lib/percakapan");
     mulaiPembersihanHistori();

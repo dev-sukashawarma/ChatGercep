@@ -1384,6 +1384,31 @@ const KOLOM_PASTI: readonly { tabel: string; kolom?: string; indeks?: string; sq
     kolom: "otak_dari",
     sql: `ALTER TABLE numbers ADD COLUMN IF NOT EXISTS otak_dari integer REFERENCES numbers(id) ON DELETE SET NULL;`,
   },
+  // AI belajar gaya bahasa admin (gaya-admin.ts). pihak: hasil pemilahan chat, 1 = pelanggan, 2 = internal (rekan kerja,
+  // kurir, keluarga), NULL = belum dinilai. Pelajaran lama dihubungkan ke chat asalnya lewat isi balasannya, supaya
+  // yang berasal dari chat internal tidak ikut menjawab pelanggan.
+  { tabel: "numbers", kolom: "gaya_admin", sql: "ALTER TABLE numbers ADD COLUMN IF NOT EXISTS gaya_admin jsonb" },
+  { tabel: "percakapan", kolom: "pihak", sql: "ALTER TABLE percakapan ADD COLUMN IF NOT EXISTS pihak smallint" },
+  {
+    tabel: "pelajaran",
+    kolom: "percakapan_id",
+    sql: `
+      ALTER TABLE pelajaran ADD COLUMN IF NOT EXISTS percakapan_id integer REFERENCES percakapan(id) ON DELETE SET NULL;
+      CREATE INDEX IF NOT EXISTS pelajaran_percakapan_idx ON pelajaran (percakapan_id) WHERE percakapan_id IS NOT NULL;
+      UPDATE pelajaran l SET percakapan_id = a.pid
+        FROM (SELECT DISTINCT ON (p.number_id, btrim(m.teks)) p.number_id, btrim(m.teks) AS teks, p.id AS pid
+                FROM pesan_chat m JOIN percakapan p ON p.id = m.percakapan_id
+               WHERE m.peran = 2 ORDER BY p.number_id, btrim(m.teks), m.id DESC) a
+       WHERE a.number_id = l.number_id AND a.teks = l.jawaban;
+    `,
+  },
+  // Kendali per kontak (kontak.ts). selalu_diam: AI tidak pernah membalas orang ini, walau sakelar umumnya mati.
+  // sumber: 'hp' = buku telepon HP, 'manual' = ditambahkan lewat API/CRM (tidak ikut terhapus saat HP ditarik ulang).
+  {
+    tabel: "kontak_wa",
+    kolom: "selalu_diam",
+    sql: "ALTER TABLE kontak_wa ADD COLUMN IF NOT EXISTS selalu_diam boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS sumber text NOT NULL DEFAULT 'hp'",
+  },
   // Nomor WhatsApp yang diisi pemilik akun di halaman bayar (2026-12-19, wajib): tujuan utama follow-up CRM. Digit saja.
   {
     tabel: "users",

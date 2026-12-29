@@ -18,12 +18,13 @@ import { catatPembuka, pembukaCocok, punyaKiriman, tandaiDijawab, tandaiDijawabP
 import { type Tawaran, isianTawaran } from "./konteks-luar-def";
 import { catatBalasanLead } from "./leads/balasan";
 import { adaBalasanSejak, catatPesan, chatDipercaya, obrolanTerakhir, posisiPercakapan, riwayatUntukAi, tandaiBeli, tandaiMinat, tandaiProspek, tandaiSpam } from "./percakapan";
-import { buangSalamUlang } from "./gaya";
+import { balasanLalu, buangBasaBasiUlang, buangSalamUlang } from "./gaya";
 import { alasanSpam } from "./spam";
 import { periksaSpamCepat } from "./spam-cepat";
 import { type Penilaian, PELUANG_AUDIT, catatAudit, catatPengalaman, hitung, layakDicek, nilaiPesan, setelanMl, yakinLewati } from "./prospek";
 import { BATAS_STRIKE, BISU_BOT_DTK, BOT_BERUNTUN, BOT_CEPAT_MS, STATUS, type StatusChat, ULANG_BERUNTUN, adaKataMinat, berulang, buangTandaSistem, gema, idMinat, minatEfektif, penutupSaja } from "./prospek-def";
 import { skala } from "./skala-waktu";
+import { kabariBalasanAdmin } from "./gaya-admin";
 import { pelajariBalasan } from "./pelajaran";
 import { CATATAN_KODE_DIBLOKIR, TOLAK_KODE, adaKode } from "./penjaga";
 import { sttTerkonfigurasi, transkripsi } from "./stt";
@@ -815,7 +816,7 @@ async function proses(kunci: string): Promise<void> {
         const fokus = fokusBelanja(katalog.filter((p) => !itemPanduan(p)), pesan, [...riwayatPenuh].reverse());
         // Balasan pendek atas tawaran: isian pembukanya (produk, manfaat) ikut jadi petunjuk pencarian pengetahuan.
         const petunjuk = tawaran && !tawaran.dijawab ? [sebelumnya, ...isianTawaran(tawaran)].join("\n") : sebelumnya;
-        const { sistem } = await susunSistem(otak, petunjuk === sebelumnya ? kueri : `${pesan}\n${petunjuk}`, { catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, fokus, nilaiPesan: mintaNilai, funnel, posisi, obrolan: { pesan, sebelumnya: petunjuk, tawaran, lalu: () => st.tulis.then(() => obrolanTerakhir(kunci)) } });
+        const { sistem } = await susunSistem(otak, petunjuk === sebelumnya ? kueri : `${pesan}\n${petunjuk}`, { catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, fokus, nilaiPesan: mintaNilai, funnel, posisi, nomorChat: nomor, obrolan: { pesan, sebelumnya: petunjuk, tawaran, lalu: () => st.tulis.then(() => obrolanTerakhir(kunci)) } });
         // Sumber fakta untuk pemeriksa: pesan sistem + pesan pelanggan + seluruh chat sesi ini (angka yang pernah disebut tetap sah).
         const sumber = [sistem, isiPesan, ...(lengkap ? [] : riwayatPenuh)].join("\n");
         const hasil = await tanyaAiTerjaga({ sessionId: `wa-${kunci.slice(0, 24)}-${sesi}`, sistem, pesan: isiPesan, gambar, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes }, sumber, { saringSpam, katalog: katalog.length > 0, gaya: true, nilai: mintaNilai, belanja: fokus && { produk: katalog, fokus, pesan } });
@@ -906,7 +907,7 @@ async function proses(kunci: string): Promise<void> {
           console.warn(`[bridge] jawaban AI berisi kode, diganti penolakan sesi=${a.sesi}`);
           jawaban = TOLAK_KODE;
           catat(a, CATATAN_KODE_DIBLOKIR);
-        } else jawaban = buangSalamUlang(formatWa(mentah), posisi);
+        } else jawaban = buangBasaBasiUlang(buangSalamUlang(formatWa(mentah), posisi), balasanLalu(riwayatPenuh));
         if (!jawaban) throw new Error("AI mengirim jawaban kosong");
       } catch (e) {
         // Chat yang sudah tertunda dicoba ulang tiap menit selama AI gangguan: tidak dihitung galat berulang kali.
@@ -1471,7 +1472,11 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
     const waktu = ev.waktu || sekarang();
     if (teksLog) tulisLatar(() => catatPesan({ numberId: nomor.id, kunci, peran: 2, teks: teksLog, waktu, telepon }));
     // AI belajar dari balasan manusia; sesudah balasan itu tercatat, supaya pertanyaannya bisa dirunut.
-    if (nomor.belajar && fiturBoleh("belajar") && ev.teks.trim()) tulisLatar(() => pelajariBalasan({ numberId: nomor.id, kunci, jawaban: ev.teks, waktu }));
+    // Kontak yang tidak dilayani AI (rekan kerja, keluarga) bukan bahan belajar.
+    if (nomor.belajar && fiturBoleh("belajar") && ev.teks.trim() && !(await kontakDiabaikan(nomor.id, telepon, ev.chat, nomor.abaikan_kontak))) {
+      tulisLatar(() => pelajariBalasan({ numberId: nomor.id, kunci, jawaban: ev.teks, waktu }));
+      kabariBalasanAdmin(nomor);
+    }
     // Manusia mengambil alih: batalkan jawaban AI yang sedang menunggu/disiapkan, lalu AI mundur.
     const a = await antreanUntuk(kunci, nomor.id, sesi, ev.alamat);
     // Pemilik membalas sendiri: lawan bicara dikenal (penyaring prospek tidak berlaku lagi). Bila chat ini sedang
@@ -1511,9 +1516,9 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
     console.info(`[bridge] pesan dari nomor WhatsApp resmi ${MEREK} sesi=${sesi}: dicatat tanpa dibalas AI`);
     return;
   }
-  // Kontak yang tersimpan di HP pemilik (fitur "Jangan balas kontak tersimpan"): dicatat, tidak dibalas AI, kecuali
-  // kontak yang dipilih pemilik sebagai pengecualian. Cek dari peta di memori (kontak.ts), tanpa query per pesan.
-  if (!tawaranBuka && nomor.abaikan_kontak && nomor.jalur !== "resmi" && (await kontakDiabaikan(nomor.id, telepon, ev.chat))) {
+  // Kontak tersimpan (fitur "Jangan balas kontak tersimpan") atau yang dipilih "jangan dibalas": dicatat, tidak dibalas
+  // AI, kecuali pengecualian pemilik. Cek dari peta di memori (kontak.ts), tanpa query per pesan.
+  if (!tawaranBuka && (await kontakDiabaikan(nomor.id, telepon, ev.chat, nomor.abaikan_kontak))) {
     console.info(`[bridge] pesan dari kontak tersimpan sesi=${sesi}: dicatat tanpa dibalas AI`);
     return;
   }
