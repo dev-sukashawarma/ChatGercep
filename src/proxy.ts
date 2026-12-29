@@ -36,7 +36,7 @@ const publikDeveloperApi = (p: string): boolean =>
 const HALAMAN_PUSAT = ["/llms.txt", "/sitemap.xml", "/program-afiliasi", "/panduan", "/langganan", "/afiliasi", "/developer", "/developer-api", "/trial-habis", "/b"];
 const halamanPusat = (p: string): boolean => p === "/" || HALAMAN_PUSAT.some((h) => p === h || p.startsWith(`${h}/`));
 /** Menu panel khusus pusat (paket berbayar, transaksi, afiliasi, follow-up penjualan, pixel, Developer API, CRM) di mesin = ke Ringkasan. */
-const PANEL_PUSAT = ["/admin/paket", "/admin/transaksi", "/admin/afiliasi", "/admin/followup", "/admin/pixel", "/admin/developer-api", "/admin/crm"];
+const PANEL_PUSAT = ["/admin/paket", "/admin/transaksi", "/admin/afiliasi", "/admin/followup", "/admin/pixel", "/admin/developer-api", "/admin/crm", "/admin/leads"];
 const panelPusat = (p: string): boolean => PANEL_PUSAT.some((h) => p === h || p.startsWith(`${h}/`));
 
 function asalSama(req: NextRequest): boolean {

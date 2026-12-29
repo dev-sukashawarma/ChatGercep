@@ -1427,6 +1427,8 @@ export async function statusSendwia(numberId: number): Promise<StatusSendwia> {
 // --- template ---
 
 const STATUS_AKHIR = new Set(["APPROVED", "REJECTED", "DISABLED"]);
+/** Pembanding tombol & footer: jsonb menyimpan kunci dengan urutan lain, jadi JSON.stringify langsung selalu dianggap berbeda. */
+const sidikEkstra = (e: EkstraTemplat | null | undefined): string => JSON.stringify([e?.footer ?? "", e?.tombol?.teks ?? "", e?.tombol?.url ?? "", e?.tombol?.contoh ?? ""]);
 
 async function simpanTemplatSw(k: Kred, t: MasukanTemplat & { bahasa: string; kode: KodeTahap | null }): Promise<BarisTemplat> {
   const vars = variabelTemplat(t.isi);
@@ -1443,7 +1445,7 @@ async function simpanTemplatSw(k: Kred, t: MasukanTemplat & { bahasa: string; ko
   let alasan: string | null = null;
   if (lama?.meta_id) {
     // Meta tidak mengizinkan isi template yang sudah diajukan diubah: nama baru = template baru.
-    if (lama.isi !== t.isi || JSON.stringify(lama.ekstra ?? {}) !== JSON.stringify(ekstra))
+    if (lama.isi !== t.isi || sidikEkstra(lama.ekstra) !== sidikEkstra(ekstra))
       throw new WaError(`Template ${t.nama} sudah diajukan, isinya tidak bisa diubah. Pakai nama baru (mis. ${t.nama.slice(0, 96)}_v2).`);
     h = ["REJECTED", "DRAFT", "PAUSED"].includes(lama.status.toUpperCase())
       ? await ajukanUlangSw(kredSw(k), lama.meta_id, kategori)

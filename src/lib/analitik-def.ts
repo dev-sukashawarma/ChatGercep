@@ -83,6 +83,8 @@ export const POLA_HALAMAN = [
   "/admin/followup",
   "/admin/followup/prospek",
   "/admin/followup/jalur",
+  "/admin/leads",
+  "/admin/leads/kirim",
   "/admin/log",
   "/admin/paket",
   "/admin/pengguna",

@@ -9,8 +9,8 @@ export const faqLanding = (t: T) => [
   {
     t: t(`Apa itu ${MEREK}?`, `What is ${MEREK}?`),
     j: t(
-      `${MEREK} adalah asisten AI untuk WhatsApp yang membalas chat pelanggan usaha Anda secara otomatis 24 jam. Nomor WhatsApp yang sudah ada disambungkan lewat scan QR, lalu AI menjawab berdasarkan Informasi Usaha yang Anda isi (produk, harga, jam buka, FAQ) tanpa mengarang.`,
-      `${MEREK} is an AI assistant for WhatsApp that replies to your business's customer chats automatically, 24/7. You connect the WhatsApp number you already have with a QR scan, and the AI answers from the Business Info you provide (products, prices, opening hours, FAQs) without making things up.`,
+      `${MEREK} adalah aplikasi WhatsApp marketing dengan AI. AI melayani calon pembeli 24 jam, mengirim katalog, follow-up yang sudah tanya lalu diam, dan mengingatkan pelanggan lama untuk order ulang. Nomor WhatsApp yang sudah ada disambungkan lewat scan QR, lalu AI menjawab berdasarkan Informasi Usaha yang Anda isi (produk, harga, jam buka, FAQ) tanpa mengarang.`,
+      `${MEREK} is an AI WhatsApp marketing app. The AI serves buyers 24/7, sends your catalog, follows up with people who asked and went quiet, and reminds past customers to reorder. You connect the WhatsApp number you already have with a QR scan, and the AI answers from the Business Info you provide (products, prices, opening hours, FAQs) without making things up.`,
     ),
   },
   {
@@ -58,8 +58,8 @@ export const faqLanding = (t: T) => [
   {
     t: t("Bolehkah untuk broadcast/promo massal?", "Can I use it for broadcasts or bulk promotions?"),
     j: t(
-      "Tidak. Layanan ini untuk membalas pelanggan yang menghubungi Anda. Akun yang dipakai untuk spam akan diblokir.",
-      "No. This service is for replying to customers who message you. Accounts used for spam will be banned.",
+      "Tidak. WhatsApp marketing di sini bekerja pada orang yang sudah menghubungi Anda: dilayani, di-follow-up secukupnya, lalu diajak beli lagi. Kiriman massal ke orang asing mudah membuat nomor diblokir, dan akun yang dipakai untuk spam akan kami tutup.",
+      "No. WhatsApp marketing here works on people who already contacted you: they are served, followed up in moderation, and invited to buy again. Mass messages to strangers easily get a number blocked, and we close accounts used for spam.",
     ),
   },
 ];

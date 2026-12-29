@@ -32,6 +32,8 @@ const UMUR_SIAP_DTK = 24 * 3600;
 const JEDA_CATAT_PAKAI_DTK = 60;
 
 const STATUS = { siap: 0, terkirim: 1, batal: 2 } as const;
+/** Cari Leads (admin, leads/leads.ts). */
+const SUMBER_SENDIRI = "maps";
 
 interface KunciMemori {
   numberId: number;
@@ -39,7 +41,8 @@ interface KunciMemori {
   dipakaiPada: number;
 }
 interface Keadaan {
-  nomor: Promise<Set<number>> | null;
+  /** Nomor -> punya pembuka dari Cari Leads (sumber "maps", milik ChatGerCep sendiri: tidak butuh izin developer). */
+  nomor: Promise<Map<number, boolean>> | null;
   kunci: Promise<Map<string, KunciMemori>> | null;
 }
 const g = globalThis as unknown as { __waKonteksLuar?: Keadaan };
@@ -129,11 +132,11 @@ export async function alasanBelumSiap(nomor: Nomor): Promise<string | null> {
 // ---------- Pendaftaran pembuka ----------
 
 /** Nomor-nomor yang punya pembuka terdaftar, dimuat sekali per proses lalu diperbarui saat mendaftar. */
-function semuaNomorLuar(): Promise<Set<number>> {
+function semuaNomorLuar(): Promise<Map<number, boolean>> {
   return (st.nomor ??= (async () => {
     const sql = await db();
-    const baris = await sql<{ id: number }[]>`SELECT n.id FROM numbers n WHERE EXISTS (SELECT 1 FROM kiriman_luar k WHERE k.number_id = n.id)`;
-    return new Set(baris.map((b) => b.id));
+    const baris = await sql<{ id: number; sendiri: boolean }[]>`SELECT number_id AS id, BOOL_OR(sumber = ${SUMBER_SENDIRI}) AS sendiri FROM kiriman_luar GROUP BY number_id`;
+    return new Map(baris.map((b) => [b.id, b.sendiri]));
   })().catch((e) => {
     st.nomor = null; // dicoba lagi di pesan berikutnya
     throw e;
@@ -143,7 +146,8 @@ function semuaNomorLuar(): Promise<Set<number>> {
 /** Nomor ini memakai fitur ini (punya pembuka terdaftar, dan akunnya masih diizinkan)? Dari memori; gagal memuat = dianggap tidak (pesan ditangani seperti biasa). */
 export async function punyaKiriman(numberId: number): Promise<boolean> {
   try {
-    return (await semuaNomorLuar()).has(numberId) && !!(await nomorById(numberId))?.pengirim_izin;
+    const sendiri = (await semuaNomorLuar()).get(numberId);
+    return sendiri === true || (sendiri === false && !!(await nomorById(numberId))?.pengirim_izin);
   } catch (e) {
     console.warn("[konteks-luar] daftar nomor gagal dimuat:", e instanceof Error ? e.message : e);
     return false;
@@ -172,7 +176,7 @@ export async function daftarKiriman(numberId: number, d: KirimanBaru): Promise<v
       pada = NULL, pesan_id = NULL, kunci = NULL, tercatat_pada = NULL, dijawab_pada = NULL
      WHERE kiriman_luar.status <> ${STATUS.terkirim}`;
   // Daftar yang gagal dimuat dibaca ulang nanti dari database, yang sudah memuat baris ini.
-  await semuaNomorLuar().then((s) => s.add(numberId), () => {});
+  await semuaNomorLuar().then((s) => s.set(numberId, s.get(numberId) === true || d.sumber === SUMBER_SENDIRI), () => {});
 }
 
 /** Pembuka sudah diterima WhatsApp. Yang sudah batal tidak dihidupkan lagi oleh konfirmasi yang terlambat. */

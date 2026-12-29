@@ -1,0 +1,348 @@
+// Uji Cari Leads (src/lib/leads): Google Maps -> antrean -> template pembuka lewat nomor CS di WhatsApp resmi (SendWia) ->
+// balasan "mau" dijawab AI dengan konteks tawarannya. Yang asli: src/lib & PostgreSQL 15 sementara. Yang tiruan: Google
+// Maps, SendWia, Hermes. Pakai (dari akar proyek): node --import ./uji/loader.mjs uji/uji-leads.mjs
+import assert from "node:assert/strict";
+import { mkdirSync, rmSync } from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { mulaiPg } from "./pg-lokal.mjs";
+import { eventSendwia, mulaiSendwia } from "./sendwia-tiruan.mjs";
+
+const akar = process.cwd();
+const tmp = path.join(os.tmpdir(), `wa-uji-leads-${process.pid}`);
+rmSync(tmp, { recursive: true, force: true });
+mkdirSync(tmp, { recursive: true });
+const pg = await mulaiPg({ dir: path.join(tmp, "pg"), sementara: true });
+Object.assign(process.env, { DATABASE_URL: pg.url, DATA_DIR: path.join(tmp, "kosong"), AUTH_SECRET: "u".repeat(48), WA_SKALA_WAKTU: "0.1", GOOGLE_PLACES_API_KEY: "kunci-uji", ML_PELUANG_AUDIT: "0", APP_URL: "https://uji.test" });
+const lib = (f) => import(pathToFileURL(path.join(akar, f)).href);
+const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
+async function tunggu(fn, apa, ms = 8000) {
+  for (const t = Date.now(); Date.now() - t < ms; await tidur(20)) {
+    const v = await fn();
+    if (v) return v;
+  }
+  throw new Error(`habis waktu menunggu ${apa}`);
+}
+
+// ---------- Google Maps & Hermes tiruan ----------
+const maps = { permintaan: [], galat: null, jawab: () => ({ places: [] }) };
+const hermes = [];
+const server = http.createServer(async (req, res) => {
+  let b = "";
+  for await (const c of req) b += c;
+  res.setHeader("content-type", "application/json");
+  if (req.url === "/v1/places:searchText") {
+    const j = JSON.parse(b);
+    maps.permintaan.push({ ...j, kunci: req.headers["x-goog-api-key"] });
+    if (maps.galat) return (res.statusCode = maps.galat[0]), res.end(maps.galat[1]);
+    return res.end(JSON.stringify(maps.jawab(j)));
+  }
+  if (req.url.endsWith("/models")) return res.end("{}");
+  const j = JSON.parse(b);
+  hermes.push({ sistem: j.messages[0].content, pesan: j.messages.at(-1).content });
+  res.end(JSON.stringify({ choices: [{ message: { content: "Siap, aku tunjukkan contohnya ya." } }] }));
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const alamat = `http://127.0.0.1:${server.address().port}`;
+const { st: sw, url: urlSw, tutup } = await mulaiSendwia();
+Object.assign(process.env, { GOOGLE_MAPS_API_URL: alamat, HERMES_API_URL: alamat, HERMES_API_KEY: "uji", SENDWIA_API_URL: urlSw });
+
+const { db, setSetting, sekarang } = await lib("src/lib/db.ts");
+await lib("src/lib/bridge.ts");
+const L = await lib("src/lib/leads/leads.ts");
+const D = await lib("src/lib/leads/def.ts");
+const R = await lib("src/lib/wa-resmi.ts");
+const { tambahDokumen } = await lib("src/lib/knowledge.ts");
+const P = await lib("src/lib/pengguna.ts");
+const { periksaIsiTemplat } = await lib("src/lib/wa-resmi-def.ts");
+const { nomorById } = await lib("src/lib/numbers.ts");
+const sql = await db();
+const admin = await P.buatAkun({ email: "admin@uji.test", nama: "Admin", password: "Rahasia-uji-2026" });
+const WA_CS = "6281100001234";
+const [cs] = await sql`INSERT INTO numbers(sesi, label, created_at, wa_id, tunggu_detik) VALUES ('cs-uji', 'GercepBot', ${sekarang()}, ${WA_CS}, 0) RETURNING id`;
+await tambahDokumen({ numberId: cs.id, judul: "ChatGerCep", sumber: "teks", teks: "Paket Starter Rp79.000 untuk 30 hari. Daftar di https://chatgercep.com/daftar" });
+await setSetting("followup", JSON.stringify({ nomorId: cs.id }));
+
+let lolos = 0;
+const gagal = [];
+async function cek(nama, fn) {
+  const t = performance.now();
+  try {
+    await fn();
+    lolos++;
+    console.log(`  ok    ${nama} (${Math.round(performance.now() - t)} ms)`);
+  } catch (e) {
+    gagal.push(nama);
+    console.log(`  GAGAL ${nama}\n        ${String(e?.stack ?? e).split("\n").slice(0, 7).join("\n        ")}`);
+  }
+}
+const lead = async (telepon) => (await sql`SELECT * FROM leads WHERE telepon = ${telepon}`)[0];
+const tempat = (id, telepon, lain = {}) => ({ id, displayName: { text: `Usaha ${id}` }, internationalPhoneNumber: telepon, businessStatus: "OPERATIONAL", formattedAddress: "Jl. A, Kec. Coblong, Bandung", primaryTypeDisplayName: { text: "Klinik" }, rating: 4.7, userRatingCount: 120, ...lain });
+const cariSelesai = (id) => tunggu(async () => (await sql`SELECT * FROM lead_cari WHERE id = ${id} AND status NOT IN ('antre', 'jalan')`)[0], "pencarian selesai");
+const TANPA = { status: "", cari: "", cariId: null };
+const masuk = (dari, text, id) => {
+  const w = sw.webhook.filter((x) => !x.dihapus).at(-1);
+  const { body, tanda } = eventSendwia(w.rahasia, "message.received", { account_id: "acc_resmi", from: dari, message_id: id, type: "text", text, received_at: new Date().toISOString(), contact_name: "Pemilik" });
+  return R.terimaWebhookSendwia(w.url.split("/").at(-1), body, tanda);
+};
+
+console.log("\n== Aturan murni ==");
+await cek("nomor HP: hanya seluler Indonesia", () => {
+  assert.equal(D.nomorHp("+62 812-3456-7890"), "6281234567890");
+  assert.equal(D.nomorHp("0812-3456-7890"), "6281234567890");
+  for (const x of ["(022) 1234567", "+62 22 1234567", "+65 8123 4567", "", null]) assert.equal(D.nomorHp(x), null);
+});
+await cek("nama sapaan membuang ekor promosi & tanda kurung kurawal", () => {
+  assert.equal(D.namaSapaan("Klinik Cantika | Klinik Kecantikan Terbaik Bandung"), "Klinik Cantika");
+  assert.equal(D.namaSapaan("Rental Mobil Jaya - Murah 24 Jam"), "Rental Mobil Jaya");
+  assert.ok(D.namaSapaan("A".repeat(20) + " " + "B".repeat(20) + " " + "C".repeat(20)).length <= 45);
+  assert.ok(!/[{}]/.test(D.namaSapaan("Toko {{harga}}")));
+});
+await cek("template memenuhi aturan Meta dan jujur", () => {
+  for (const k of D.KODE_LEADS) {
+    const t = D.TEMPLAT_LEADS[k];
+    assert.equal(periksaIsiTemplat(t.isi, true), null);
+    assert.deepEqual([...t.isi.matchAll(/\{\{(\w+)\}\}/g)].map((x) => x[1]).sort(), Object.keys(t.contoh).sort());
+    assert.ok(t.tombol.teks.length <= 25 && D.FOOTER_LEADS.length <= 60);
+    assert.ok(!/terbatas|hari ini saja|sisa \d|diskon|\d+ ?%/i.test(t.isi));
+  }
+});
+
+console.log("\n== Pencarian ==");
+await cek("dua halaman: telepon kantor, usaha tutup, dan nomor dobel tidak disimpan", async () => {
+  maps.jawab = (j) =>
+    j.pageToken
+      ? { places: [tempat("c", "+62 813-0000-0003"), tempat("d", "+62 812-0000-0001")] }
+      : { places: [tempat("a", "+62 812-0000-0001"), tempat("b", "+62 22 123456"), tempat("x", "+62 812-0000-0009", { businessStatus: "CLOSED_PERMANENTLY" })], nextPageToken: "p2" };
+  const c = await cariSelesai(await L.buatPencarian(admin.id, { jenis: "kecantikan", kata: "", kota: "Bandung", kecamatan: "", maks: 20 }));
+  assert.equal(c.status, "selesai");
+  assert.deepEqual([c.baru, c.dilihat, c.permintaan], [2, 5, 2]);
+  assert.equal(maps.permintaan[0].textQuery, "klinik kecantikan di Bandung");
+  assert.equal(maps.permintaan[0].kunci, "kunci-uji");
+  assert.equal((await lead("6281200000001")).jenis, "kecantikan");
+});
+await cek("dicari ulang: usaha yang sama tidak masuk dua kali", async () => {
+  const c = await cariSelesai(await L.buatPencarian(admin.id, { jenis: "kecantikan", kata: "", kota: "Bandung", kecamatan: "", maks: 20 }));
+  assert.equal(c.baru, 0);
+  assert.equal((await sql`SELECT COUNT(*)::int AS n FROM leads`)[0].n, 2);
+});
+await cek("berhenti tepat di jumlah yang diminta", async () => {
+  maps.jawab = () => ({ places: Array.from({ length: 20 }, (_, i) => tempat(`m${maps.permintaan.length}-${i}`, `+62 857-${String(maps.permintaan.length).padStart(4, "0")}-${String(i).padStart(4, "0")}`)), nextPageToken: "x" });
+  const c = await cariSelesai(await L.buatPencarian(admin.id, { jenis: "", kata: "toko bangunan", kota: "", kecamatan: "", maks: 60 }));
+  assert.deepEqual([c.baru, c.permintaan], [60, 3]);
+});
+await cek("galat Google jadi kalimat jelas; kecamatan & kota asing ditolak", async () => {
+  maps.galat = [403, "PERMISSION_DENIED"];
+  const c = await cariSelesai(await L.buatPencarian(admin.id, { jenis: "gigi", kata: "", kota: "Bandung", kecamatan: "", maks: 20 }));
+  maps.galat = null;
+  assert.equal(c.status, "gagal");
+  assert.match(c.galat, /Places API/);
+  await assert.rejects(L.buatPencarian(admin.id, { jenis: "gigi", kata: "", kota: "Atlantis", kecamatan: "", maks: 20 }), /Kota tidak dikenal/);
+  await assert.rejects(L.buatPencarian(admin.id, { jenis: "gigi", kata: "", kota: "Bandung", kecamatan: "Beji", maks: 20 }), /Kecamatan/);
+});
+await cek("batas permintaan Google per bulan menahan pencarian baru", async () => {
+  const [x] = await sql`INSERT INTO lead_cari (kata, maks, status, permintaan, dibuat) VALUES ('penuh', 20, 'selesai', 1000, ${sekarang()}) RETURNING id`;
+  await assert.rejects(L.buatPencarian(admin.id, { jenis: "gigi", kata: "", kota: "Bandung", kecamatan: "", maks: 20 }), /Batas 1\.000/);
+  await sql`DELETE FROM lead_cari WHERE id = ${x.id}`;
+});
+
+console.log("\n== Sambungan & template ==");
+const NYALA = { aktif: true, batasHari: 20, jamMulai: 9, jamAkhir: 17, pengingat: false };
+await cek("tidak bisa dinyalakan sebelum nomor resmi tersambung", () => assert.rejects(L.simpanSetelanLeads(NYALA), /belum tersambung/));
+const lagi = () => ((globalThis.__leads.sambungPada = 0), L.sambungDariServer());
+await cek("tanpa kunci di server: tidak melakukan apa pun, alasannya jelas", async () => {
+  await lagi();
+  assert.equal(sw.permintaan.length, 0);
+  assert.match((await L.kesiapanLeads()).galatSambung, /belum dipasang di server/);
+});
+await cek("kunci milik nomor lain ditolak; kunci yang benar menyambungkan nomor CS dan mengajukan template", async () => {
+  process.env.SENDWIA_LEADS_API_KEY = "swk_live_benar_123";
+  sw.akun[0].phone_number = "+62 811-9999-9999";
+  await lagi();
+  assert.match((await L.kesiapanLeads()).galatSambung, /bukan nomor GercepBot/);
+  assert.equal((await nomorById(cs.id)).jalur, "baileys");
+  sw.akun[0].phone_number = "+62 811-0000-1234";
+  await lagi();
+  assert.equal((await nomorById(cs.id)).jalur, "resmi");
+  assert.equal((await L.kesiapanLeads()).galatSambung, null);
+  assert.equal(sw.templat.length, 2);
+});
+await cek("server mulai ulang: webhook & template tidak dipasang dua kali; kunci baru = dipasang ulang", async () => {
+  await lagi();
+  assert.deepEqual([sw.webhook.length, sw.templat.length], [1, 2]);
+  process.env.SENDWIA_LEADS_API_KEY = "swk_live_benar_456";
+  await lagi();
+  assert.equal(sw.webhook.filter((w) => !w.dihapus).length, 1);
+  assert.equal(sw.webhook.length, 2);
+});
+await cek("kunci tidak pernah ikut ke data halaman", async () => {
+  const semua = JSON.stringify([await L.kesiapanLeads(), await L.statusKirim(), await L.ringkasanLeads()]);
+  assert.ok(!semua.includes("swk_"));
+});
+await cek("template diajukan dengan contoh, tombol & footer; baru bisa dipakai setelah disetujui", async () => {
+  assert.deepEqual(await L.ajukanTemplatLeads(), []);
+  assert.equal(sw.templat.length, 2);
+  assert.equal(sw.templat[0].aju.category, "MARKETING");
+  assert.match(sw.templat[0].aju.body, /^Halo tim \{\{var1\}\}/);
+  assert.equal(sw.templat[0].aju.footer, "Balas STOP untuk berhenti");
+  await assert.rejects(L.simpanSetelanLeads(NYALA), /belum disetujui/);
+  for (const t of sw.templat) t.statusMeta = "APPROVED";
+  await L.segarkanTemplatLeads();
+  assert.equal((await L.kesiapanLeads()).templat.pembuka.status, "APPROVED");
+  assert.equal((await L.simpanSetelanLeads(NYALA)).aktif, true);
+});
+
+console.log("\n== Pengiriman & balasan ==");
+const boleh = () => (globalThis.__leads.kirimPada = 0);
+await cek("di luar jam kirim dan antrean kosong: tidak ada yang terkirim", async () => {
+  boleh();
+  assert.equal(await L.putaranKirim(20), false);
+  boleh();
+  assert.equal(await L.putaranKirim(10), false);
+  assert.equal(sw.kiriman.length, 0);
+});
+await cek("pembuka terkirim dengan nama usaha, peluang, dan harga dari database", async () => {
+  const a = await lead("6281200000001");
+  assert.equal(await L.ubahLeads("antre", [a.id], TANPA), 1);
+  boleh();
+  assert.equal(await L.putaranKirim(10), true);
+  const k = sw.kiriman.at(-1);
+  assert.equal(k.to, "6281200000001");
+  const nilai = k.components[0].parameters.map((p) => p.text);
+  assert.equal(nilai[0], "Usaha a");
+  assert.match(nilai[1], /calon pasien/);
+  assert.match(nilai[2], /^Rp[\d.]+ untuk \d+ hari$/);
+  const b = await lead("6281200000001");
+  assert.deepEqual([b.status, b.kirim_n, b.ack], ["terkirim", 1, 2]);
+});
+await cek("putaran berikutnya menunggu jeda acak", async () => assert.equal(await L.putaranKirim(10), false));
+await cek("\"mau\" dijawab AI di chat yang sama dengan konteks tawarannya", async () => {
+  const n = hermes.length;
+  assert.equal(await masuk("6281200000001", "mau", "wamid.in1"), 200);
+  const h = await tunggu(() => hermes[n], "AI dipanggil");
+  assert.match(h.sistem, /<tawaran_pembuka>/);
+  assert.match(h.sistem, /Usaha a/);
+  assert.match(h.sistem, /calon pelanggan ChatGerCep/);
+  await tunggu(() => sw.kiriman.some((k) => k.type === "text" && k.to === "6281200000001"), "jawaban terkirim");
+  const l = await tunggu(async () => ((x) => x.status === "dibalas" && x)(await lead("6281200000001")), "status dibalas");
+  assert.equal(l.balasan, "mau");
+});
+await cek("STOP: permanen, tidak bisa diantrekan lagi", async () => {
+  const c = await lead("6281300000003");
+  await L.ubahLeads("antre", [c.id], TANPA);
+  boleh();
+  assert.equal(await L.putaranKirim(10), true);
+  await masuk("6281300000003", "STOP", "wamid.in2");
+  await tunggu(async () => (await lead("6281300000003")).status === "stop", "status stop");
+  await masuk("6281300000003", "eh maaf salah", "wamid.in3");
+  await tidur(200);
+  assert.equal((await lead("6281300000003")).status, "stop");
+  assert.equal(await L.ubahLeads("antre", [c.id], TANPA), 0);
+});
+await cek("pengguna ChatGerCep & orang yang pernah chat dilewati", async () => {
+  const [p, q, r] = await sql`SELECT id, telepon FROM leads WHERE status = 'baru' ORDER BY id LIMIT 3`;
+  await sql`UPDATE users SET telepon = ${p.telepon} WHERE id = ${admin.id}`;
+  await sql`INSERT INTO percakapan(number_id, kunci, telepon, terakhir_pada) VALUES (${cs.id}, 'lama', ${q.telepon}, 1)`;
+  for (const x of [p, q, r]) await L.ubahLeads("antre", [x.id], TANPA);
+  boleh();
+  assert.equal(await L.putaranKirim(10), true);
+  assert.equal(sw.kiriman.at(-1).to, r.telepon);
+  assert.match((await lead(p.telepon)).galat, /Sudah pengguna/);
+  assert.match((await lead(q.telepon)).galat, /Pernah chat/);
+});
+await cek("saldo habis: lead kembali ke antrean dan pengiriman menunggu", async () => {
+  const [x] = await sql`SELECT id, telepon FROM leads WHERE status = 'baru' ORDER BY id LIMIT 1`;
+  await L.ubahLeads("antre", [x.id], TANPA);
+  sw.galatKirim = { status: 402, code: "insufficient_balance", message: "x" };
+  boleh();
+  assert.equal(await L.putaranKirim(10), false);
+  sw.galatKirim = null;
+  const l = await lead(x.telepon);
+  assert.deepEqual([l.status, l.kirim_pada, l.kirim_n], ["antre", null, 0]);
+  assert.match((await L.statusKirim()).tahan, /Saldo/);
+  assert.equal(await L.putaranKirim(10), false);
+});
+await cek("hasil tidak pasti tidak pernah dikirim ulang", async () => {
+  const [x] = await sql`SELECT id, telepon FROM leads WHERE status = 'antre' LIMIT 1`;
+  sw.galatKirim = "putus";
+  boleh();
+  assert.equal(await L.putaranKirim(10), false);
+  sw.galatKirim = null;
+  assert.equal((await lead(x.telepon)).status, "gagal");
+  assert.equal(await L.ubahLeads("antre", [x.id], TANPA), 0);
+});
+await cek("centang: tidak mundur; gagal dari WhatsApp mengubah status", async () => {
+  const [x] = await sql`SELECT * FROM leads WHERE status = 'terkirim' LIMIT 1`;
+  await L.catatAck(x.wa_id, 4);
+  await L.catatAck(x.wa_id, 3);
+  assert.equal((await lead(x.telepon)).ack, 4);
+  await L.catatAck(x.wa_id, 0);
+  assert.equal((await lead(x.telepon)).status, "terkirim");
+  await sql`UPDATE leads SET ack = 2 WHERE id = ${x.id}`;
+  await L.catatAck(x.wa_id, 0);
+  assert.equal((await lead(x.telepon)).status, "gagal");
+});
+await cek("pengingat: sekali saja, hanya ke yang sudah menerima dan belum membalas", async () => {
+  const [x] = await sql`SELECT id, telepon FROM leads WHERE status = 'baru' ORDER BY id LIMIT 1`;
+  await sql`UPDATE leads SET status = 'terkirim', ack = 3, kirim_n = 1, wa_id = 'wamid.lama', kirim_pada = ${sekarang() - 4 * 86400} WHERE id = ${x.id}`;
+  boleh();
+  assert.equal(await L.putaranKirim(10), false);
+  await L.simpanSetelanLeads({ ...NYALA, pengingat: true });
+  assert.equal(await L.putaranKirim(10), true);
+  assert.equal(sw.kiriman.at(-1).template_id, sw.templat[1].id);
+  await sql`UPDATE leads SET kirim_pada = ${sekarang() - 4 * 86400}, ack = 4 WHERE id = ${x.id}`;
+  boleh();
+  assert.equal(await L.putaranKirim(10), false);
+});
+await cek("batas harian dan rem otomatis", async () => {
+  await L.simpanSetelanLeads({ ...NYALA, batasHari: 1 });
+  await L.ubahLeads("antre", null, { ...TANPA, status: "baru" });
+  const n = sw.kiriman.length;
+  boleh();
+  assert.equal(await L.putaranKirim(10), false);
+  assert.match((await L.statusKirim()).tahan, /Batas 1 pesan/);
+  await L.simpanSetelanLeads({ ...NYALA, batasHari: 200 });
+  await sql`UPDATE leads SET status = 'gagal', kirim_pada = ${sekarang()} WHERE id IN (SELECT id FROM leads WHERE status = 'antre' LIMIT 12)`;
+  boleh();
+  assert.equal(await L.putaranKirim(10), false);
+  const s = await L.statusKirim();
+  assert.equal(s.setelan.aktif, false);
+  assert.match(s.rem, /gagal dalam 24 jam/);
+  assert.equal(sw.kiriman.length, n);
+  await L.simpanSetelanLeads(NYALA);
+  assert.equal(await L.remLeads(), null);
+});
+
+console.log("\n== Kecepatan (30.000 leads) ==");
+await cek("daftar, saringan, dan calon berikutnya memakai indeks", async () => {
+  await sql`INSERT INTO leads (place_id, nama, kota, telepon, status, antre_pada, kirim_pada, dibuat)
+    SELECT 'z' || i, 'Usaha ' || i, 'Kota ' || (i % 50), '62899' || lpad(i::text, 8, '0'), (ARRAY['baru','antre','terkirim','dibalas'])[1 + i % 4], CASE WHEN i % 4 = 1 THEN i END, CASE WHEN i % 4 > 1 THEN 1700000000 + i END, 1700000000 FROM generate_series(1, 30000) i`;
+  await sql`ANALYZE leads`;
+  const ukur = async (nama, fn, maks) => {
+    await fn();
+    const w = [];
+    for (let i = 0; i < 7; i++) {
+      const t = performance.now();
+      await fn();
+      w.push(performance.now() - t);
+    }
+    const ms = w.sort((a, b) => a - b)[3];
+    console.log(`        ${nama}: ${ms.toFixed(1)} ms`);
+    assert.ok(ms < maks, `${nama} ${ms.toFixed(1)} ms`);
+  };
+  await ukur("halaman pertama", () => L.daftarLeads(TANPA), 25);
+  await ukur("saring dibalas", () => L.daftarLeads({ ...TANPA, status: "dibalas" }), 25);
+  await ukur("cari teks tanpa hasil (terburuk)", () => L.daftarLeads({ ...TANPA, cari: "tidakada" }), 150);
+  await ukur("ringkasan", () => L.ringkasanLeads(), 60);
+  const rencana = JSON.stringify(await sql`EXPLAIN SELECT id FROM leads l WHERE l.status = 'antre' ORDER BY l.antre_pada, l.id LIMIT 1 FOR UPDATE OF l SKIP LOCKED`);
+  assert.match(rencana, /leads_antre_idx/);
+});
+
+console.log(`\n${lolos} lolos, ${gagal.length} gagal${gagal.length ? `: ${gagal.join("; ")}` : ""}`);
+await sql.end({ timeout: 2 }).catch(() => {});
+server.close();
+tutup();
+await pg.berhenti().catch(() => {});
+process.exit(gagal.length ? 1 : 0);

@@ -27,7 +27,7 @@ export async function GET(): Promise<Response> {
 
   const isi = `# ${MEREK}
 
-> ${MEREK} adalah asisten AI untuk WhatsApp yang membalas chat pelanggan usaha secara otomatis 24 jam. Pemilik usaha menyambungkan nomor WhatsApp yang sudah ada (WhatsApp biasa atau WhatsApp Business) lewat scan QR, mengisi Informasi Usaha (produk, harga, jam buka, FAQ, PDF), lalu AI menjawab pelanggan dalam hitungan detik hanya berdasarkan informasi itu. Produk ${PERUSAHAAN}, Indonesia.
+> ${MEREK} adalah aplikasi WhatsApp marketing dengan AI: melayani calon pembeli 24 jam, mengirim katalog, follow-up yang sudah tanya lalu diam, dan mengingatkan order ulang. Pemilik usaha menyambungkan nomor WhatsApp yang sudah ada (WhatsApp biasa atau WhatsApp Business) lewat scan QR, mengisi Informasi Usaha (produk, harga, jam buka, FAQ, PDF), lalu AI menjawab pelanggan dalam hitungan detik hanya berdasarkan informasi itu. Produk ${PERUSAHAAN}, Indonesia.
 
 Situs berbahasa Indonesia di ${ASAL_SITUS}/ dan berbahasa Inggris di ${ASAL_SITUS}/eng.
 
@@ -41,6 +41,8 @@ Situs berbahasa Indonesia di ${ASAL_SITUS}/ dan berbahasa Inggris di ${ASAL_SITU
 
 ## Fitur utama
 
+- Follow-up otomatis untuk calon pembeli yang diam (paling banyak 3 pesan) dan pengingat order ulang, di paket berbayar atas permintaan. Bukan broadcast massal.
+- Mengirim katalog, foto, brosur, dan video produk di dalam chat.
 - Jawaban hanya dari Informasi Usaha; AI dilarang menebak dan meneruskan ke pemilik bila tidak tahu.
 - Belajar dari gaya balasan pemilik usaha.
 - Mengerti foto dari pelanggan (foto produk, bukti transfer).

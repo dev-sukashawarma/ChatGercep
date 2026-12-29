@@ -54,6 +54,9 @@ export async function register() {
       void mulaiCrmWa().catch((e) => console.error("[crm-wa] gagal memuat nomor resmi:", e instanceof Error ? e.message : e));
       const { mulaiOtomatis } = await import("@/lib/crm-wa-otomatis");
       mulaiOtomatis();
+      // Cari Leads (admin): pencarian Google Maps & template pembuka ke usaha; pengiriman mati sampai admin menyalakannya.
+      const { mulaiLeads } = await import("@/lib/leads/leads");
+      mulaiLeads();
       // Notifikasi in-app: pengingat paket akan/sudah berakhir & pembersihan notifikasi lama, tiap jam.
       const { mulaiPengingat } = await import("@/lib/notifikasi");
       mulaiPengingat();

@@ -16,6 +16,7 @@ import { type Nomor, catatStat, catatTerhubung, nomorBySesi, nomorOtak } from ".
 import { kontakDiabaikan, kontakSaatTerhubung } from "./kontak";
 import { catatPembuka, pembukaCocok, punyaKiriman, tandaiDijawab, tandaiDijawabPemilik, tawaranAktif } from "./konteks-luar";
 import { type Tawaran, isianTawaran } from "./konteks-luar-def";
+import { catatBalasanLead } from "./leads/balasan";
 import { adaBalasanSejak, catatPesan, chatDipercaya, obrolanTerakhir, posisiPercakapan, riwayatUntukAi, tandaiBeli, tandaiMinat, tandaiProspek, tandaiSpam } from "./percakapan";
 import { buangSalamUlang } from "./gaya";
 import { alasanSpam } from "./spam";
@@ -1431,6 +1432,7 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
       if (t && d.waktu + 60 >= t.pada) {
         tawaran = t;
         if (t.kunci !== kunci) tulisLatar(() => catatPembuka({ ...d, tawaran: t }));
+        tulisLatar(() => catatBalasanLead(telepon, ev.teks, d.waktu)); // Cari Leads (admin): lead ini sudah membalas
       }
     }
   }

@@ -12,6 +12,7 @@ import { alasanSyarat, judulSyarat, syaratNomor } from "@/components/syarat-nomo
 import { Kalkulator } from "@/components/landing/kalkulator";
 import { BuatBotLazy } from "@/components/landing/buat-bot-lazy";
 import { PendaftarLoop } from "@/components/landing/pendaftar-loop";
+import { PerjalananChat } from "@/components/landing/perjalanan-chat";
 import { WidgetWaLanding } from "@/components/landing/widget-wa";
 import { type T, bahasaSah, pembuatT } from "@/lib/bahasa";
 import { teksHalaman } from "@/lib/bahasa-halaman";
@@ -30,10 +31,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
   const { lang } = await params;
   const b = bahasaSah(lang) ? lang : "id";
   const t = pembuatT(b);
-  const judul = t(`${MEREK} · Chatbot AI WhatsApp yang Membalas Pelanggan 24/7`, `${MEREK} · AI WhatsApp Chatbot That Replies to Customers 24/7`);
+  const judul = t(`${MEREK} · WhatsApp Marketing dengan AI, dari Chat Sampai Order Ulang`, `${MEREK} · AI WhatsApp Marketing, From First Chat to Repeat Order`);
   const deskripsi = t(
-    "Chatbot AI WhatsApp untuk usaha: sambungkan nomor WA lewat scan QR, isi Informasi Usaha, dan AI membalas chat pelanggan otomatis 24 jam dalam hitungan detik. Garansi uang kembali.",
-    "AI WhatsApp chatbot for businesses: connect your number with a QR scan, add your Business Info, and the AI replies to customer chats automatically 24/7 within seconds. Money-back guarantee.",
+    "WhatsApp marketing untuk usaha: AI melayani calon pembeli 24 jam, mengirim katalog, follow-up yang diam, dan mengajak order ulang. Pakai nomor WA yang sudah ada. Garansi uang kembali.",
+    "WhatsApp marketing for businesses: the AI serves buyers 24/7, sends your catalog, follows up when they go quiet, and brings customers back. Keep your existing number. Money-back guarantee.",
   );
   const url = b === "en" ? "/eng" : "/";
   const gambar = { url: "/og.jpg", width: 1200, height: 630, alt: judul };
@@ -43,8 +44,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
     description: deskripsi,
     keywords:
       b === "en"
-        ? ["AI WhatsApp chatbot", "WhatsApp auto reply", "WhatsApp bot", "AI customer service WhatsApp", "WhatsApp Business AI"]
-        : ["chatbot WhatsApp AI", "auto reply WhatsApp", "bot WA otomatis", "AI customer service WhatsApp", "balas chat otomatis", "WhatsApp Business AI"],
+        ? ["WhatsApp marketing", "AI WhatsApp marketing", "WhatsApp follow-up automation", "AI WhatsApp chatbot", "WhatsApp auto reply", "WhatsApp bot", "AI customer service WhatsApp", "WhatsApp Business AI"]
+        : ["WhatsApp marketing", "WA marketing", "aplikasi WhatsApp marketing", "follow up WhatsApp otomatis", "chatbot WhatsApp AI", "auto reply WhatsApp", "bot WA otomatis", "AI customer service WhatsApp", "balas chat otomatis", "WhatsApp Business AI"],
     applicationName: MEREK,
     robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
     alternates: { canonical: url, languages: { id: "/", en: "/eng", "x-default": "/" } },
@@ -152,6 +153,9 @@ export default async function Landing() {
             <Logo ukuran="md" gelap />
           </Link>
           <nav aria-label={t("Navigasi landing", "Main navigation")} className="hidden items-center gap-7 text-[13.5px] font-semibold text-ink-muted md:flex">
+            <a href="#wa-marketing" className="transition-colors hover:text-ink-fg">
+              WA marketing
+            </a>
             <a href="#fitur" className="transition-colors hover:text-ink-fg">
               {t("Fitur", "Features")}
             </a>
@@ -193,17 +197,17 @@ export default async function Landing() {
                 <span className="absolute inset-0 animate-ping rounded-full bg-ink-signal opacity-70" />
                 <span className="relative size-2 rounded-full bg-ink-signal" />
               </span>
-              {t("AI membalas 24 jam, termasuk saat Anda tidur", "AI replies around the clock, even while you sleep")}
+              {t("WhatsApp marketing yang jalan 24 jam", "WhatsApp marketing that runs 24/7")}
             </p>
             <h1 className="mt-6 text-[38px] leading-[1.06] font-extrabold tracking-tight text-white sm:text-[52px] lg:text-[56px]">
-              {t("WhatsApp Dibales AI 24 Jam.", "WhatsApp Answered by AI 24/7.")}
+              {t("WhatsApp Marketing yang Closing Sendiri.", "WhatsApp Marketing That Closes for You.")}
               <br />
-              <span className="bg-gradient-to-r from-ink-signal to-[#a3ff47] bg-clip-text text-transparent">{t("Nggak Gercep? Duit Balik 100%!", "Not Fast? 100% Money Back!")}</span>
+              <span className="bg-gradient-to-r from-ink-signal to-[#a3ff47] bg-clip-text text-transparent">{t("Dari Chat Pertama Sampai Order Ulang.", "From First Chat to Repeat Order.")}</span>
             </h1>
             <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-ink-muted">
               {t(
-                `Kenalin ${MEREK}, asisten WhatsApp AI yang bantu melayani pelanggan otomatis tanpa harus standby terus. Pakai nomor WhatsApp yang sudah ada, mulai `,
-                `Meet ${MEREK}, an AI WhatsApp assistant that serves your customers automatically, so you don't have to stay on standby. Use the WhatsApp number you already have, from `,
+                `${MEREK} mengubah nomor WhatsApp Anda jadi tim sales: melayani calon pembeli, mengirim katalog, mengejar yang diam, lalu mengajak pelanggan lama beli lagi. Pakai nomor yang sudah ada, mulai `,
+                `${MEREK} turns your WhatsApp number into a sales team: it serves buyers, sends your catalog, follows up when they go quiet, and brings past customers back. Keep the number you already have, from `,
               )}
               <b className="font-bold text-ink-fg">
                 <Suspense fallback={<span aria-hidden className="inline-block h-[1em] w-28 animate-denyut rounded bg-current/15 align-middle" />}>
@@ -211,8 +215,8 @@ export default async function Landing() {
                 </Suspense>
               </b>
               {t(
-                `. Langsung aktif, dengan garansi uang kembali ${MASA_ID} jika layanan tidak sesuai janji!`,
-                `. Live right away, with a ${MASA_EN_ADJ} money-back guarantee if the service doesn't deliver as promised!`,
+                `. Tidak sesuai janji? Uang kembali 100% dalam ${MASA_ID}.`,
+                `. Not as promised? 100% money back within ${MASA_EN}.`,
               )}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -251,10 +255,10 @@ export default async function Landing() {
       <section aria-label={t("Sekilas", "At a glance")} className="border-b border-line bg-surface">
         <dl className="mx-auto grid max-w-[1200px] grid-cols-2 gap-6 px-4 py-10 sm:px-6 md:grid-cols-4">
           {[
+            ["24/7", t("calon pembeli dilayani", "buyers looked after")],
+            [t("3 kali", "3 times"), t("paling banyak follow-up per calon pembeli", "at most, following up each buyer")],
             [t("< 5 dtk", "< 5 sec"), t("rata-rata waktu balas", "average reply time")],
-            ["24/7", t("tanpa jam kerja", "no business hours")],
             [t("2 menit", "2 min"), t("dari daftar sampai tersambung", "from sign-up to connected")],
-            ["0", t("aplikasi tambahan di HP", "extra apps on your phone")],
           ].map(([a, k]) => (
             <div key={k}>
               <dt className="sr-only">{k}</dt>
@@ -263,6 +267,26 @@ export default async function Landing() {
             </div>
           ))}
         </dl>
+      </section>
+
+      {/* ---------- WhatsApp marketing: satu chat dari iklan sampai order ulang ---------- */}
+      <section id="wa-marketing" aria-labelledby="judul-wa-marketing" className="mx-auto max-w-[1200px] scroll-mt-8 px-4 pt-20 sm:px-6 lg:pt-28">
+        <h2 id="judul-wa-marketing" className="max-w-[22ch] text-3xl leading-[1.08] font-extrabold tracking-tight sm:text-[44px]">
+          {t("Satu chat, dikawal sampai beli.", "One chat, guided all the way to a sale.")}
+        </h2>
+        <p className="mt-4 max-w-2xl text-[16px] text-muted">
+          {t(
+            "Iklan mendatangkan chat. Yang menentukan omzet adalah apa yang terjadi sesudahnya. Ini yang dikerjakan AI untuk satu calon pembeli, tanpa Anda mengetik.",
+            "Ads bring the chats. Revenue depends on what happens next. Here's what the AI does for a single buyer, without you typing a word.",
+          )}
+        </p>
+        <PerjalananChat t={t} />
+        <p className="mt-6 text-[13.5px] text-muted lg:mt-8">
+          {t(
+            "Contoh percakapan. Follow-up, order ulang, dan materi katalog tersedia di paket berbayar dan diaktifkan tim kami atas permintaan Anda.",
+            "Sample conversation. Follow-ups, reorder reminders, and catalog materials come with paid plans and are switched on by our team at your request.",
+          )}
+        </p>
       </section>
 
       {/* ---------- Bot instan: pengunjung membuat & mencoba botnya sendiri ---------- */}
@@ -288,11 +312,11 @@ export default async function Landing() {
       <section id="fitur" className="mx-auto max-w-[1200px] scroll-mt-8 px-4 py-20 sm:px-6 lg:py-28">
         <div className="max-w-2xl">
           <p className="text-[12px] font-bold tracking-[0.1em] text-accent uppercase">{t("Fitur", "Features")}</p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-[40px]">{t("Seperti punya CS yang tidak pernah lelah.", "Like a support agent who never gets tired.")}</h2>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-[40px]">{t("Jualannya otomatis, rasanya tetap Anda.", "Automated selling that still sounds like you.")}</h2>
           <p className="mt-3 text-[16px] text-muted">
             {t(
-              "Semua yang dibutuhkan untuk membalas pelanggan dengan cepat, tanpa kehilangan sentuhan pribadi usaha Anda.",
-              "Everything you need to answer customers fast, without losing your business's personal touch.",
+              "AI hanya memakai fakta dan gaya bahasa usaha Anda, dan Anda bisa mengambil alih chat kapan saja.",
+              "The AI only uses your facts and your tone, and you can take over any chat whenever you like.",
             )}
           </p>
         </div>
@@ -475,9 +499,9 @@ export default async function Landing() {
         <div className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[32px] bg-ink px-6 py-14 text-center text-ink-fg sm:px-12 sm:py-20">
           <div aria-hidden className="kisi-tinta absolute inset-0 opacity-60" />
           <div aria-hidden className="absolute -bottom-40 left-1/2 size-[520px] -translate-x-1/2 rounded-full bg-ink-signal/20 blur-3xl" />
-          <h2 className="relative text-3xl font-extrabold tracking-tight text-white sm:text-[44px]">{t("Biarkan AI menjawab. Anda fokus berjualan.", "Let the AI answer. You focus on selling.")}</h2>
+          <h2 className="relative text-3xl font-extrabold tracking-tight text-white sm:text-[44px]">{t("Chat berikutnya masuk malam ini. Siapa yang jualan?", "The next chat lands tonight. Who's selling?")}</h2>
           <p className="relative mx-auto mt-4 max-w-xl text-[16px] text-ink-muted">
-            {t(`Daftar dalam satu menit, sambungkan nomor, aktifkan paket, dan AI langsung membalas pelanggan. Nggak gercep? Uang kembali 100% dalam ${MASA_ID}.`, `Sign up in a minute, connect your number, activate a plan, and the AI starts replying to customers right away. Not fast? 100% money back within ${MASA_EN}.`)}
+            {t(`Daftar dalam satu menit, sambungkan nomor, aktifkan paket, dan AI langsung melayani calon pembeli. Tidak sesuai janji? Uang kembali 100% dalam ${MASA_ID}.`, `Sign up in a minute, connect your number, activate a plan, and the AI starts serving buyers right away. Not as promised? 100% money back within ${MASA_EN}.`)}
           </p>
           <Link href="/daftar" className="group relative mt-8 inline-flex items-center gap-2 rounded-2xl bg-ink-signal px-7 py-4 text-[15px] font-bold text-ink transition-transform hover:-translate-y-0.5">
             {t("Buat akun", "Create an account")} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />

@@ -58,7 +58,10 @@ export function BuatBot() {
     } catch {}
   }, [jenis, nama, produk, info]);
   useEffect(() => {
-    bawah.current?.scrollIntoView({ block: "nearest" });
+    // Hanya kotak chat yang digulir. scrollIntoView ikut menggulir halaman, sehingga pengunjung yang baru membuka landing
+    // terlempar dari hero ke bagian ini begitu komponennya dimuat.
+    const kotak = bawah.current?.parentElement;
+    if (kotak) kotak.scrollTop = kotak.scrollHeight;
   }, [chat, memuat]);
 
   const siap = !!jenis && nama.trim().length >= 2 && produk.trim().length >= 5;
