@@ -442,4 +442,4 @@ Setiap fase menjadi commit terpisah. Perubahan tampilan tidak di-push sebelum ka
 4. **Harga berbayar:** cukup harga tetap per bulan per aplikasi, atau per jumlah nomor?
 5. **Registry image Docker:** GitHub Container Registry (gratis, memakai repo yang ada)?
 6. **Penyedia AI di mesin:** cukup Anthropic + kompatibel OpenAI?
-7. **VPS uji untuk F2:** server bersih mana yang dipakai (terpisah dari produksi <IP_VPS>)?
+7. **VPS uji untuk F2:** server bersih mana yang dipakai (terpisah dari produksi)?

@@ -30,7 +30,7 @@ Semua komunikasi dengan pengguna **dalam bahasa Indonesia**.
 
 ## 2. Aturan wajib (dari CLAUDE.md global + memori proyek)
 
-- **UI tidak boleh di-push ke `main` sebelum pengguna melihat screenshot & bilang setuju.** Push ke `main` = deploy otomatis ke produksi (VPS <IP_VPS>). Screenshot Chrome headless desktop (±1440) + HP (±390), semua keadaan penting, kirim lewat SendUserFile dengan keterangan per gambar.
+- **UI tidak boleh di-push ke `main` sebelum pengguna melihat screenshot & bilang setuju.** Push ke `main` = deploy otomatis ke produksi (VPS produksi). Screenshot Chrome headless desktop (±1440) + HP (±390), semua keadaan penting, kirim lewat SendUserFile dengan keterangan per gambar.
 - Screenshot dari **build lokal + PostgreSQL sementara** (`uji/pg-lokal.mjs`), **jangan** memakai DB/sesi/kredensial produksi, jangan buat cookie sesi asli.
 - Koneksi WhatsApp produksi tidak boleh putus; jangan menjalankan server lokal dengan DB produksi.
 - Sebelum pekerjaan server baru: tampilkan IP VPS & tunggu konfirmasi (memori `konfirmasi-ip-vps`).

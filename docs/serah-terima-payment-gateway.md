@@ -16,7 +16,7 @@ Bahasa kerja: **Indonesia** (semua jawaban, recap, tombol). Baca juga `AGENTS.md
   (`import { cache }` + `hakAkunSekali` milik sesi lain). Untuk berkas campuran: buat versi "tanpa hunk asing" lalu
   `git hash-object -w --path=<berkas> <salinan>` + `git update-index --cacheinfo 100644,<hash>,<berkas>`.
 - **Koneksi WhatsApp tidak boleh putus** saat deploy (mati rapi sudah ada; cukup pastikan nomor tersambung lagi di log).
-- Server: **VPS <IP_VPS>** (`ssh vps3`, host `vps-produksi`) — sudah dikonfirmasi pengguna. App `/opt/wa-automation`
+- Server: **VPS produksi** (`ssh vps3`) — sudah dikonfirmasi pengguna. App `/opt/wa-automation`
   (docker compose, `env_file: .env`, port 3230), versi aktif = symlink `aktif -> rilis/<sha>`.
 - Performa: query hemat, tanpa N+1, laporkan angka nyata.
 - Shell Bash di Windows: heredoc `<<'EOF'` berisi Python kadang gagal ("unexpected EOF") — tulis skrip ke berkas dulu

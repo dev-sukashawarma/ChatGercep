@@ -44,6 +44,6 @@ USER 1001:1001
 EXPOSE 3230
 LABEL org.opencontainers.image.title="ChatGerCep Mesin" \
       org.opencontainers.image.description="ChatGerCep self-host: WhatsApp + AI + product knowledge, dikendalikan lisensi" \
-      org.opencontainers.image.source="https://github.com/rendydev404/wa-automation-" \
+      org.opencontainers.image.source="https://github.com/dev-sukashawarma/ChatGercep" \
       org.opencontainers.image.version=$VERSI
 CMD ["node", "server.js"]

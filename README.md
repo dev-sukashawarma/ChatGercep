@@ -92,9 +92,9 @@ Semua uji memakai PostgreSQL 15 sungguhan yang dijalankan sementara di mesin ini
 | `node --expose-gc --import ./uji/loader.mjs uji/uji-bocor.mjs` | 60 siklus sambung/putus sungguhan ke WhatsApp: heap dan timer harus kembali ke awal. |
 | `uji/iso25010/` | Evaluasi kualitas ISO/IEC 25010 lewat browser sungguhan (fungsional & keamanan E2E, aksesibilitas WCAG, responsif, beban). Hasil & cara pakai: `docs/evaluasi-iso-25010.md`. |
 
-## Produksi (VPS <IP_VPS>)
+## Produksi (VPS)
 
-Dipindah dari VPS <IP_VPS_LAMA> pada 2026-10-29 (database, sesi WhatsApp, dan profil Hermes `cs`
+Dipindah dari VPS lama pada 2026-10-29 (database, sesi WhatsApp, dan profil Hermes `cs`
 ikut pindah; app & Hermes di server lama dihentikan dan tidak menyala lagi saat reboot).
 
 

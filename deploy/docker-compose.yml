@@ -61,7 +61,7 @@ services:
       # menuntaskan tulisan kunci dulu (kunci yang hilang = perangkat dicabut WhatsApp).
       NEXT_MANUAL_SIG_HANDLE: "1"
       HOSTNAME: 127.0.0.1
-      # Port bisa diatur lewat APP_PORT di .env (VPS <IP_VPS>: 3230, karena 3200 dipakai app lain).
+      # Port bisa diatur lewat APP_PORT di .env (VPS produksi: 3230, karena 3200 dipakai app lain).
       PORT: "${APP_PORT:-3200}"
       DATA_DIR: /data
       HERMES_API_URL: http://127.0.0.1:8644
