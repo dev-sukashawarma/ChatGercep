@@ -6,6 +6,7 @@ import { kontakDiabaikan } from "./kontak";
 import { aiUntukAkun } from "./langganan";
 import { fiturBoleh } from "./mesin/lisensi";
 import { embed, embedBanyak } from "./ml/embed";
+import { modeMesin } from "./mode";
 import { type Nomor, nomorById, semuaNomor } from "./numbers";
 import { skala } from "./skala-waktu";
 
@@ -24,6 +25,12 @@ import { skala } from "./skala-waktu";
  * Hemat: beberapa panggilan AI per nomor (satu per CHAT_PER_TANYA chat yang belum dicap, satu rangkuman), hanya setelah ada MIN_BAHAN balasan admin baru dan paling sering tiap JEDA_DTK.
  * Hasilnya di numbers.gaya_admin dan dipegang di memori, jadi menjawab pelanggan tidak menambah query.
  */
+
+/**
+ * Menyala di mesin self-host (MODE=mesin). Di chatgercep.com mati, karena belajar memanggil AI untuk tiap nomor semua
+ * pengguna; nyalakan dengan env GAYA_ADMIN=aktif.
+ */
+const gayaNyala = (): boolean => modeMesin() || process.env.GAYA_ADMIN === "aktif";
 
 const MAKS_CHAT = 40;
 const BARIS_PER_CHAT = 16;
@@ -56,6 +63,7 @@ function gayaNomor(numberId: number): Promise<GayaAdmin | null> {
  * lalu nomor lain dengan otak yang sama (adminnya orang yang sama).
  */
 export async function gayaUntuk(chat: number, otak: number): Promise<GayaAdmin | null> {
+  if (!gayaNyala()) return null;
   const saudara = (await semuaNomor()).filter((n) => n.belajar && (n.id === chat || n.id === otak || n.otak_dari === otak));
   const urut = [...saudara].sort((a, b) => Number(b.id === chat) - Number(a.id === chat) || Number(b.id === otak) - Number(a.id === otak));
   for (const n of urut) {
@@ -99,7 +107,7 @@ const total = async (numberId: number): Promise<number> => {
 /** Pelajari ulang gaya admin satu nomor bila bahannya sudah bertambah. `paksa`: abaikan jeda. Mengembalikan gaya barunya. */
 export async function belajarGaya(numberId: number, paksa = false): Promise<GayaAdmin | null> {
   const nomor = await nomorById(numberId);
-  if (!nomor?.belajar || !fiturBoleh("belajar")) return null;
+  if (!gayaNyala() || !nomor?.belajar || !fiturBoleh("belajar")) return null;
   const [lama, n] = await Promise.all([gayaNomor(numberId), total(numberId)]);
   if (!paksa) {
     // Histori yang dihapus otomatis membuat jumlahnya turun: dihitung dari nol lagi.
@@ -151,7 +159,7 @@ function antreBelajar(numberId: number): Promise<unknown> {
 }
 /** Admin baru saja membalas: belajar sebentar lagi, setelah rentetan balasannya selesai. */
 export function kabariBalasanAdmin(nomor: Pick<Nomor, "id" | "belajar">): void {
-  if (!nomor.belajar || st.timer.has(nomor.id)) return;
+  if (!gayaNyala() || !nomor.belajar || st.timer.has(nomor.id)) return;
   const t = setTimeout(() => {
     st.timer.delete(nomor.id);
     void antreBelajar(nomor.id);
@@ -161,6 +169,7 @@ export function kabariBalasanAdmin(nomor: Pick<Nomor, "id" | "belajar">): void {
 }
 /** Saat server mulai: nomor yang bahannya sudah ada tetapi belum pernah (atau sudah lama tidak) dipelajari. */
 export function mulaiGaya(): void {
+  if (!gayaNyala()) return;
   setTimeout(() => {
     void semuaNomor()
       .then((d) => { for (const n of d) if (n.belajar) void antreBelajar(n.id); })

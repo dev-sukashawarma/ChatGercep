@@ -12,7 +12,7 @@ const tmp = path.join(os.tmpdir(), "wa-uji-gaya");
 rmSync(tmp, { recursive: true, force: true });
 mkdirSync(tmp, { recursive: true });
 const pg = await mulaiPg({ dir: path.join(tmp, "pg"), sementara: true });
-Object.assign(process.env, { DATABASE_URL: pg.url, DATA_DIR: path.join(tmp, "kosong"), AUTH_SECRET: "r".repeat(48), AI_PENYEDIA: "openai", AI_API_KEY: "uji", AI_MODEL: "model-uji", AI_API_URL: "http://ai.uji/v1" });
+Object.assign(process.env, { DATABASE_URL: pg.url, DATA_DIR: path.join(tmp, "kosong"), AUTH_SECRET: "r".repeat(48), AI_PENYEDIA: "openai", AI_API_KEY: "uji", AI_MODEL: "model-uji", AI_API_URL: "http://ai.uji/v1", GAYA_ADMIN: "aktif" });
 const lib = (f) => import(pathToFileURL(path.join(process.cwd(), f)).href);
 const { db, sekarang } = await lib("src/lib/db.ts");
 const D = await lib("src/lib/gaya-admin-def.ts");
@@ -173,6 +173,15 @@ await cek("pesan sistem nomor resmi: gaya & balasan admin ikut lewat otak nomor 
   await N.setBelajar(resmi.id, false);
   assert.doesNotMatch((await K.susunSistem(nCs, "halo", { ...o, nomorChat: await N.nomorById(resmi.id) })).sistem, /<gaya_admin>|Balasan admin sebelumnya/);
   await N.setBelajar(resmi.id, true);
+});
+
+await cek("chatgercep.com (tanpa MODE=mesin / GAYA_ADMIN): tidak belajar dan tidak memakai gaya, tanpa memanggil AI", async () => {
+  delete process.env.GAYA_ADMIN;
+  const n = minta.length;
+  assert.equal(await G.belajarGaya(resmi.id, true), null);
+  assert.equal(await G.gayaUntuk(resmi.id, cs.id), null);
+  assert.equal(minta.length, n);
+  process.env.GAYA_ADMIN = "aktif";
 });
 
 await cek("jawaban AI yang rusak tidak menghapus gaya yang sudah dipelajari", async () => {
