@@ -306,6 +306,8 @@ export interface Obrolan {
   lalu?: () => Promise<string[]>;
   /** Pembuka dari aplikasi lain yang sedang dibalas (konteks-luar.ts): isiannya lebih tepat menunjuk produk daripada teksnya. */
   tawaran?: Tawaran | null;
+  /** Balasan pertama dari orang atas pembuka itu: AI tidak boleh diam (balasanOtomatis di konteks-luar-def.ts). */
+  wajibJawab?: boolean;
 }
 
 const gOtak = globalThis as unknown as { __waOtakAa?: { data: string; otak: Otak } };
@@ -543,7 +545,7 @@ export async function susunSistem(
   if (gayaAdmin) bagian.push(gayaAdmin);
   const dibahas = blokDibahas(opsi.fokus ?? []);
   if (dibahas) bagian.push(dibahas);
-  if (opsi.obrolan?.tawaran) bagian.push(blokTawaran(opsi.obrolan.tawaran));
+  if (opsi.obrolan?.tawaran) bagian.push(blokTawaran(opsi.obrolan.tawaran, opsi.obrolan.wajibJawab));
   if (opsi.adaFoto) bagian.push(PANDUAN_FOTO);
   const pengelola = blokAturanAdmin(global);
   if (pengelola) bagian.push(pengelola);

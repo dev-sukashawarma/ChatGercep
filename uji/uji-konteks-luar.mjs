@@ -507,6 +507,58 @@ await cek("salam otomatis WhatsApp Business milik lead: AI boleh diam, lalu 'bol
   assert.ok(blokDari(hermes.panggilan.at(-1).sistem).includes("Florist Mawar"));
 });
 
+await cek("pesan otomatis atau orang: diputuskan dari kalimat dan kecepatannya", async () => {
+  const { balasanOtomatis: o } = await lib("src/lib/konteks-luar-def.ts");
+  for (const [teks, dtk] of [
+    ["Terima kasih telah menghubungi Hotel Contoh. Silakan beri tahu apa yang dapat kami bantu.", 14],
+    ["*Terima kasih telah menghubungi Hotel Contoh.*\n\nSilahkan kunjungi website kami", 900],
+    ["Thank you for contacting Hotel Contoh.", 15],
+    ["Halo, pesan Anda akan segera kami balas.", 400],
+    ["Mohon maaf, saat ini di luar jam operasional.", 400],
+    ["Menu:\n1. Harga\n2. Lokasi\n3. Bicara dengan admin", 400],
+    ["Selamat datang di Hotel Contoh, ada yang bisa kami bantu?", 12],
+  ]) assert.equal(o(teks, dtk), true, teks);
+  for (const [teks, dtk] of [
+    ["selamat sore kak , ada yang bisa kami bantu kak ?", 349],
+    ["halo", 60],
+    ["boleh", 8],
+    ["ini dari mana ya?", 12],
+    ["terima kasih kak, boleh dijelaskan", 200],
+    ["nanti saya balas ya", 200],
+    ["tidak", 20],
+  ]) assert.equal(o(teks, dtk), false, teks);
+});
+
+const SAPAAN = "selamat sore kak , ada yang bisa kami bantu kak ?";
+await cek("sapaan orang dari usahanya selalu dijawab, walau AI mula-mula memilih diam", async () => {
+  const t = "6281300000028";
+  await buka(kunciA, t, "Penginapan Contoh", PRODUK.review, { pada: kini() - 349 });
+  hermes.jawab = (p) => (p.pesan === SAPAAN && !p.sistem.includes("<wajib_dijawab>") ? "<nilai>selesai</nilai>" : null);
+  tiba(sA, jid(t), SAPAAN);
+  await balasan(sA, jid(t));
+  hermes.jawab = null;
+  const blok = blokDari(hermes.panggilan.at(-1).sistem);
+  assert.ok(blok.includes("ditulis ORANG") && !blok.includes("<nilai>selesai</nilai>"), "AI tidak diberi izin diam");
+  await tidur(1500);
+  assert.equal(sA.terkirim.filter((x) => x.jid === jid(t)).length, 1);
+});
+
+await cek("AI tetap diam dua kali: dijawab dari isi pembukanya; yang menolak tidak dibujuk", async () => {
+  const [t1, t2] = ["6281300000029", "6281300000044"];
+  hermes.jawab = () => "<nilai>selesai</nilai>";
+  await buka(kunciA, t1, "Penginapan Dua", PRODUK.review, { pada: kini() - 349 });
+  tiba(sA, jid(t1), SAPAAN);
+  const b = await balasan(sA, jid(t1));
+  assert.match(JSON.stringify(b), /Robot Penjaga Review Google.*memantau dan membalas review/);
+  await buka(kunciA, t2, "Penginapan Tiga", PRODUK.review, { pada: kini() - 349 });
+  const n = hermes.panggilan.length;
+  tiba(sA, jid(t2), "tidak kak");
+  await tunggu(() => hermes.panggilan.length >= n + 2, 6000, "ditanya ulang");
+  await tidur(1500);
+  hermes.jawab = null;
+  assert.equal(sA.terkirim.filter((x) => x.jid === jid(t2)).length, 0);
+});
+
 bagian("D. Batal, kedaluwarsa, ambil alih, isian jahat, nomor lain");
 
 await cek("dibatalkan atau lewat 30 hari: tidak ada konteks tawaran", async () => {

@@ -425,17 +425,24 @@ export interface JawabanTerjaga extends JawabanAi {
   tahap: number | null;
 }
 
+const tambah = (a: number | null, b: number | null): number | null => (a === null && b === null ? null : (a ?? 0) + (b ?? 0));
+
+const WAJIB_DIJAWAB = `<wajib_dijawab>
+Pesan terakhir ditulis orang dan menunggu jawabanmu, tetapi kamu hanya menulis tag penilaian. Tulis sekarang jawaban singkat untuknya sesuai aturan di atas, lalu tag penilaiannya.
+</wajib_dijawab>`;
+
 /**
  * tanyaAi + pemeriksa (src/lib/pemeriksa.ts). `sumber` = semua teks yang boleh jadi sumber fakta (pesan sistem,
  * pesan lawan bicara, riwayat chat lengkap). Draf yang melanggar ditulis ulang sekali dengan umpan balik yang
  * spesifik; bila tetap melanggar, dikirim jawaban aman. Biaya, token, dan waktu kedua panggilan dijumlahkan.
  * `belanja` (katalog + produk yang dibahas): kode link diganti alamat asli, dan jawaban yang meleset dari produk yang
  * sedang dibahas ikut ditulis ulang (tautan-produk.ts).
+ * `wajib` = giliran ini tidak boleh berakhir diam: AI yang hanya menulis label ditanya sekali lagi, lalu dipakai `cadangan`.
  */
 export async function tanyaAiTerjaga(
   r: PermintaanAi,
   sumber: string,
-  opsiJaga: { saringSpam?: boolean; katalog?: boolean; gaya?: boolean; nilai?: boolean; belanja?: Belanja } = {}
+  opsiJaga: { saringSpam?: boolean; katalog?: boolean; gaya?: boolean; nilai?: boolean; belanja?: Belanja; wajib?: { cadangan: string | null } } = {}
 ): Promise<JawabanTerjaga> {
   const belanja = opsiJaga.belanja;
   // Link produk hanya tampil sebagai kode di pesan sistem: alamat aslinya ikut jadi sumber sah bagi pemeriksa tautan.
@@ -457,6 +464,18 @@ export async function tanyaAiTerjaga(
   // Sisa tag <teruskan> (fitur lama yang sudah dicabut) dibuang sebelum diperiksa supaya isinya tidak dinilai.
   j1.teks = isiLink(buangTagTeruskan(buangTagAbaikan(j1.teks)));
   // Hanya tag penilaian tanpa jawaban (mis. "ok makasih" saat urusan sudah tuntas): tidak ada yang dikirim.
+  if (nilai && !j1.teks && opsiJaga.wajib) {
+    const { wajib, ...sisaOpsi } = opsiJaga;
+    const lagi = await tanyaAiTerjaga({ ...r, sessionId: `${r.sessionId}-wajib`, sistem: `${r.sistem}\n\n${WAJIB_DIJAWAB}` }, sumber, sisaOpsi).catch((e) => {
+      if (!wajib.cadangan) throw e;
+      return null;
+    });
+    const biaya = lagi
+      ? { ms: j1.ms + lagi.ms, tokenMasuk: tambah(j1.tokenMasuk, lagi.tokenMasuk), tokenKeluar: tambah(j1.tokenKeluar, lagi.tokenKeluar), biayaUsd: tambah(j1.biayaUsd, lagi.biayaUsd) }
+      : {};
+    if (lagi?.teks) return { ...lagi, ...biaya };
+    if (wajib.cadangan) return { ...j1, ...biaya, teks: wajib.cadangan, pelanggaran: [], ditulisUlang: true, aman: true, kirimProduk: null, abaikan: null, nilai: "netral", minat: null, beli: false, tahap: null };
+  }
   if (nilai && !j1.teks) return { ...j1, teks: "", pelanggaran: [], ditulisUlang: false, aman: false, kirimProduk: null, abaikan: null, nilai, minat, beli, tahap };
   // `gaya`: pemeriksaan gaya robot memakai pesan pelanggan (ditanya "ini bot?" = boleh menjawab jujur).
   const opsi = { adaFoto: !!r.gambar?.length, katalog: !!opsiJaga.katalog, ...(opsiJaga.gaya ? { pesanPelanggan: r.pesan } : {}) };
@@ -471,7 +490,6 @@ export async function tanyaAiTerjaga(
 
   // Sesi Hermes terpisah supaya draf yang ditolak tidak masuk ingatan percakapan aslinya.
   const j2 = await tanyaAi({ ...r, sessionId: `${r.sessionId}-koreksi`, sistem: `${r.sistem}\n\n${pesanKoreksi(j1.teks, p1, opsi.katalog)}` });
-  const tambah = (a: number | null, b: number | null) => (a === null && b === null ? null : (a ?? 0) + (b ?? 0));
   const gabung = {
     ...j2,
     ms: j1.ms + j2.ms,

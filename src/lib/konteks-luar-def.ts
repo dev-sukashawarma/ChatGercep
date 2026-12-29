@@ -102,6 +102,10 @@ export function isianTawaran(t: DataKiriman): string[] {
   return t.isian.filter((v) => rapat(v) && !senama(v, t.usaha) && !sama(v, t.kota) && !sama(v, t.kategori)).map((v) => bersihkanTeks(v, 300));
 }
 
+/** Pengganti izin diam di blokTawaran untuk balasan pertama dari orang. */
+const WAJIB_JAWAB = `- Pesannya sekarang ditulis ORANG dan ia belum pernah kamu jawab: WAJIB dijawab, jangan membalas hanya dengan tag penilaian.
+- Sapaan atau tawaran bantuan ("selamat sore kak, ada yang bisa kami bantu?", "halo", "iya?", "dengan siapa ini?") berarti ia belum paham maksud pesan pembuka: balas salamnya singkat, jelaskan produk itu dalam satu atau dua kalimat untuk jenis usahanya, lalu tutup dengan satu pertanyaan ringan. Ia pengelola usaha itu, bukan pembeli yang mencarimu.`;
+
 const kabur = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -125,6 +129,44 @@ export function teksPembuka(t: Pick<Tawaran, "teks"> & DataKiriman): string {
   return bersihkanTeks(teks, 2_000);
 }
 
+/** Kalimat yang hanya ditulis pesan otomatis WhatsApp Business (salam, di luar jam kerja, menu). */
+const POLA_OTOMATIS: readonly RegExp[] = [
+  /(?:terima\s?kasih|makasih)\s+(?:telah|sudah|atas)\s+(?:meng?hubungi|mengontak|pesan(?:nya| anda| kakak)?)/i,
+  /\bthank(?:s| you) for (?:contacting|messaging|reaching|your message|getting in touch)/i,
+  /\b(?:akan|bakal)\s+(?:segera\s+)?(?:kami\s+|admin\s+)?(?:segera\s+)?(?:mem|di)?balas/i,
+  /\bwe(?:'| wi)ll (?:get back|respond|reply)/i,
+  /\b(?:pesan|balasan|jawaban) (?:ini )?(?:otomatis|dikirim (?:secara )?otomatis)|\bauto(?:mated|matic)?[- ]?(?:reply|message|response)/i,
+  /\bdi ?luar jam (?:kerja|operasional|layanan)|\bjam (?:operasional|layanan|kerja)\s*(?:kami)?\s*[:(]/i,
+  /\b(?:ketik|tekan|balas dengan|pilih)\s+(?:angka|nomor|menu)\b/i,
+];
+/** Salam yang bisa ditulis orang maupun mesin: hanya kecepatan balasnya yang membedakan. */
+const POLA_SALAM = /\bselamat (?:datang|pagi|siang|sore|malam)|\bada yang (?:bisa|dapat)|\bcan (?:i|we) help|\bwelcome\b|\b(?:halo|hai|hello)\b/i;
+/** Mesin membalas dalam belasan detik (termasuk jeda tunggu AI sebelum menilai); orang perlu membuka dan membaca dulu. */
+const SALAM_MESIN_DTK = 30;
+
+/**
+ * Balasan pertama lead ini pesan otomatis usahanya, bukan orang? Diputuskan di kode, supaya AI tidak bisa mendiamkan orang
+ * yang menyapa ("selamat sore kak, ada yang bisa kami bantu?"). `jedaDtk` = detik sejak pembuka terkirim.
+ */
+export function balasanOtomatis(pesan: string, jedaDtk: number): boolean {
+  const t = rapat(pesan);
+  if (POLA_OTOMATIS.some((p) => p.test(t))) return true;
+  if ((pesan.match(/^\s*(?:\d{1,2}[.)]|\d\uFE0F?\u20E3)\s*\S/gmu) ?? []).length >= 3) return true; // menu angka
+  return jedaDtk < SALAM_MESIN_DTK && POLA_SALAM.test(t);
+}
+
+const POLA_TOLAK = /\b(?:stop|berhenti|tidak|tdk|ga+k?|ng?gak?|enggak|jangan|no|maaf|belum|hapus|lapor|spam|penipu\w*)\b/i;
+
+/**
+ * Jawaban cadangan bila AI tetap diam pada balasan orang: isian pembukanya sendiri (produk & manfaat). null = jangan dipakai
+ * (ia menolak, atau pembukanya tidak membawa produk dan manfaat).
+ */
+export function jawabanTawaran(t: Tawaran, pesan: string): string | null {
+  const [produk, manfaat, ...lain] = isianTawaran(t);
+  if (!produk || !manfaat || lain.length || POLA_TOLAK.test(pesan)) return null;
+  return `Halo Bapak/Ibu, terima kasih sudah membalas. Saya jelaskan singkat ya: dengan *${produk}*, Bapak/Ibu bisa ${manfaat.replace(/[\s.]+$/, "")}. Mau saya ceritakan cara pakainya untuk usahanya?`;
+}
+
 const fmtPada = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 function lama(dtk: number): string {
@@ -133,8 +175,11 @@ function lama(dtk: number): string {
   return `${Math.round(dtk / 86400)} hari lalu`;
 }
 
-/** Blok pesan sistem: apa yang kita tawarkan ke lawan bicara ini, dan arti balasan pendeknya. Ikut di setiap giliran. */
-export function blokTawaran(t: Tawaran, kini = Math.floor(Date.now() / 1000)): string {
+/**
+ * Blok pesan sistem: apa yang kita tawarkan ke lawan bicara ini, dan arti balasan pendeknya. Ikut di setiap giliran.
+ * `wajib` = balasan pertama dari orang (lihat balasanOtomatis): AI tidak diberi pilihan untuk diam.
+ */
+export function blokTawaran(t: Tawaran, wajib = false, kini = Math.floor(Date.now() / 1000)): string {
   const usaha = bersihkanNama(t.usaha, MAKS_NAMA);
   const kota = bersihkanNama(t.kota, MAKS_LABEL);
   const kategori = bersihkanNama(t.kategori, MAKS_LABEL);
@@ -153,6 +198,6 @@ ${ditawarkan ? `Data yang ditawarkan di pembuka itu: ${ditawarkan}\n` : ""}${mil
 - Ditanya dapat nomornya dari mana: dari profil usahanya di Google Maps yang terbuka untuk umum.
 - Menolak, keberatan, atau minta tidak dihubungi: minta maaf singkat satu kalimat, tanpa membujuk dan tanpa menawarkan apa pun.
 - SESUDAH pesan pembuka itu ia sendiri menyebut topik atau produk lain: ikuti pesan-pesan terakhir, jangan ditarik kembali ke tawaran ini.
-- Pesan otomatis WhatsApp Business milik usahanya (salam pembuka, jam buka, "terima kasih telah menghubungi ...", "akan segera kami balas", menu angka) bukan jawaban orang: jangan menulis jawaban apa pun, balas HANYA dengan <nilai>selesai</nilai>.${t.dijawab ? "\n- Kamu atau tim sudah membalas di chat ini sesudah pesan pembuka itu: lanjutkan obrolannya, jangan mengulang penjelasan dari awal." : ""}
+${wajib ? WAJIB_JAWAB : `- Pesan otomatis WhatsApp Business milik usahanya (salam pembuka, jam buka, "terima kasih telah menghubungi ...", "akan segera kami balas", menu angka) bukan jawaban orang. Kalau di pesan yang sama orangnya juga menulis pertanyaan atau persetujuan, jawab itu; kalau tidak, jangan menulis jawaban apa pun, balas HANYA dengan <nilai>selesai</nilai>.`}${t.dijawab ? "\n- Kamu atau tim sudah membalas di chat ini sesudah pesan pembuka itu: lanjutkan obrolannya, jangan mengulang penjelasan dari awal." : ""}
 </tawaran_pembuka>`;
 }

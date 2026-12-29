@@ -15,7 +15,7 @@ import { laporProspek } from "./telegram";
 import { type Nomor, catatStat, catatTerhubung, nomorBySesi, nomorOtak } from "./numbers";
 import { kontakDiabaikan, kontakSaatTerhubung } from "./kontak";
 import { catatPembuka, pembukaCocok, punyaKiriman, tandaiDijawab, tandaiDijawabPemilik, tawaranAktif } from "./konteks-luar";
-import { type Tawaran, isianTawaran } from "./konteks-luar-def";
+import { type Tawaran, balasanOtomatis, isianTawaran, jawabanTawaran } from "./konteks-luar-def";
 import { catatBalasanLead } from "./leads/balasan";
 import { adaBalasanSejak, catatPesan, chatDipercaya, obrolanTerakhir, posisiPercakapan, riwayatUntukAi, tandaiBeli, tandaiMinat, tandaiProspek, tandaiSpam } from "./percakapan";
 import { balasanLalu, buangBasaBasiUlang, buangSalamUlang } from "./gaya";
@@ -797,6 +797,8 @@ async function proses(kunci: string): Promise<void> {
         ]);
         a.tawaranId = tawaran && !tawaran.dijawab ? tawaran.id : 0;
         if (a.tawaranId) sesi = sesiTawaran(kunci, a);
+        // Balasan pertama atas pembuka dari orang selalu dijawab; hanya pesan otomatis usahanya yang boleh didiamkan AI.
+        const wajibJawab = !!tawaran && !tawaran.dijawab && !!pesan.trim() && !balasanOtomatis(pesan, sekarang() - tawaran.pada);
         const telat = a.telatSejak ? sekarang() - a.telatSejak : 0;
         if (telat >= 300) catatan.push(teksTelat(telat));
         // Label "selesai" tanpa jawaban juga dipakai AI untuk diam pada pesan otomatis WhatsApp Business milik lead.
@@ -816,10 +818,10 @@ async function proses(kunci: string): Promise<void> {
         const fokus = fokusBelanja(katalog.filter((p) => !itemPanduan(p)), pesan, [...riwayatPenuh].reverse());
         // Balasan pendek atas tawaran: isian pembukanya (produk, manfaat) ikut jadi petunjuk pencarian pengetahuan.
         const petunjuk = tawaran && !tawaran.dijawab ? [sebelumnya, ...isianTawaran(tawaran)].join("\n") : sebelumnya;
-        const { sistem } = await susunSistem(otak, petunjuk === sebelumnya ? kueri : `${pesan}\n${petunjuk}`, { catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, fokus, nilaiPesan: mintaNilai, funnel, posisi, nomorChat: nomor, obrolan: { pesan, sebelumnya: petunjuk, tawaran, lalu: () => st.tulis.then(() => obrolanTerakhir(kunci)) } });
+        const { sistem } = await susunSistem(otak, petunjuk === sebelumnya ? kueri : `${pesan}\n${petunjuk}`, { catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, fokus, nilaiPesan: mintaNilai, funnel, posisi, nomorChat: nomor, obrolan: { pesan, sebelumnya: petunjuk, tawaran, wajibJawab, lalu: () => st.tulis.then(() => obrolanTerakhir(kunci)) } });
         // Sumber fakta untuk pemeriksa: pesan sistem + pesan pelanggan + seluruh chat sesi ini (angka yang pernah disebut tetap sah).
         const sumber = [sistem, isiPesan, ...(lengkap ? [] : riwayatPenuh)].join("\n");
-        const hasil = await tanyaAiTerjaga({ sessionId: `wa-${kunci.slice(0, 24)}-${sesi}`, sistem, pesan: isiPesan, gambar, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes }, sumber, { saringSpam, katalog: katalog.length > 0, gaya: true, nilai: mintaNilai, belanja: fokus && { produk: katalog, fokus, pesan } });
+        const hasil = await tanyaAiTerjaga({ sessionId: `wa-${kunci.slice(0, 24)}-${sesi}`, sistem, pesan: isiPesan, gambar, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes }, sumber, { saringSpam, katalog: katalog.length > 0, gaya: true, nilai: mintaNilai, wajib: wajibJawab ? { cadangan: jawabanTawaran(tawaran, pesan) } : undefined, belanja: fokus && { produk: katalog, fokus, pesan } });
         // AI menjawab lagi: chat lain yang tertunda selama gangguan dilepas bergiliran.
         aiPulih();
         const modeCek = a.modeCek;
