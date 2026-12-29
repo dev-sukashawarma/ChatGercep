@@ -85,6 +85,9 @@ export function saringKueri(kueri: string): string {
 /** Pola (regex PostgreSQL) isi yang hanya untuk satu pembeli atau cepat usang; lihat konteksPelajaran. */
 const PRIBADI = "https?://|www\\.|drive\\.|docs\\.google|[a-z0-9._-]+@[a-z0-9-]+\\.|[0-9][0-9 .-]{7,}|voucher|kode|kupon|password|sandi|login|token|rp ?[0-9]|[0-9]+ ?(rb|ribu|jt|juta)|all[ -]?in";
 
+/** Kabar milik satu pesanan: benar untuk orang itu saat itu, keliru untuk pelanggan lain. */
+const KABAR = "\\m(paket(nya)?|resi(nya)?|ekspedisi(nya)?|kurir(nya)?|alamat(nya)?|estimasi|pesanan(nya)?|dikirim|pengiriman(nya)?|besok|kemar[ie]n|lusa|tanggal|tgl)\\M";
+
 /**
  * Balasan admin yang paling cocok dengan kueri (tsquery dari knowledge.kueriCari), siap disisipkan ke
  * <pengetahuan_nomor>. Kosong bila tidak ada yang cocok. Satu query: indeks unik (number_id, sidik) lalu
@@ -107,6 +110,7 @@ export async function konteksPelajaran(numberId: number, cari: string | null, do
        AND CASE WHEN p.number_id = ${numberId} THEN c.pihak IS DISTINCT FROM 2 ELSE c.pihak = 1 END
        AND ((p.number_id = ${numberId} AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.number_id = ${numberId} AND d.nama_berkas = ${dokumenToko}))
             OR (p.jawaban !~* ${PRIBADI} AND p.pertanyaan !~* ${PRIBADI}))
+       AND (p.number_id = ${numberId} OR p.jawaban !~* ${KABAR})
      ORDER BY ts_rank(p.cari, q, 1) DESC, p.kali DESC, p.terakhir_pada DESC
      LIMIT ${MAKS_DIPAKAI}`;
   const keluar: string[] = [];

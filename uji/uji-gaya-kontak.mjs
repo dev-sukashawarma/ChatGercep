@@ -39,8 +39,9 @@ globalThis.fetch = async (url, o) => {
 
 await cek("balasan yang boleh ditiru: tanpa kata kasar, data pribadi, dan janji yang tidak bisa ditepati AI", () => {
   for (const t of ["hihi oceeee kak, ditunggu repeat ordernyaa😍", "iyaa kaka, aman kok😁", "samaa-samaaa kak, maaf yaa kak jadi nunggu lama", "boleh banget kakk"]) assert.ok(D.layakDitiru(t), t);
+  for (const t of ["ini kakk udah sampe banyuasin paketnya", "estimasi tiba besok ya ka", "pesanan kamu perkiraan sampai besok yupsss", "testing", "nanti aku bantu push yaa kak"]) assert.ok(!D.layakDitiru(t), `kabar pesanan orang lain: ${t}`);
   for (const t of ["lu mau pake ga?", "iya anjai sialan ya", "rese ni ai bjir", "gua transfer nanti", "resinya JX0123456789 ya kak", "https://vt.tokopedia.com/t/ZS9", "harganya 129rb yaa", "totalnya Rp 150.000 kak", "[Lampiran media]", "ok", "aku cek dulu ya kak, tunggu sebentar"]) assert.ok(!D.layakDitiru(t), t);
-  assert.ok(D.layakDitiru("lagi disiapin ya kak, gudang selalu rapi"), "'lagi', 'selalu', 'gudang' bukan kata kasar");
+  assert.ok(D.layakDitiru("lagi disiapin ya kak, tim selalu rapi"), "'lagi' dan 'selalu' bukan kata kasar");
 });
 
 await cek("nama pelanggan dibuang dari contoh, juga yang dipanjangkan; kata biasa tetap", () => {
@@ -61,6 +62,7 @@ await cek("penutup basa-basi & emoji yang sama tidak diulang di obrolan yang sam
   assert.equal(buangBasaBasiUlang("Siapp Kak, ditunggu ya! Kalau nanti mau tanya-tanya lagi, kabari saja ya Kak 😊", lalu), "Siapp Kak, ditunggu ya!");
   assert.equal(buangBasaBasiUlang("Siapp Kak, ditunggu ya! 😊", lalu), "Siapp Kak, ditunggu ya!");
   assert.equal(buangBasaBasiUlang("Kalau mau tanya lagi kabari ya 😁", lalu), "Kalau mau tanya lagi kabari ya 😁", "satu-satunya kalimat tidak dibuang");
+  for (const t of ["Pakai tipis dulu ya kak. Kalau masih gatal, hubungi dokter dulu ya", "Siap kak. Kalau mau ditukar, kabari sambil kirim foto produknya ya", "Bisa kak. Kalau udah transfer kabari lagi ya"]) assert.equal(buangBasaBasiUlang(t, lalu), t, `kalimat penting tetap: ${t}`);
   assert.equal(buangBasaBasiUlang("Halo! Ada yang bisa dibantu, Kak?", []), "Halo! Ada yang bisa dibantu, Kak?");
   const link = "Ini kak. Kalau mau order langsung chat atau buka https://clorismen.co.id/cari ya";
   assert.equal(buangBasaBasiUlang(link, lalu), link, "kalimat berisi link tidak pernah dibuang");
@@ -97,32 +99,63 @@ await cek("belum dinilai: balasan dari nomor resmi belum dipakai sebagai sumber 
   assert.equal((await PL.konteksPelajaran(cs.id, "sabunnya:* | cuti:*", "", resmi.id)).n, 0);
 });
 
-await cek("chat dipilah, contoh hanya dari pelanggan, dan pilihan AI yang tidak layak ditolak kode", async () => {
-  jawabAi = (isi) => {
-    const kode = (cari) => /\[(C\d+)\]\n(?:(?!\n\n)[\s\S])*?/.exec(isi.split("\n\n").find((b) => b.includes(cari)))[1];
-    return "```json\n" + JSON.stringify({
-      chat: { [kode("paketnya")]: "pelanggan", [kode("berminyak")]: "pelanggan", [kode("cuti")]: "internal" },
-      contoh: [idPesan["lu gimana sih anjai"], idPesan["aku cek dulu ya kak, tunggu sebentar"], idPesan["hihi oceeee kak, ditunggu repeat ordernyaa😁"]],
-      arahan: ["Memanggil pelanggan \"kak\".", "Harganya selalu Rp 50.000", "bilang lu gua"], kata: ["oceeee", "yaa", "karanganku", "anjai"],
-    }) + "\n```";
-  };
+await cek("basa-basi: hanya daftar kata tertutup, jadi tidak bisa membawa isi obrolan", () => {
+  for (const t of ["okeeyy masama ka", "okeey kak terimakasii yaa", "owkiyyy kakk masamaa yaa", "siapp kakak 😁"]) assert.ok(D.basaBasi(t), t);
+  for (const t of ["okeey bang rudolf terimakasii", "done yaa ka omsetnya", "ok", "iyaa kak, jadi csm nya 80pcs yaa", "yang tiktok 2 kak"]) assert.ok(!D.basaBasi(t), t);
+});
+
+/** Jawaban AI tiruan untuk pemilahan: `putusan(isiChat)` -> {jenis, bukti}. */
+const pilah = (isi, putusan) => JSON.stringify({ chat: Object.fromEntries(isi.split("\n\n").map((b) => [/^\[(C\d+)\]/.exec(b)[1], putusan(b)])) });
+const RANGKUM = { arahan: ["Memanggil pelanggan \"kak\".", "Harganya selalu Rp 50.000", "bilang lu gua"], kata: ["oceeee", "yaa", "karanganku", "anjai"], nama: ["yusupp"] };
+
+await cek("pelanggan hanya bila buktinya benar-benar ditulis lawan bicara; tanda obrolan kerja menggugurkan", async () => {
+  const b = (id, nama, ...isi) => ({ id, nama, baris: isi.map(([peran, teks], i) => ({ id: id * 100 + i, peran, teks })) });
+  const chat = [
+    b(1, "Budi", [0, "sabun ini buat kulit berminyak bisa kak?"], [2, "bisaa kak"]),
+    b(2, "Karang", [0, "siap nanti dikabari"], [2, "okeey"]),
+    b(3, "Ine", [0, "kamu input order seller di dashboard ya"], [2, "omset hari ini berapa kak"]),
+    b(4, null, [2, "Ditungguin di depan ya"], [2, "tolong"]),
+    b(5, "Tes", [0, "test"], [2, "testing"]),
+  ];
+  let tanyaan = "";
+  const h = await D.pilahChat(chat, async (sistem, isi) => ((tanyaan += isi), pilah(isi, (x) => (x.includes("sabun") ? { jenis: "pelanggan", bukti: "sabun ini buat kulit berminyak bisa kak?" } : x.includes("test") ? { jenis: "pelanggan", bukti: "test" } : { jenis: "pelanggan", bukti: "saya mau beli sabunnya kak" }))));
+  assert.deepEqual([...h].sort(), [[1, 1], [2, 2], [3, 2], [4, 2], [5, 2]]);
+  assert.doesNotMatch(tanyaan, /omset|Ditungguin/, "yang jelas internal tidak dikirim ke AI");
+  assert.match(tanyaan, /nama LAWAN: Budi/);
+  assert.equal((await D.pilahChat(chat.slice(0, 1), async () => "rusak")).size, 0, "jawaban rusak = belum dinilai, bukan pelanggan");
+});
+
+await cek("chat dipilah, contoh hanya dari pelanggan dan basa-basi, nama dibuang", async () => {
+  jawabAi = (isi) => (isi.startsWith("[C1]")
+    ? pilah(isi, (b) => (b.includes("paketnya") ? { jenis: "pelanggan", bukti: "udah sampai kak paketnya" } : b.includes("berminyak") ? { jenis: "pelanggan", bukti: "bisa buat kulit berminyak?" } : { jenis: "pelanggan", bukti: "cuti gimana ya kak" }))
+    : "```json\n" + JSON.stringify({ ...RANGKUM, contoh: [idPesan["hihi oceeee kak, ditunggu repeat ordernyaa😁"]] }) + "\n```");
   const g = await G.belajarGaya(resmi.id);
-  assert.equal(minta.length, 1);
-  assert.doesNotMatch(JSON.stringify(minta[0]), /6281200000001/);
-  assert.equal(g.bahan, 5);
+  assert.doesNotMatch(JSON.stringify(minta), /6281200000001/);
   const teks = g.contoh.map((c) => c.jawab);
-  assert.equal(teks[0], "hihi oceeee kak, ditunggu repeat ordernyaa😁", "pilihan AI yang layak didahulukan");
+  assert.equal(teks[0], "hihi oceeee kak, ditunggu repeat ordernyaa😁", "pilihan AI didahulukan");
   assert.ok(teks.includes("alhamdulillah, makasii udah order kak😍"), "nama pelanggan dibuang");
   assert.doesNotMatch(teks.join("|"), /cuti|anjai|omset|tunggu sebentar/);
   assert.deepEqual([g.arahan, g.kata], [["Memanggil pelanggan \"kak\"."], ["oceeee", "yaa"]]);
   assert.deepEqual((await sql`SELECT kunci, pihak FROM percakapan ORDER BY kunci`).map((r) => [r.kunci, r.pihak]), [["beli", 1], ["beli2", 1], ["kantor", 2]]);
 });
 
+await cek("cap internal tidak pernah dicabut otomatis; hasil versi lama tidak dipakai dan dipelajari ulang", async () => {
+  await sql`UPDATE percakapan SET pihak = 2 WHERE kunci = 'beli2'`;
+  await G.belajarGaya(resmi.id, true);
+  assert.equal((await sql`SELECT pihak FROM percakapan WHERE kunci = 'beli2'`)[0].pihak, 2);
+  await sql`UPDATE percakapan SET pihak = 1 WHERE kunci = 'beli2'`;
+  await sql`UPDATE numbers SET gaya_admin = jsonb_set(gaya_admin, '{versi}', '1') WHERE id = ${resmi.id}`;
+  globalThis.__waGaya.memo.clear();
+  assert.equal(await G.gayaUntuk(resmi.id, cs.id), null);
+  assert.ok((await G.belajarGaya(resmi.id)).contoh.length, "tanpa paksa pun dipelajari ulang");
+});
+
 await cek("tanpa balasan baru tidak memanggil AI lagi; bahan baru ditahan sampai jedanya lewat", async () => {
   assert.equal(await G.belajarGaya(resmi.id), null);
   await chat("beli", "6281200000001", "Yusup", Array.from({ length: 6 }, (_, i) => [2, `makasii banyak kak ${"i".repeat(i + 1)}`]));
+  const n = minta.length;
   assert.equal(await G.belajarGaya(resmi.id), null, "belum lewat jeda");
-  assert.equal(minta.length, 1);
+  assert.equal(minta.length, n);
 });
 
 await cek("pesan sistem nomor resmi: gaya & balasan admin ikut lewat otak nomor CS; chat internal tidak", async () => {
@@ -144,7 +177,8 @@ await cek("pesan sistem nomor resmi: gaya & balasan admin ikut lewat otak nomor 
 
 await cek("jawaban AI yang rusak tidak menghapus gaya yang sudah dipelajari", async () => {
   jawabAi = () => "maaf saya tidak bisa";
-  await assert.rejects(G.belajarGaya(resmi.id, true), /tidak terbaca/);
+  await sql`UPDATE percakapan SET pihak = NULL WHERE kunci LIKE 'beli%'`;
+  await G.belajarGaya(resmi.id, true);
   assert.ok((await G.gayaUntuk(resmi.id, cs.id)).contoh.length >= 5);
 });
 
@@ -174,7 +208,7 @@ await cek("saran: lawan bicara yang dinilai internal dan belum tersimpan", async
 await cek("kontak yang tidak dibalas AI tidak ikut dikirim untuk dipelajari", async () => {
   await KT.simpanKontak(resmi.id, [{ telepon: "6281200000003", aturan: "diam" }]);
   let isi = "";
-  jawabAi = (x) => ((isi = x), '{"chat":{"C1":"pelanggan","C2":"pelanggan"},"contoh":[],"arahan":[],"kata":[]}');
+  jawabAi = (x) => ((isi += x), "{}");
   await G.belajarGaya(resmi.id, true);
   assert.match(isi, /\[C2\]/);
   assert.doesNotMatch(isi, /cuti|\[C3\]/);

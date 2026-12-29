@@ -98,6 +98,10 @@ export function buangSalamUlang(teks: string, posisi: PosisiPercakapan | undefin
 /** Kalimat penutup basa-basi ("Kalau ada yang mau ditanyakan lagi, kabari ya", "Ada lagi yang bisa aku bantu, Kak?"). */
 const PENUTUP =
   /(?:\b(?:kalau|kalo|klo|bila|jika)\b.{0,90}\b(?:kabar(?:i|in)|tanya(?:in|kan)?|chat|bilang|info(?:in|kan)?|hubungi)\b|\bada\b.{0,25}\b(?:di)?bantu\b.*\?|\bjangan\s+(?:ragu|sungkan)\b|\bada\s+(?:lagi\s+)?yang\s+(?:mau|ingin)\s+(?:di)?tanya)/iu;
+/** Yang wajib ada supaya "kalau ..., kabari ya" memang basa-basi, dan yang menandakan isinya penting (nasihat, permintaan data). */
+const TAWARAN = /\b(?:lagi|lain(?:nya)?|butuh|bingung|perlu|pertanyaan|tanya(?:-tanya)?|(?:di)?tanya\w*|(?:di)?bantu\w*|ragu|sungkan)\b/iu;
+const PENTING = /\b(?:dokter|ahli|iritasi|gatal|perih|merah|alergi|foto(?:nya)?|video(?:nya)?|bukti|alamat(?:nya)?|nomor(?:nya)?|resi(?:nya)?|email(?:nya)?|transfer|bayar|kode|stok|order|pesan(?:an|annya)?)\b/iu;
+const basaBasiPenutup = (k: string): boolean => PENUTUP.test(k) && TAWARAN.test(k) && !PENTING.test(k) && !/https?:|\d/.test(k);
 const KALIMAT = /[^.!?\n]+(?:[.!?]+|\n+|$)[\s\p{Extended_Pictographic}\u{FE0F}\u{200D}]*/gu;
 const emojiAkhir = (t: string): string | null => /(\p{Extended_Pictographic})\u{FE0F}?[\s.!]*$/u.exec(t.trimEnd())?.[1] ?? null;
 
@@ -108,10 +112,10 @@ const emojiAkhir = (t: string): string | null => /(\p{Extended_Pictographic})\u{
  */
 export function buangBasaBasiUlang(teks: string, lalu: readonly string[]): string {
   let hasil = teks;
-  if (lalu.slice(0, 4).some((t) => PENUTUP.test(t))) {
+  if (lalu.slice(0, 4).some((t) => (t.match(KALIMAT) ?? []).some(basaBasiPenutup))) {
     const bagian = hasil.match(KALIMAT) ?? [];
     const akhir = bagian.at(-1);
-    if (bagian.length > 1 && akhir && PENUTUP.test(akhir) && !/https?:|\d/.test(akhir)) {
+    if (bagian.length > 1 && akhir && basaBasiPenutup(akhir)) {
       const sisa = hasil.slice(0, hasil.length - akhir.length).trimEnd();
       if (sisa.length >= 8) hasil = sisa;
     }
