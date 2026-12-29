@@ -28,6 +28,7 @@ import {
   type KredSw,
   ajukanTemplatSw,
   cariTemplatSw,
+  catatPakai,
   ajukanUlangSw,
   cekTemplatSw,
   daftarWebhookSw,
@@ -152,6 +153,7 @@ interface Keadaan {
   timer: ReturnType<typeof setInterval> | null;
   /** Cek berkala nomor SendWia: template yang menunggu Meta & nomor yang terputus. */
   timerSw?: ReturnType<typeof setInterval> | null;
+  kaitCrm?: KaitCrmSw | null;
 }
 const g = globalThis as unknown as { __waResmi?: Keadaan };
 const st: Keadaan = (g.__waResmi ??= {
@@ -1064,6 +1066,43 @@ export async function hapusTemplat(numberId: number, nama: string): Promise<void
 
 const kredSw = (k: Kred): KredSw => ({ numberId: k.numberId, akun: k.pnid, apiKey: k.token });
 
+/**
+ * Kait CRM internal (crm-wa.ts) saat CRM memakai nomor yang sama dengan nomor CS: event webhook dan kiriman nomor ini
+ * ikut dicatat di Inbox CRM. Tidak pernah menunda atau menggagalkan jalur utamanya.
+ */
+export interface KirimanSw {
+  telepon: string;
+  waId: string;
+  jenis: string;
+  teks: string;
+  mediaUrl: string | null;
+}
+export interface KaitCrmSw {
+  event: (numberId: number, type: string, d: Record<string, unknown>) => Promise<void>;
+  terkirim: (numberId: number, k: KirimanSw) => Promise<void>;
+}
+export function pasangKaitCrmSw(k: KaitCrmSw): void {
+  st.kaitCrm = k;
+}
+function kabariCrm(kerja: (k: KaitCrmSw) => Promise<void>): void {
+  if (st.kaitCrm) void kerja(st.kaitCrm).catch((e) => console.error("[wa-resmi] kait CRM gagal:", e instanceof Error ? e.message : e));
+}
+
+/** Sambungan SendWia sebuah nomor (dari memori, sesudah muatResmi); null = nomor ini tidak memakai SendWia. */
+export function sambunganSw(numberId: number): (KredSw & { sesi: string; nomor: string; nama: string; sejak: number }) | null {
+  const k = [...st.perSesi.values()].find((x) => x.numberId === numberId);
+  if (k?.penyedia !== "sendwia" || !k.nomorTampil) return null;
+  return { ...kredSw(k), sesi: k.sesi, nomor: k.nomorTampil, nama: k.namaTampil ?? k.label, sejak: Math.floor(k.sejak / 1000) };
+}
+
+/** Pesan nomor ini yang dikirim langsung lewat SendWia (CRM): pemakaian bulanan & kuota penerima template ikut terhitung. */
+export async function catatKirimanCrm(numberId: number, telepon: string, templat: boolean, biaya: number): Promise<void> {
+  const k = [...st.perSesi.values()].find((x) => x.numberId === numberId);
+  if (!k) return;
+  await catatPakai(numberId, templat ? "templat" : "layanan", biaya);
+  if (templat) await catatKirimanTemplat(k.waba, telepon);
+}
+
 /** Nomor terputus di SendWia: tandai (antrean menunggu) dan periksa lagi lewat cek berkala. */
 function catatGagalSw(k: Kred, e: unknown): never {
   if (e instanceof WaError && /tidak terhubung di SendWia/.test(e.message)) {
@@ -1077,6 +1116,9 @@ async function kirimLewatSw(k: Kred, alamat: string, badan: Record<string, unkno
   const to = tujuan(alamat);
   const { waId } = await kirimSw(kredSw(k), { to, ...badan }, "layanan").catch((e) => catatGagalSw(k, e));
   padaId?.(waId);
+  const jenis = String(badan.type);
+  const isi = badan[jenis] as { body?: string; caption?: string; link?: string } | undefined;
+  kabariCrm((c) => c.terkirim(k.numberId, { telepon: to, waId, jenis, teks: isi?.body ?? isi?.caption ?? "", mediaUrl: isi?.link ?? null }));
   return waId;
 }
 
@@ -1127,6 +1169,7 @@ async function templatSw(k: Kred, alamat: string, t: TemplatKirim, padaId?: (id:
   );
   padaId?.(waId);
   await catatKirimanTemplat(k.waba, to).catch(() => {});
+  kabariCrm((c) => c.terkirim(k.numberId, { telepon: to, waId, jenis: "template", teks: teksTemplat(r.isi, nilaiTemplat(r.isi, t.variabel), r.ekstra), mediaUrl: null }));
   return waId;
 }
 
@@ -1174,6 +1217,8 @@ export async function terimaWebhookSendwia(kunci: string, body: string, tanda: s
   const d = ev?.data;
   // Akun SendWia yang sama bisa punya nomor lain: hanya nomor ini yang diproses.
   if (!d || typeof d !== "object" || (d.account_id !== undefined && d.account_id !== k.pnid)) return 200;
+  const jenisEvent = ev.type ?? "";
+  kabariCrm((c) => c.event(k.numberId, jenisEvent, d));
   switch (ev.type) {
     case "message.received":
       masukSw(k, d);

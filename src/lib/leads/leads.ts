@@ -373,6 +373,7 @@ export async function sambungDariServer(): Promise<void> {
     return;
   }
   await siapkanFollowup();
+  await (await import("../crm-wa")).ikutNomorCs();
 }
 
 /** Follow-up nomor CS memakai nomor & kunci yang sama: templatenya diajukan dan rem dari masa scan QR dilepas sekali. */

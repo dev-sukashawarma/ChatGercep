@@ -3,7 +3,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { batasPertama, satuCrm } from "./crm";
 import { kodeBayar } from "./tautan-bayar";
 import { ALAMAT_BAYAR, KODE_TANPA_PAKET } from "./tautan-bayar-def";
-import { JEDA_HUBUNGI_HARI, awalHariWib, chatPertama, statusTombol, teleponSah } from "./crm-def";
+import { JEDA_HUBUNGI_HARI, KEADAAN_CRM, awalHariWib, chatPertama, statusTombol, teleponSah } from "./crm-def";
 import {
   type ChatCrm,
   type DataInbox,
@@ -36,13 +36,19 @@ import { PenggunaError } from "./pengguna";
 import { dekripsiKredensial, enkripsiKredensial, samarkan } from "./rahasia";
 import { GalatSendwia, jelaskan, sendwia, tandaSahSendwia } from "./sendwia";
 import { siapkanNomorCrm, nomorById } from "./numbers";
+import { type KirimanSw, alasanKuota, catatKirimanCrm, muatResmi, pasangKaitCrmSw, sambunganSw } from "./wa-resmi";
 import { POLA_STOP, POLA_STOP_PENDEK } from "./followup-def";
 import { type Foto, MAKS_FOTO_BYTE, MIME_FOTO } from "./types";
 import { type Audio, type JalurLuar, MAKS_SUARA, WaError, ackDariLuar, digitWa, kabariDariLuar, pasangJalurLuar } from "./wa";
 
 /**
- * WhatsApp resmi untuk CRM internal lewat SendWia: satu nomor Official milik ChatGerCep, terpisah dari nomor pelanggan dan
- * nomor CS/GercepBot.
+ * WhatsApp resmi untuk CRM internal lewat SendWia.
+ *
+ * Dua keadaan:
+ *   - Bersama (pilihan pemilik, 2026-12-29): nomor CS/GercepBot sudah memakai SendWia, jadi CRM memakai nomor, API key, dan
+ *     saldo yang sama. Kuncinya hanya di .env server. Balasan pelanggan dilayani jalur GercepBot seperti chat lain; di sini
+ *     hanya dicatat ke Inbox untuk orang yang disapa CRM (kait wa-resmi.ts). Sambungan lama dilepas sekali (ikutNomorCs).
+ *   - Terpisah: nomor CS masih scan QR dan CRM punya nomor Official sendiri. Catatan di bawah ini tentang keadaan itu.
  *
  * - Chat pertama dikirim otomatis (crm-wa-otomatis.ts) memakai template per keadaan akun (crm-wa-def.ts). Jeda per akun
  *   diperiksa di dalam transaksi berkunci, jadi satu akun tidak pernah disapa dua kali.
@@ -62,6 +68,10 @@ import { type Audio, type JalurLuar, MAKS_SUARA, WaError, ackDariLuar, digitWa, 
 const KUNCI_KRED = "crm_wa_kredensial";
 const KUNCI_TEMPLAT = "crm_wa_templat";
 const KUNCI_PINDAH = "crm_wa_pindah";
+/** Id template milik satu akun SendWia tidak berlaku di akun lain, jadi catatan nomor bersama disimpan terpisah. */
+const KUNCI_TEMPLAT_BERSAMA = "crm_wa_templat_cs";
+/** Sambungan nomor CRM terpisah yang sudah dilepas (terenkripsi), kalau-kalau perlu dikembalikan. */
+const KUNCI_KRED_LAMA = "crm_wa_kredensial_lama";
 
 interface Kred {
   apiKey: string;
@@ -75,6 +85,8 @@ interface Kred {
   sejak: number;
   /** Baris numbers milik nomor ini (riwayat AI & pengaturannya). */
   numberId?: number;
+  /** true = nomor CS/GercepBot; webhook dan AI-nya diurus wa-resmi.ts. */
+  bersama?: boolean;
 }
 
 export interface TemplatTersimpan {
@@ -95,11 +107,14 @@ interface Memori {
   /** Status yang datang lewat webhook sebelum id pesannya sempat disimpan. */
   statusDini: Map<string, { status: StatusPesanCrm; galat: string | null }>;
   /** Nomor resmi yang sedang tersambung (dibaca wa.ts & bridge.ts tiap pesan, tanpa I/O). */
-  nomor?: { id: number; sesi: string; wa: string; nama: string; sejak: number } | null;
+  nomor?: { id: number; sesi: string; wa: string; nama: string; sejak: number; bersama?: boolean } | null;
   konteks?: Map<number, { pada: number; teks: string | null }>;
   rantai?: Promise<void>;
   /** Cek status template berikutnya (ms). */
   cekTemplatPada?: number;
+  /** ikutNomorCs yang sedang berjalan & berapa kali template sudah dicoba diajukan otomatis. */
+  ikut?: Promise<void> | null;
+  ajuOtomatis?: number;
 }
 const g = globalThis as unknown as { __crmWa?: Memori };
 const m: Memori = (g.__crmWa ??= { versi: 0, awal: randomBytes(4).toString("hex"), saldo: null, statusDini: new Map() });
@@ -108,7 +123,24 @@ export const versiInbox = (): string => `${m.awal}-${m.versi}`;
 
 // ---------- Sambungan ----------
 
+/** Nomor CS yang sudah memakai SendWia; null = CRM memakai nomornya sendiri. Dari memori, tanpa jaringan. */
+async function kredBersama(): Promise<Kred | null> {
+  await muatResmi().catch(() => {});
+  const { nomorCsChatGercep } = await import("./followup");
+  for (const id of [...(await nomorCsChatGercep())].sort((a, b) => a - b)) {
+    const s = sambunganSw(id);
+    if (!s) continue;
+    if (m.nomor?.id !== s.numberId || !m.nomor.bersama) m.saldo = null;
+    m.nomor = { id: s.numberId, sesi: s.sesi, wa: s.nomor, nama: s.nama, sejak: s.sejak * 1000, bersama: true };
+    return { apiKey: s.apiKey, uji: false, akun: s.akun, nama: s.nama, nomor: s.nomor, webhookId: null, webhookRahasia: "", webhookKunci: "", sejak: s.sejak, numberId: s.numberId, bersama: true };
+  }
+  if (m.nomor?.bersama) m.nomor = null;
+  return null;
+}
+
 async function kred(): Promise<Kred | null> {
+  const bersama = await kredBersama();
+  if (bersama) return bersama;
   const s = await getSetting(KUNCI_KRED);
   if (!s) return null;
   try {
@@ -142,6 +174,7 @@ const EVENT = ["message.received", "message.status", "message.failed", "message.
 
 /** Periksa key, pilih nomor Official, dan daftarkan webhook. Nomor lebih dari satu: `akunId` menentukan. */
 export async function sambungkan(apiKeyMentah: string, akunId?: string): Promise<{ nama: string; nomor: string; pilihan?: { id: string; nama: string; nomor: string }[] }> {
+  if (await kredBersama()) throw new PenggunaError("CRM sudah memakai nomor GercepBot. API key-nya diatur di server.");
   const apiKey = apiKeyMentah.trim();
   if (!/^swk_[A-Za-z0-9_-]{8,200}$/.test(apiKey)) throw new PenggunaError("API key SendWia harus diawali swk_.");
   const [saya, akun] = await Promise.all([
@@ -158,6 +191,9 @@ export async function sambungkan(apiKeyMentah: string, akunId?: string): Promise
 
   const waId = (pilih.phone_number ?? "").replace(/\D/g, "");
   if (!teleponSah(waId)) throw new PenggunaError("Nomor Official ini belum selesai didaftarkan di SendWia.");
+  // Dipasang sebagai nomor terpisah, nomor CS akan kehilangan wa_id-nya (siapkanNomorCrm).
+  const cs = await nomorCs();
+  if (cs && (await nomorById(cs))?.wa_id === waId) throw new PenggunaError("Nomor ini nomor CS ChatGerCep. Pindahkan nomor CS ke WhatsApp resmi, lalu CRM ikut memakainya otomatis.");
   const lama = await kred();
   const webhookKunci = randomBytes(24).toString("base64url");
   const w = await sendwia<{ data?: { id?: string; initial_secret?: string } }>(apiKey, "POST", "/webhooks", {
@@ -191,6 +227,7 @@ export async function sambungkan(apiKeyMentah: string, akunId?: string): Promise
 /** Lepas sambungan. Riwayat chat tetap ada; nomor di SendWia tidak disentuh. */
 export async function putuskan(): Promise<void> {
   const k = await kred();
+  if (k?.bersama) throw new PenggunaError("CRM memakai nomor GercepBot, jadi tidak bisa diputuskan dari sini.");
   await setSetting(KUNCI_KRED, "");
   await setSetting(KUNCI_TEMPLAT, "");
   m.saldo = null;
@@ -207,6 +244,7 @@ async function nomorCs(): Promise<number | null> {
 /** Muat nomor resmi ke memori; dipanggil saat server mulai dan setelah (sambung ulang). Otak nomor CS ikut disegarkan. */
 export async function muatCrmWa(): Promise<void> {
   const k = await kred();
+  if (k?.bersama) return; // m.nomor sudah diisi kredBersama; baris numbers milik GercepBot tidak disentuh
   if (!k?.nomor) {
     m.nomor = null;
     return;
@@ -215,6 +253,41 @@ export async function muatCrmWa(): Promise<void> {
   if (k.numberId !== n.id) await setSetting(KUNCI_KRED, enkripsiKredensial(JSON.stringify({ ...k, numberId: n.id })));
   m.nomor = { id: n.id, sesi: n.sesi, wa: k.nomor, nama: k.nama, sejak: Date.now() };
 }
+
+/**
+ * Nomor CS memakai SendWia: CRM pindah ke nomor itu. Sambungan nomor CRM yang lama dilepas sekali (disimpan terenkripsi di
+ * KUNCI_KRED_LAMA) dan rem dari nomor lama ikut dilepas; sakelar sapaan otomatis tidak disentuh. Template sapaan yang belum
+ * ada di akun ini diajukan. Aman dipanggil berulang.
+ */
+export function ikutNomorCs(): Promise<void> {
+  return (m.ikut ??= (async () => {
+    const k = await kredBersama();
+    if (!k) return;
+    const lama = await getSetting(KUNCI_KRED);
+    if (lama) {
+      await setSetting(KUNCI_KRED_LAMA, lama);
+      await setSetting(KUNCI_KRED, "");
+      await setSetting(KUNCI_TEMPLAT, "");
+      await (await import("./crm-wa-otomatis")).lepasRemResmi();
+      try {
+        const l = JSON.parse(dekripsiKredensial(lama)) as Kred;
+        if (l.webhookId) await sendwia(l.apiKey, "DELETE", `/webhooks/${encodeURIComponent(l.webhookId)}`);
+      } catch (e) {
+        console.warn("[crm-wa] webhook nomor CRM lama tidak tercabut:", e instanceof Error ? e.message : e);
+      }
+      console.info("[crm-wa] CRM pindah ke nomor CS");
+    }
+    const peta = await petaTemplat();
+    if ((m.ajuOtomatis ?? 0) >= MAKS_AJU_OTOMATIS || KEADAAN_CRM.every((kd) => peta[kd])) return;
+    m.ajuOtomatis = (m.ajuOtomatis ?? 0) + 1;
+    const r = await ajukanTemplat(true);
+    console.info(`[crm-wa] ${r.diajukan} template sapaan diajukan ke Meta${r.gagal.length ? `, ${r.gagal.length} belum diterima: ${r.gagal.join("; ")}` : ""}`);
+  })()
+    .catch((e) => console.error("[crm-wa] ikut nomor CS:", e instanceof Error ? e.message : e))
+    .finally(() => (m.ikut = null)));
+}
+/** Yang gagal diajukan dicoba lagi tiap JEDA_CEK_TEMPLAT_MS, sebanyak ini sejak server mulai. */
+const MAKS_AJU_OTOMATIS = 5;
 
 export interface StatusAiCrm {
   /** Nama nomor CS yang melanjutkan chat (dan pengetahuannya dipakai AI); null = belum ada. */
@@ -229,6 +302,7 @@ export async function setPindah(aktif: boolean): Promise<void> {
 export async function statusAiCrm(): Promise<StatusAiCrm | null> {
   const n = m.nomor ? await nomorById(m.nomor.id) : undefined;
   if (!n) return null;
+  if (m.nomor?.bersama) return { otak: n.label, pindah: false };
   const otak = n.otak_dari ? await nomorById(n.otak_dari) : undefined;
   return { otak: otak?.wa_id ? otak.label : null, pindah: await modePindah() };
 }
@@ -252,6 +326,8 @@ export interface StatusCrmWa {
   saldo: number | null;
   /** null = SendWia tidak menjawab. */
   terhubung: boolean | null;
+  /** Memakai nomor & API key GercepBot. */
+  bersama: boolean;
 }
 export async function statusCrmWa(): Promise<StatusCrmWa | null> {
   const k = await kred();
@@ -265,14 +341,17 @@ export async function statusCrmWa(): Promise<StatusCrmWa | null> {
     sejak: k.sejak,
     saldo: s,
     terhubung: a ? (a.data ?? []).some((x) => x.id === k.akun && x.status === "connected") : null,
+    bersama: !!k.bersama,
   };
 }
 
 // ---------- Template ----------
 
+const kunciTemplat = async (): Promise<string> => ((await kredBersama()) ? KUNCI_TEMPLAT_BERSAMA : KUNCI_TEMPLAT);
+
 export async function petaTemplat(): Promise<PetaTemplat> {
   try {
-    const peta = JSON.parse((await getSetting(KUNCI_TEMPLAT)) || "{}") as PetaTemplat;
+    const peta = JSON.parse((await getSetting(await kunciTemplat())) || "{}") as PetaTemplat;
     for (const k of KODE_TEMPLAT) if (peta[k] && peta[k].meta !== TEMPLAT_SEMUA[k].metaNama) delete peta[k];
     return peta;
   } catch {
@@ -298,7 +377,7 @@ export async function sinkronTemplat(): Promise<PetaTemplat> {
     if (kd && Number.isInteger(t.id)) peta[kd] = simpanBentuk(t, TEMPLAT_SEMUA[kd].metaNama);
   }
   Object.assign(peta, await statusDariMeta(k, peta));
-  await setSetting(KUNCI_TEMPLAT, JSON.stringify(peta));
+  await setSetting(await kunciTemplat(), JSON.stringify(peta));
   return peta;
 }
 
@@ -326,26 +405,30 @@ export async function segarkanTemplatMenunggu(): Promise<boolean> {
   m.cekTemplatPada = Date.now() + JEDA_CEK_TEMPLAT_MS;
   const k = await kred();
   if (!k) return false;
+  if (k.bersama) await ikutNomorCs();
   const baru = await statusDariMeta(k, await petaTemplat());
   // Dibaca ulang: pengajuan bisa berjalan selagi Meta ditanya, dan hasilnya tidak boleh tertimpa.
   const peta = await petaTemplat();
   const berganti = KODE_TEMPLAT.filter((kd) => baru[kd] && peta[kd]?.id === baru[kd].id && peta[kd].status !== baru[kd].status);
   if (!berganti.length) return false;
   for (const kd of berganti) peta[kd] = baru[kd];
-  await setSetting(KUNCI_TEMPLAT, JSON.stringify(peta));
+  await setSetting(await kunciTemplat(), JSON.stringify(peta));
   return true;
 }
 
-/** Ajukan template yang belum ada ke Meta, dan ajukan ulang yang ditolak/draf. Satu gagal tidak menghentikan yang lain. */
-export async function ajukanTemplat(): Promise<{ diajukan: number; gagal: string[] }> {
+/**
+ * Ajukan template yang belum ada ke Meta, dan (kecuali hanyaBaru) ajukan ulang yang ditolak/draf. Satu gagal tidak
+ * menghentikan yang lain. Nomor bersama hanya butuh template sapaan: follow-up-nya memakai template GercepBot sendiri.
+ */
+export async function ajukanTemplat(hanyaBaru = false): Promise<{ diajukan: number; gagal: string[] }> {
   const k = await wajibKred();
   const peta = await sinkronTemplat();
   let diajukan = 0;
   const gagal: string[] = [];
-  for (const kd of KODE_TEMPLAT) {
+  for (const kd of k.bersama ? KEADAAN_CRM : KODE_TEMPLAT) {
     const t = TEMPLAT_SEMUA[kd];
     const ada = peta[kd];
-    if (ada && !["REJECTED", "DRAFT"].includes(ada.status.toUpperCase())) continue;
+    if (ada && (hanyaBaru || !["REJECTED", "DRAFT"].includes(ada.status.toUpperCase()))) continue;
     try {
       const r = ada
         ? await sendwia<{ data?: TemplatSendwia }>(k.apiKey, "POST", `/templates/${ada.id}/submit`, { account: k.akun, category: t.kategori })
@@ -372,7 +455,7 @@ export async function ajukanTemplat(): Promise<{ diajukan: number; gagal: string
       gagal.push(`${t.nama}: ${e instanceof PenggunaError ? e.message : "gagal diajukan"}`);
     }
   }
-  await setSetting(KUNCI_TEMPLAT, JSON.stringify(peta));
+  await setSetting(await kunciTemplat(), JSON.stringify(peta));
   return { diajukan, gagal };
 }
 
@@ -403,6 +486,8 @@ export async function pratinjauTemplat(userId: number): Promise<PratinjauTemplat
   const dasar = { keadaan: b.keadaan, nama: b.nama || b.email, telepon, isi, footer: FOOTER_TEMPLAT, tombol, uji: k.uji };
   const kosong = { harga: null, gratis: false, saldo: null };
   if (!templat) return { ...dasar, ...kosong, boleh: false, kode: "template_missing", alasan: "Template untuk keadaan ini belum diajukan. Ajukan dulu di tab WhatsApp resmi." };
+  const kuota = k.bersama ? await alasanKuota(k.numberId!) : null;
+  if (kuota) return { ...dasar, ...kosong, boleh: false, kode: "rate_kuota", alasan: kuota };
   const r = await sendwia<{ data?: Preflight }>(k.apiKey, "POST", "/messages/preflight", { from: k.akun, to: telepon, type: "template", template_id: templat.id, components: komponen });
   const p = r.data ?? {};
   const harga = Number.isFinite(Number(p.price?.total)) && p.price?.total != null ? Math.ceil(Number(p.price.total)) : null;
@@ -436,6 +521,16 @@ export async function kirimTemplat(admin: { id: number } | null, userId: number,
   const batas = await batasPertama();
   const kini = sekarang();
   const pertama = chatPertama(b.sumber);
+  if (!admin && k.bersama) {
+    // Nomornya juga dipakai mengobrol: yang sedang chat dengan GercepBot atau pernah memintanya berhenti tidak disapa.
+    const sql = await db();
+    const [r] = await sql<{ stop: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM followup_stop s WHERE s.kunci = p.kunci) AS stop FROM percakapan p
+       WHERE p.number_id = ${k.numberId!} AND p.telepon = ${telepon}
+         AND (p.terakhir_pada > ${kini - JEDA_HUBUNGI_HARI * 86400} OR EXISTS (SELECT 1 FROM followup_stop s WHERE s.kunci = p.kunci))
+       ORDER BY stop DESC LIMIT 1`;
+    if (r) throw new PenggunaError(r.stop ? "Ia meminta tidak dihubungi lagi." : "Nomor ini masih dalam percakapan dengan GercepBot.");
+  }
 
   const catat = await transaksi(async (tx) => {
     // Dua staf (atau dua tab) bersamaan: jeda per akun dan kuota per staf diperiksa berurutan.
@@ -571,8 +666,10 @@ async function kirimDanCatat(k: Kred, pesanId: number, kunci: string, badan: Rec
     const dini = waId ? m.statusDini.get(waId) : undefined;
     if (waId) m.statusDini.delete(waId);
     const status: StatusPesanCrm = dini?.status ?? "terkirim";
-    await sql`UPDATE crm_wa_pesan SET wa_id = ${waId}, status = ${status}, galat = ${dini?.galat ?? null}, biaya = ${Math.round(Number(r.data?.charge?.total ?? 0)) || 0} WHERE id = ${pesanId}`;
+    const biaya = Math.round(Number(r.data?.charge?.total ?? 0)) || 0;
+    await sql`UPDATE crm_wa_pesan SET wa_id = ${waId}, status = ${status}, galat = ${dini?.galat ?? null}, biaya = ${biaya} WHERE id = ${pesanId}`;
     m.saldo = null;
+    if (k.bersama) await catatKirimanCrm(k.numberId!, String(badan.to), badan.type === "template", biaya).catch((e) => console.error("[crm-wa] pemakaian tidak tercatat:", e instanceof Error ? e.message : e));
     return waId;
   } catch (e) {
     const pasti = e instanceof GalatSendwia && e.pasti;
@@ -593,6 +690,9 @@ async function kirimDanCatat(k: Kred, pesanId: number, kunci: string, badan: Rec
 }
 
 // ---------- Inbox ----------
+
+/** AI diam di chat yang dibalas staf dari Inbox (sama dengan jeda nomor CRM terpisah, siapkanNomorCrm). */
+const JEDA_STAF_DTK = 1800;
 
 /** Balasan teks bebas: hanya dalam 24 jam sejak pelanggan terakhir chat. */
 export async function balasChat(admin: { id: number }, chatId: number, teksMentah: string, kunci: string): Promise<void> {
@@ -617,6 +717,8 @@ export async function balasChat(admin: { id: number }, chatId: number, teksMenta
   if (!catat) return;
   const waId = await kirimDanCatat(k, catat.id, kunci, { from: k.akun, to: catat.telepon, type: "text", text: { body: teks }, max_charge_idr: MAKS_BIAYA_BALASAN });
   await ambilAlih(catat.telepon, waId ?? `crm:${catat.id}`, teks);
+  // Jeda GercepBot hanya beberapa detik; staf yang membalas dari Inbox tidak boleh disela AI.
+  if (k.bersama && m.nomor) await (await import("./bridge")).jedaChatAlamat(m.nomor.sesi, `${catat.telepon}@s.whatsapp.net`, sekarang() + JEDA_STAF_DTK);
 }
 
 /** Staf membalas (Inbox, HP, atau dasbor SendWia): sama dengan pemilik membalas dari HP, AI diam dulu di chat itu. */
@@ -670,7 +772,7 @@ const media = async (alamat: string, jenis: "image" | "video" | "document", data
   kirimAi(alamat, jenis, caption, { [jenis]: { link: await unggah(data, mime, nama), ...(caption ? { caption } : {}) } }, padaId);
 
 const jalurSendwia: JalurLuar = {
-  punya: (nama) => !!m.nomor && m.nomor.sesi === nama,
+  punya: (nama) => !!m.nomor && !m.nomor.bersama && m.nomor.sesi === nama,
   info: () => ({ status: "WORKING", waId: m.nomor?.wa ?? null, nama: m.nomor?.nama ?? null, alasan: null }),
   kesehatan: () => ({ stabilMs: 24 * 3600_000, bahaya: null }),
   kirimTeks: (_n, alamat, isi, padaId, kutipId) => kirimAi(alamat, "text", isi, { text: { body: isi }, ...(kutipId ? { context: { message_id: kutipId } } : {}) }, padaId),
@@ -705,7 +807,45 @@ async function konteksBalasan(telepon: string): Promise<string | null> {
 export async function mulaiCrmWa(): Promise<void> {
   const { pasangKaitResmi } = await import("./bridge");
   pasangKaitResmi({ nomor: () => (m.nomor ? { id: m.nomor.id, wa: m.nomor.wa } : null), konteks: konteksBalasan });
+  pasangKaitCrmSw({ event: eventBersama, terkirim: kirimanBersama });
   await muatCrmWa();
+  await ikutNomorCs();
+}
+
+// ---------- Nomor bersama: chat GercepBot yang dibuka CRM ikut tampil di Inbox ----------
+
+const nomorBersama = (numberId: number): boolean => !!m.nomor?.bersama && m.nomor.id === numberId;
+/** Hanya orang yang pernah disapa CRM; chat GercepBot lain tidak masuk Inbox. */
+async function chatCrm(telepon: string | null): Promise<number | null> {
+  if (!telepon) return null;
+  const sql = await db();
+  const [c] = await sql<{ id: number }[]>`SELECT id FROM crm_wa_chat WHERE telepon = ${telepon}`;
+  return c?.id ?? null;
+}
+
+async function eventBersama(numberId: number, type: string, d: Record<string, unknown>): Promise<void> {
+  if (!nomorBersama(numberId)) return;
+  if (type === "message.received" && !(await chatCrm(teleponSah(teks(d.from, 40))))) return;
+  if (type.startsWith("message.sent_") && !(await chatCrm(teleponSah(teks(d.to, 40))))) return;
+  await prosesEvent(type, d);
+}
+
+/** Balasan AI, follow-up, dan pesan lain yang dikirim jalur GercepBot. */
+async function kirimanBersama(numberId: number, p: KirimanSw): Promise<void> {
+  if (!nomorBersama(numberId)) return;
+  const id = await chatCrm(teleponSah(p.telepon));
+  if (!id) return;
+  const kini = sekarang();
+  await transaksi(async (tx) => {
+    const dini = m.statusDini.get(p.waId);
+    m.statusDini.delete(p.waId);
+    const [baru] = await tx`
+      INSERT INTO crm_wa_pesan(chat_id, masuk, wa_id, jenis, teks, media_url, status, galat, otomatis, pada)
+      VALUES (${id}, false, ${p.waId}, ${p.jenis}, ${p.teks}, ${mediaSah(p.mediaUrl)}, ${dini?.status ?? "terkirim"}, ${dini?.galat ?? null}, true, ${kini})
+      ON CONFLICT (wa_id) DO NOTHING RETURNING id`;
+    if (baru) await tx`UPDATE crm_wa_chat SET terakhir_pada = ${kini}, terakhir_teks = ${ringkas(p.jenis, p.teks)}, terakhir_masuk = false WHERE id = ${id}`;
+  });
+  berubah();
 }
 
 export async function tandaiDibaca(chatId: number): Promise<void> {
@@ -773,13 +913,18 @@ export async function terimaWebhookCrm(kunci: string, body: string, tanda: strin
   const d = ev?.data;
   // Akun SendWia yang sama bisa punya nomor lain (Unofficial): hanya nomor CRM yang diproses.
   if (!d || typeof d !== "object" || (d.account_id !== undefined && d.account_id !== k.akun)) return 200;
-  switch (ev.type) {
+  await prosesEvent(ev.type ?? "", d);
+  return 200;
+}
+
+async function prosesEvent(type: string, d: Record<string, unknown>): Promise<void> {
+  switch (type) {
     case "message.received":
       await pesanMasuk(d);
       break;
     case "message.status":
     case "message.failed":
-      await statusPesan(d, ev.type === "message.failed" ? "gagal" : statusDariSendwia(d.status));
+      await statusPesan(d, type === "message.failed" ? "gagal" : statusDariSendwia(d.status));
       break;
     case "message.sent_from_phone":
     case "message.sent_by_agent":
@@ -790,14 +935,13 @@ export async function terimaWebhookCrm(kunci: string, body: string, tanda: strin
       const tel = teleponSah(teks(d.phone, 40));
       if (tel) {
         const sql = await db();
-        const stop = ev.type === "contact.opted_out";
+        const stop = type === "contact.opted_out";
         await sql`UPDATE crm_wa_chat SET berhenti = ${stop}, stop_pada = ${stop ? sekarang() : null} WHERE telepon = ${tel}`;
         berubah();
       }
       break;
     }
   }
-  return 200;
 }
 
 async function pesanMasuk(d: Record<string, unknown>): Promise<void> {
@@ -845,8 +989,10 @@ async function pesanMasuk(d: Record<string, unknown>): Promise<void> {
   if (!hasil) return;
   berubah();
   // Balasan atas follow-up: rangkaiannya berhenti sekarang juga, sebelum penjadwal sempat mengirim pesan berikutnya.
-  await import("./followup").then((f) => f.balasanResmi(tel, tolak)).catch((e) => console.error("[crm-wa] follow-up tidak terhenti:", e instanceof Error ? e.message : e));
-  if (m.nomor && !berhenti) {
+  // Nomor bersama: jalur GercepBot sendiri yang menghentikan follow-up dan menjawab lewat AI.
+  const bersama = !!m.nomor?.bersama;
+  if (!bersama) await import("./followup").then((f) => f.balasanResmi(tel, tolak)).catch((e) => console.error("[crm-wa] follow-up tidak terhenti:", e instanceof Error ? e.message : e));
+  if (m.nomor && !bersama && !berhenti) {
     const alamat = `${tel}@s.whatsapp.net`;
     const mime = teks(d.media_mime, 100).split(";")[0].trim();
     const sesi = m.nomor.sesi;
@@ -948,7 +1094,7 @@ async function statusPesan(d: Record<string, unknown>, status: StatusPesanCrm | 
   if (!statusNaik(p.status, status)) return;
   await sql`UPDATE crm_wa_pesan SET status = ${status}, galat = ${galat} WHERE id = ${p.id} AND status = ${p.status}`;
   berubah();
-  if (m.nomor) ackDariLuar(m.nomor.sesi, waId, ACK[status]);
+  if (m.nomor && !m.nomor.bersama) ackDariLuar(m.nomor.sesi, waId, ACK[status]);
 }
 
 /** Chat yang diketik staf di HP atau dasbor SendWia: dicatat supaya riwayat di CRM lengkap. */
@@ -972,5 +1118,5 @@ async function pesanKeluarLuar(d: Record<string, unknown>): Promise<void> {
   });
   if (!masuk) return;
   berubah();
-  await ambilAlih(tel, id, isi);
+  if (!m.nomor?.bersama) await ambilAlih(tel, id, isi);
 }
