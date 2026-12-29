@@ -27,7 +27,7 @@ export async function GET(): Promise<Response> {
 
   const isi = `# ${MEREK}
 
-> ${MEREK} adalah aplikasi WhatsApp marketing dengan AI: melayani calon pembeli 24 jam, mengirim katalog, follow-up yang sudah tanya lalu diam, dan mengingatkan order ulang. Pemilik usaha menyambungkan nomor WhatsApp yang sudah ada (WhatsApp biasa atau WhatsApp Business) lewat scan QR, mengisi Informasi Usaha (produk, harga, jam buka, FAQ, PDF), lalu AI menjawab pelanggan dalam hitungan detik hanya berdasarkan informasi itu. Produk ${PERUSAHAAN}, Indonesia.
+> ${MEREK} adalah robot closing WhatsApp, aplikasi WhatsApp marketing dengan AI: melayani calon pembeli 24 jam, mengirim katalog, follow-up yang sudah tanya lalu diam, dan mengingatkan order ulang. Pemilik usaha menyambungkan nomor WhatsApp yang sudah ada (WhatsApp biasa atau WhatsApp Business) lewat scan QR, mengisi Informasi Usaha (produk, harga, jam buka, FAQ, PDF), lalu AI menjawab pelanggan dalam hitungan detik hanya berdasarkan informasi itu. Produk ${PERUSAHAAN}, Indonesia.
 
 Situs berbahasa Indonesia di ${ASAL_SITUS}/ dan berbahasa Inggris di ${ASAL_SITUS}/eng.
 
@@ -36,7 +36,7 @@ Situs berbahasa Indonesia di ${ASAL_SITUS}/ dan berbahasa Inggris di ${ASAL_SITU
 1. Daftar akun di ${ASAL_SITUS}/daftar.
 2. Sambungkan nomor WhatsApp lewat scan QR atau kode di HP (tersambung sebagai perangkat tertaut, seperti WhatsApp Web; HP tetap bisa dipakai).
 3. Isi Informasi Usaha: unggah PDF, menu, daftar harga, atau FAQ.
-4. Coba lewat fitur Uji bot, lalu aktifkan paket langganan.
+4. Coba lewat tombol Coba tanya AI, lalu aktifkan paket langganan.
 5. AI membalas pelanggan 24 jam. Saat pemilik membalas sendiri dari HP, AI otomatis diam di chat itu.
 
 ## Fitur utama

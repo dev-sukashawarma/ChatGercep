@@ -22,10 +22,10 @@ interface Tahap {
 const tahap = (t: T): Tahap[] => [
   {
     waktu: t("Senin, dari iklan", "Monday, from an ad"),
-    judul: t("Tangkap yang datang dari iklan", "Catch every lead your ads bring in"),
+    judul: t("Balas duluan, sebelum pindah toko", "Reply first, before they move on"),
     teks: t(
-      "Anda sudah bayar untuk klik itu. AI langsung menyambut, menjawab harga dan stok, lalu menggali kebutuhannya sebelum ia pindah ke toko lain.",
-      "You already paid for that click. The AI greets them right away, answers price and stock questions, and finds out what they need before they move on to another shop.",
+      "Calon pembeli sering chat ke beberapa toko sekaligus, dan yang balas duluan yang dapat. Robot langsung menyambut, menjawab harga dan stok, lalu menggali kebutuhannya.",
+      "Buyers often message several shops at once, and the first to reply wins. The robot greets them right away, answers price and stock questions, and finds out what they need.",
     ),
     chat: [
       { teks: t("Kak, serum yang di iklan masih ada?", "Hi, is the serum from your ad still available?"), jam: "21.14" },
@@ -34,22 +34,24 @@ const tahap = (t: T): Tahap[] => [
   },
   {
     waktu: t("Dua menit kemudian", "Two minutes later"),
-    judul: t("Yakinkan dengan katalog", "Win them over with your catalog"),
+    judul: t("Jangan berhenti di “harganya segini”", "Don't stop at “here's the price”"),
     teks: t(
-      "Foto produk, brosur, video, sampai skema cicilan dikirim sendiri di saat yang tepat. Calon pembeli tidak perlu menunggu admin mencari berkas.",
-      "Product photos, brochures, videos, and payment plans go out on their own at the right moment. Buyers never wait for someone to dig up a file.",
+      "Robot menawarkan yang paling cocok, mengirim foto, brosur, sampai video, dan menjawab “kok mahal” memakai alasan yang Anda tulis sendiri: isi paket, kualitas, bonus, atau garansi.",
+      "The robot offers the best fit, sends photos, brochures, and videos, and answers “too expensive” with the reasons you wrote yourself: what's included, quality, bonuses, or warranty.",
     ),
     chat: [
       { teks: t("Berminyak, gampang jerawatan", "Oily, and I break out easily"), jam: "21.16" },
       { ai: true, teks: t("Kalau begitu lebih pas paket ini, kak. Sudah termasuk serum tadi.", "Then this set suits you better. It includes that serum too."), jam: "21.16", produk: { nama: "Acne Care Set", harga: t("Rp219.000", "$15") } },
+      { teks: t("Agak mahal ya kak", "Hmm, a bit pricey"), jam: "21.18" },
+      { ai: true, teks: t("Wajar kak nanya gitu. Isinya 3 produk dan serum Rp129.000 tadi sudah termasuk, jadi lebih hemat daripada beli satuan.", "Fair question! You get 3 products, and the $9 serum is already included, so it's cheaper than buying them one by one."), jam: "21.18" },
     ],
   },
   {
     waktu: t("Selasa, ia belum membalas", "Tuesday, still no reply"),
-    judul: t("Kejar yang tanya lalu diam", "Follow up when they go quiet"),
+    judul: t("Kejar yang bilang “nanti dulu”", "Chase the “maybe later”"),
     teks: t(
-      "Kebanyakan calon pembeli tidak beli di chat pertama. AI menyapa lagi sesuai obrolannya, paling banyak tiga kali, dan berhenti begitu dibalas.",
-      "Most buyers don't buy in the first chat. The AI follows up based on the conversation, three times at most, and stops as soon as they reply.",
+      "Yang bilang “nanti” biasanya tidak pernah ditanya lagi, padahal tinggal didorong sedikit. Robot menyapa sesuai obrolannya, paling banyak tiga kali, dan berhenti begitu dibalas.",
+      "People who say “later” rarely hear from the shop again, when all they needed was a nudge. The robot follows up based on the conversation, three times at most, and stops as soon as they reply.",
     ),
     chat: [
       { ai: true, teks: t("Kak Dita, Acne Care Set kemarin jadi diambil? Bisa bayar di tempat juga.", "Hi Dita, still want the Acne Care Set? You can pay on delivery too."), jam: "10.02" },
@@ -58,10 +60,10 @@ const tahap = (t: T): Tahap[] => [
   },
   {
     waktu: t("Lima minggu kemudian", "Five weeks later"),
-    judul: t("Ajak beli lagi", "Bring them back"),
+    judul: t("Ajak yang sudah beli, beli lagi", "Get past buyers to buy again"),
     teks: t(
-      "Pelanggan lama lebih mudah diajak beli daripada orang baru. AI mengingatkan saat waktunya order ulang, tanpa Anda mencatat satu per satu.",
-      "Past customers are easier to sell to than strangers. The AI reminds them when it's time to reorder, so you don't have to keep a list.",
+      "Pelanggan lama lebih mudah diajak beli daripada orang baru. Robot mengingatkan saat waktunya order ulang, tanpa Anda mencatat satu per satu.",
+      "Past customers are easier to sell to than strangers. The robot reminds them when it's time to reorder, so you don't have to keep a list.",
     ),
     chat: [
       { ai: true, teks: t("Kak Dita, serumnya biasanya habis minggu ini. Mau dikirim lagi ke alamat yang sama?", "Hi Dita, your serum usually runs out about now. Shall we send another to the same address?"), jam: "09.30" },

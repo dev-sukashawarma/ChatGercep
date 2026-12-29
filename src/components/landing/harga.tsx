@@ -80,7 +80,7 @@ export async function HargaLanding() {
               {[
                 t(`${angka(p.kuota_nomor, b)} nomor WhatsApp`, `${angka(p.kuota_nomor, b)} WhatsApp ${p.kuota_nomor === 1 ? "number" : "numbers"}`),
                 t(`${angka(p.kuota_balasan, b)} balasan AI/${p.durasi_hari} hari`, `${angka(p.kuota_balasan, b)} AI replies/${p.durasi_hari} days`),
-                t("Informasi Usaha & belajar dari balasanmu", "Business Info & learns from your replies"),
+                t("Informasi Usaha & belajar dari balasan Anda", "Business Info & learns from your replies"),
                 t(`Histori percakapan ${UMUR_HISTORI_HARI} hari & statistik`, `${UMUR_HISTORI_HARI}-day chat history & stats`),
               ].map((x) => (
                 <li key={x} className="flex gap-3">
@@ -148,7 +148,7 @@ export async function HargaLanding() {
                   `Jika dalam ${MASA_ID} pertama ChatGerCep tidak gercep atau tidak sesuai yang kami janjikan, `,
                   `If within the first ${MASA_EN} ChatGerCep isn't fast or isn't what we promised, `,
                 )}
-                <mark className="rounded-md bg-[#a3ff47] px-1.5 font-bold text-ink [box-decoration-break:clone]">{t("uang kamu kami kembalikan 100%.", "you get 100% of your money back.")}</mark>
+                <mark className="rounded-md bg-[#a3ff47] px-1.5 font-bold text-ink [box-decoration-break:clone]">{t("uang Anda kami kembalikan 100%.", "you get 100% of your money back.")}</mark>
               </p>
             </div>
           </div>

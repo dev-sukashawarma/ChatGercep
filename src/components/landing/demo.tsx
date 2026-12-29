@@ -48,8 +48,8 @@ const skenarioDemo = (t: T): { kunci: string; label: string; ikon: typeof Coffee
         {
           dari: "ai",
           teks: t(
-            "Siap! Ongkir ke Jl. Melati Rp8.000, estimasi 30 menit. Admin kami konfirmasi pesanannya di chat ini ya 🙏",
-            "You got it! Delivery to Melati Street is $1.50, about 30 minutes. Our team will confirm your order right here in this chat 🙏",
+            "Siap Kak! Ongkir ke Jl. Melati Rp8.000. Pembayarannya transfer ke BCA 123xxx a.n. Dapur Bu Rini ya, nanti admin kami konfirmasi di chat ini 🙏",
+            "You got it! Delivery to Melati Street is $1.50. Please transfer to our bank account 123xxx (Rini's Kitchen), and our team will confirm it in this chat 🙏",
           ),
         },
       ],
@@ -67,16 +67,16 @@ const skenarioDemo = (t: T): { kunci: string; label: string; ikon: typeof Coffee
         {
           dari: "ai",
           teks: t(
-            "Ready Kak! Runner ukuran 42 tersedia warna hitam & abu, harga Rp389.000. Gratis ongkir se-Jawa minggu ini 🚚",
-            "Yes, it's in stock! The Runner in size 42 comes in black & grey for $25. Free shipping nationwide this week 🚚",
+            "Ready Kak! Runner 42 ada warna hitam & abu, Rp389.000. Buat lari atau dipakai harian Kak?",
+            "Yes, it's in stock! The Runner in size 42 comes in black & grey for $25. For running or everyday wear?",
           ),
         },
-        { dari: "pelanggan", teks: t("Bisa COD?", "Can I pay on delivery?") },
+        { dari: "pelanggan", teks: t("Harian. Agak mahal ya kak", "Everyday. A bit pricey though") },
         {
           dari: "ai",
           teks: t(
-            "Bisa Kak, COD tersedia untuk wilayah Jabodetabek. Boleh kirim nama & alamat lengkapnya?",
-            "Sure, cash on delivery is available in the metro area. Could you send your full name and address?",
+            "Wajar Kak nanya gitu. Solnya empuk, awet buat harian, dan minggu ini gratis ongkir se-Jawa 🚚 Jadi ambil yang hitam Kak?",
+            "Fair question! The sole is cushioned and built for daily wear, and shipping is free this week 🚚 Would you like the black pair?",
           ),
         },
       ],
@@ -156,12 +156,12 @@ const langkah = (t: T) => [
   {
     ikon: Upload,
     judul: t("Isi Informasi Usaha", "Add your Business Info"),
-    teks: t("Unggah menu, harga, FAQ, atau kebijakan. AI hanya menjawab dari yang Anda berikan.", "Upload your menu, prices, FAQs, or policies. The AI answers only from what you give it."),
+    teks: t("Unggah menu, harga, promo, atau rekening. Robot hanya menjawab dari yang Anda berikan.", "Upload your menu, prices, promos, or payment details. The robot answers only from what you give it."),
   },
   {
     ikon: Bot,
-    judul: t("AI membalas", "AI replies"),
-    teks: t("Pelanggan dijawab 24/7. Begitu Anda membalas sendiri, AI otomatis diam di chat itu.", "Customers get answers 24/7. The moment you reply yourself, the AI steps back in that chat."),
+    judul: t("Robot mulai closing", "The robot starts closing"),
+    teks: t("Pelanggan dilayani 24/7. Begitu Anda membalas sendiri, robot otomatis diam di chat itu.", "Customers are served 24/7. The moment you reply yourself, the robot steps back in that chat."),
   },
 ];
 

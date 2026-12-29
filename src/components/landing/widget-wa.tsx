@@ -38,7 +38,7 @@ export function WidgetWaLanding() {
               </span>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <p className="text-[14px] font-extrabold text-white">{t("Coba Tes Bot WA", "Try the WA Bot")}</p>
+                  <p className="text-[14px] font-extrabold text-white">{t("Coba Robot Closing", "Try the Closing Robot")}</p>
                   <span className="rounded-full bg-ink-signal/15 px-2 py-0.5 text-[10.5px] font-bold text-ink-signal">
                     Online 24/7
                   </span>
@@ -158,7 +158,7 @@ export function WidgetWaLanding() {
           ) : (
             <>
               <IkonWhatsApp className="size-5" />
-              <span>{t("Coba Tes Bot WA", "Try the WA Bot")}</span>
+              <span>{t("Coba Robot Closing", "Try the Closing Robot")}</span>
             </>
           )}
         </button>

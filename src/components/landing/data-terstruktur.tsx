@@ -32,7 +32,7 @@ export async function DataSitusLanding() {
         "@type": "WebPage",
         "@id": `${url}#halaman`,
         url,
-        name: t(`${MEREK} · WhatsApp marketing dengan AI`, `${MEREK} · AI WhatsApp marketing`),
+        name: t(`${MEREK} · Robot closing WhatsApp`, `${MEREK} · WhatsApp closing robot`),
         inLanguage: b === "en" ? "en-US" : "id-ID",
         isPartOf: { "@id": ID_SITUS },
         about: { "@id": ID_APLIKASI },
@@ -86,8 +86,8 @@ export async function DataProdukLanding() {
     operatingSystem: "Web",
     inLanguage: ["id-ID", "en-US"],
     description: t(
-      `${MEREK} adalah aplikasi WhatsApp marketing dengan AI: melayani calon pembeli 24 jam, mengirim katalog, follow-up yang diam, dan mengingatkan order ulang, berdasarkan Informasi Usaha yang diisi pemilik usaha. Nomor WhatsApp biasa maupun WhatsApp Business disambungkan lewat scan QR.`,
-      `${MEREK} is an AI WhatsApp marketing app: it serves buyers 24/7, sends the catalog, follows up when they go quiet, and reminds customers to reorder, using the Business Info the owner provides. Regular WhatsApp and WhatsApp Business numbers connect with a QR scan.`,
+      `${MEREK} adalah robot closing WhatsApp, aplikasi WhatsApp marketing dengan AI: melayani calon pembeli 24 jam, mengirim katalog, follow-up yang diam, dan mengingatkan order ulang, berdasarkan Informasi Usaha yang diisi pemilik usaha. Nomor WhatsApp biasa maupun WhatsApp Business disambungkan lewat scan QR.`,
+      `${MEREK} is a WhatsApp closing robot, an AI WhatsApp marketing app: it serves buyers 24/7, sends the catalog, follows up when they go quiet, and reminds customers to reorder, using the Business Info the owner provides. Regular WhatsApp and WhatsApp Business numbers connect with a QR scan.`,
     ),
     featureList: [
       t("Balasan AI otomatis 24 jam di WhatsApp", "Automatic 24/7 AI replies on WhatsApp"),

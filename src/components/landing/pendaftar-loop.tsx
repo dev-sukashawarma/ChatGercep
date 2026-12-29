@@ -14,7 +14,7 @@ const WARNA_AVATAR = ["from-[#3ddc97] to-[#0ea5e9]", "from-[#a7f3d0] to-[#3ddc97
 /** Ajakan coba (hard selling) yang diselipkan di antara kartu pendaftar; urutannya diacak tiap kunjungan. */
 const PROMO = (t: T): { judul: string; isi: string }[] => [
   { judul: t("Beneran nggak mau coba ChatGerCep?", "Sure you don't want to try ChatGerCep?"), isi: t("Kamu santai, semua customer tetap dibalas AI.", "Relax, every customer still gets an AI reply.") },
-  { judul: t("Chat masuk jam 2 pagi?", "A chat at 2 AM?"), isi: t("AI yang balas, kamu tetap tidur nyenyak.", "AI replies, you keep sleeping.") },
+  { judul: t("Chat masuk jam 2 pagi?", "A chat at 2 AM?"), isi: t("AI yang balas, Anda tetap tidur nyenyak.", "AI replies, you keep sleeping.") },
   { judul: t("Telat balas = pembeli kabur.", "Slow reply = lost buyer."), isi: t("Biar AI balas tiap chat dalam hitungan detik.", "Let AI answer every chat in seconds.") },
   { judul: t("Masih balas chat satu-satu?", "Still replying one by one?"), isi: t("AI ChatGerCep layani semua chat sekaligus.", "ChatGerCep's AI handles them all at once.") },
   { judul: t("Pesaingmu sudah pakai AI.", "Your competitors already use AI."), isi: t("Jangan sampai pembelimu pindah ke sebelah.", "Don't let your buyers walk next door.") },

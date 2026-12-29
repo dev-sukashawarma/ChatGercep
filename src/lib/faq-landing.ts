@@ -9,8 +9,8 @@ export const faqLanding = (t: T) => [
   {
     t: t(`Apa itu ${MEREK}?`, `What is ${MEREK}?`),
     j: t(
-      `${MEREK} adalah aplikasi WhatsApp marketing dengan AI. AI melayani calon pembeli 24 jam, mengirim katalog, follow-up yang sudah tanya lalu diam, dan mengingatkan pelanggan lama untuk order ulang. Nomor WhatsApp yang sudah ada disambungkan lewat scan QR, lalu AI menjawab berdasarkan Informasi Usaha yang Anda isi (produk, harga, jam buka, FAQ) tanpa mengarang.`,
-      `${MEREK} is an AI WhatsApp marketing app. The AI serves buyers 24/7, sends your catalog, follows up with people who asked and went quiet, and reminds past customers to reorder. You connect the WhatsApp number you already have with a QR scan, and the AI answers from the Business Info you provide (products, prices, opening hours, FAQs) without making things up.`,
+      `${MEREK} adalah robot closing WhatsApp: aplikasi WhatsApp marketing dengan AI yang mengarahkan chat sampai jadi pesanan. AI melayani calon pembeli 24 jam, mengirim katalog, follow-up yang sudah tanya lalu diam, dan mengingatkan pelanggan lama untuk order ulang. Nomor WhatsApp yang sudah ada disambungkan lewat scan QR, lalu AI menjawab berdasarkan Informasi Usaha yang Anda isi (produk, harga, jam buka, FAQ) tanpa mengarang.`,
+      `${MEREK} is a WhatsApp closing robot: an AI WhatsApp marketing app that steers chats toward an order. The AI serves buyers 24/7, sends your catalog, follows up with people who asked and went quiet, and reminds past customers to reorder. You connect the WhatsApp number you already have with a QR scan, and the AI answers from the Business Info you provide (products, prices, opening hours, FAQs) without making things up.`,
     ),
   },
   {
@@ -18,6 +18,20 @@ export const faqLanding = (t: T) => [
     j: t(
       "Usaha yang banyak menerima chat pertanyaan berulang di WhatsApp: toko online, laundry, klinik kecantikan, rental mobil, bengkel, catering, travel umrah, kursus dan les, distributor, maupun jasa lain. AI menjawab pertanyaan harga, stok, jadwal, dan cara order, sementara Anda fokus melayani.",
       "Any business that gets lots of repeated questions on WhatsApp: online stores, laundries, beauty clinics, car rentals, repair shops, caterers, Umrah travel agents, courses and tutoring, distributors, and other services. The AI handles questions about prices, stock, schedules, and how to order while you focus on serving customers.",
+    ),
+  },
+  {
+    t: t("Robotnya memaksa pelanggan tidak?", "Is the robot pushy with customers?"),
+    j: t(
+      "Tidak. Robot menawarkan dengan sopan memakai produk dan promo yang Anda tulis sendiri, tanpa stok atau batas waktu palsu. Yang diam disapa lagi paling banyak tiga kali, lalu berhenti.",
+      "No. The robot offers politely, using the products and promos you wrote yourself, with no fake stock limits or deadlines. Quiet buyers get at most three follow-ups, then it stops.",
+    ),
+  },
+  {
+    t: t("Kalau pelanggan sudah kirim bukti transfer?", "What happens when a customer sends a payment receipt?"),
+    j: t(
+      "Robot membaca fotonya, merapikan data pesanannya, lalu bilang pembayarannya akan dicek. Kepastian dana masuk tetap di tangan Anda, jadi tidak ada pesanan yang jalan karena bukti palsu.",
+      "The robot reads the photo, tidies up the order details, and says the payment will be checked. Confirming the money arrived stays with you, so no order goes out on a fake receipt.",
     ),
   },
   {
@@ -44,7 +58,7 @@ export const faqLanding = (t: T) => [
   {
     t: t("Berapa nomor yang bisa saya sambungkan?", "How many numbers can I connect?"),
     j: t(
-      "Setiap akun bisa menyambungkan 1 nomor untuk setup dan Uji bot, bahkan sebelum berlangganan. Butuh lebih banyak nomor untuk tim atau beberapa lini layanan? Pilih paket Bisnis atau Pro di bagian Harga.",
+      "Setiap akun bisa menyambungkan 1 nomor untuk setup dan coba tanya AI, bahkan sebelum berlangganan. Butuh lebih banyak nomor untuk tim atau beberapa lini layanan? Pilih paket Bisnis atau Pro di bagian Harga.",
       "Every account can connect 1 number to set up and test the bot, even before subscribing. Need more for your team or several service lines? Choose a larger plan in the Pricing section.",
     ),
   },
