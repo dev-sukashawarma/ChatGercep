@@ -38,8 +38,8 @@ globalThis.fetch = async (url, o) => {
 };
 
 await cek("balasan yang boleh ditiru: tanpa kata kasar, data pribadi, dan janji yang tidak bisa ditepati AI", () => {
-  for (const t of ["hihi oceeee kak, ditunggu repeat ordernyaa😍", "iyaa kaka, aman kok😁", "samaa-samaaa kak, maaf yaa kak jadi nunggu lama", "boleh banget kakk"]) assert.ok(D.layakDitiru(t), t);
-  for (const t of ["ini kakk udah sampe banyuasin paketnya", "estimasi tiba besok ya ka", "pesanan kamu perkiraan sampai besok yupsss", "testing", "nanti aku bantu push yaa kak"]) assert.ok(!D.layakDitiru(t), `kabar pesanan orang lain: ${t}`);
+  for (const t of ["hihi oceeee kak, ditunggu repeat ordernyaa😍", "iyaa kaka, aman kok😁", "boleh banget kakk"]) assert.ok(D.layakDitiru(t), t);
+  for (const t of ["ini kakk udah sampe banyuasin paketnya", "estimasi tiba besok ya ka", "pesanan kamu perkiraan sampai besok yupsss", "testing", "nanti aku bantu push yaa kak", "samaa-samaaa kak, maaf yaa kak jadi nunggu lama"]) assert.ok(!D.layakDitiru(t), `kabar pesanan orang lain: ${t}`);
   for (const t of ["lu mau pake ga?", "iya anjai sialan ya", "rese ni ai bjir", "gua transfer nanti", "resinya JX0123456789 ya kak", "https://vt.tokopedia.com/t/ZS9", "harganya 129rb yaa", "totalnya Rp 150.000 kak", "[Lampiran media]", "ok", "aku cek dulu ya kak, tunggu sebentar"]) assert.ok(!D.layakDitiru(t), t);
   assert.ok(D.layakDitiru("lagi disiapin ya kak, tim selalu rapi"), "'lagi' dan 'selalu' bukan kata kasar");
 });
@@ -87,7 +87,7 @@ await chat("beli", "6281200000001", "Yusup Nasrulloh", [
   [0, "nanti saya order lagi"], [2, "hihi oceeee kak, ditunggu repeat ordernyaa😁"],
 ]);
 await chat("beli2", "6281200000002", "Deny", [
-  [0, "paket saya lama banget kak"], [2, "maaf yaa kak jadi nunggu lama, pasti kesel yaa"],
+  [0, "paket saya lama banget kak"], [2, "yahh kesel banget pasti yaa kak"],
   [0, "bisa buat kulit berminyak?"], [2, "bisaa banget kak, justru cocok buat yang berminyak"], [2, "aku cek dulu ya kak, tunggu sebentar"],
 ]);
 await chat("kantor", "6281200000003", "Ninis Admin", [

@@ -23,7 +23,7 @@ export interface AngkaGaya {
   emojiKhas: string[];
 }
 /** Dinaikkan bila cara belajarnya berubah: hasil lama tidak dipakai lagi dan dipelajari ulang saat server mulai. */
-export const VERSI_GAYA = 2;
+export const VERSI_GAYA = 3;
 export interface GayaAdmin {
   versi: number;
   /** Detik epoch terakhir dipelajari. */
@@ -53,8 +53,8 @@ export const bersihMedia = (t: string): string => t.replace(MEDIA, " ").replace(
 /** Kabar milik satu pesanan (posisi paket, tanggal, ekspedisi): kalau ditiru, AI mengabarkan paket orang lain. */
 const STATUS =
   /(?<!\p{L})(?:paket(?:nya)?|resi(?:nya)?|ekspedisi(?:nya)?|kurir(?:nya)?|gudang|alamat(?:nya)?|estimasi|pesanan(?:nya)?|dikirim|pengiriman(?:nya)?|besok|kemar[ie]n|lusa|tanggal|tgl|jam|refund|retur|transfer|tf)(?!\p{L})/iu;
-/** Percobaan ("testing"), dan kesanggupan yang hanya bisa dilakukan manusia ("nanti aku bantu push"). */
-const BUKAN_CONTOH = /^(?:test?|testing|tes|cek|coba|p)\b.{0,6}$|\b(?:aku|saya|nanti|kami)\b.{0,25}\b(?:push|cek(?:in)?|tanya(?:in|kan)?|info(?:in|kan)?|koordinasi(?:in|kan)?|urus(?:in)?|proses(?:in)?)\b/iu;
+/** Percobaan ("testing"), permintaan maaf atas kejadian tertentu ("maaf jadi nunggu lama"), dan kesanggupan yang hanya bisa dilakukan manusia ("nanti aku bantu push"). */
+const BUKAN_CONTOH = /\bma+f+\b|\b(?:me)?nunggu\b|\bke?salah(?:an)?\b|^(?:test?|testing|tes|cek|coba|p)\b.{0,6}$|\b(?:aku|saya|nanti|kami)\b.{0,25}\b(?:push|cek(?:in)?|tanya(?:in|kan)?|info(?:in|kan)?|koordinasi(?:in|kan)?|urus(?:in)?|proses(?:in)?)\b/iu;
 
 /** Balasan admin yang aman dijadikan contoh: tanpa kata kasar, data pribadi, kabar pesanan, maupun janji yang tidak bisa ditepati AI. */
 export function layakDitiru(teks: string): boolean {
@@ -68,7 +68,7 @@ export function layakDitiru(teks: string): boolean {
  * isi obrolan, jadi boleh menjadi contoh ejaan dari chat mana pun, termasuk chat internal.
  */
 const KATA_SOPAN = new Set(
-  "ok oke okey okeh okei owkey owkiy owkeh oce ocey siap sip iya ya yah yap yup yups yupss yes nggak gak ga engga enggak kak ka kaka kakak kakaku halo hai hay hi hihi hehe haha hihihi hehehe makasih makasi makasii terima kasih terimakasih terimakasi trimakasih thanks thank you sama masama kembali maaf maap mohon punten boleh bole banget bangett bgt udah sudah done sih si deh dong nih ko kok tapi juga aja lagi lah nya yang nunggu lama jadi pagi siang sore malam selamat semoga suka sehat"
+  "ok oke okey okeh okei owkey owkiy owkeh oce ocey siap sip iya ya yah yap yup yups yupss yes nggak gak ga engga enggak kak ka kaka kakak kakaku halo hai hay hi hihi hehe haha hihihi hehehe makasih makasi makasii terima kasih terimakasih terimakasi trimakasih thanks thank you sama masama kembali punten boleh bole banget bangett bgt udah sudah done sih si deh dong nih ko kok tapi juga aja lagi lah nya yang pagi siang sore malam selamat semoga suka sehat"
     .split(" ")
     .map((k) => rapat(k)),
 );
@@ -132,7 +132,7 @@ ${baris.map((b) => `- ${b}`).join("\n")}
 Contoh balasan aslinya:
 ${contoh.map((c) => `${c.tanya ? `Pelanggan: ${c.tanya}\n` : ""}Admin: ${c.jawab}`).join("\n---\n")}
 Batasnya:
-- Yang ditiru cara bicaranya, BUKAN isinya. Fakta, status pesanan, dan janji di contoh milik orang lain; jangan menyebutnya sebagai kabar untuk pelanggan ini.
+- Yang ditiru cara bicaranya, BUKAN isinya. Fakta, status pesanan, dan janji di contoh milik orang lain; jangan menyebutnya sebagai kabar untuk pelanggan ini. Contoh yang situasinya berbeda: ambil ejaannya saja, jangan kalimatnya.
 - Nama produk, harga, dan link ditulis persis seperti di sumbernya.
 - Pelanggan sedang marah atau kecewa: tetap akrab tapi tenang, tanpa candaan dan tanpa "hihi".
 - Jangan menempelkan ciri khas ini di setiap kalimat sampai terasa dibuat-buat. Jangan memakai kata kasar.
