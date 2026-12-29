@@ -351,9 +351,9 @@ export function variabelTemplat(isi: string): string[] {
   return out;
 }
 
-/** Nilai variabel: satu baris (Meta menolak baris baru / tab / >4 spasi), maks 60 karakter, tidak kosong. */
-export function rapikanNilai(v: string | null | undefined, cadangan: string): string {
-  const s = (v ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").replace(/[{}]/g, "").trim().slice(0, 60);
+/** Nilai variabel: satu baris (Meta menolak baris baru / tab / >4 spasi), maks 60 karakter (bawaan), tidak kosong. */
+export function rapikanNilai(v: string | null | undefined, cadangan: string, maks = 60): string {
+  const s = (v ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").replace(/[{}]/g, "").trim().slice(0, maks);
   return s || cadangan;
 }
 
@@ -361,7 +361,7 @@ export const CADANGAN_VAR: Record<string, string> = { nama: "Kak", usaha: "kami"
 
 export function isiVariabel(isi: string, nilai: Record<string, string | null | undefined>): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const n of variabelTemplat(isi)) out[n] = rapikanNilai(nilai[n], CADANGAN_VAR[n] ?? "-");
+  for (const n of variabelTemplat(isi)) out[n] = rapikanNilai(nilai[n], CADANGAN_VAR[n] ?? "-", n in CADANGAN_VAR ? 60 : 120);
   return out;
 }
 

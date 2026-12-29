@@ -13,6 +13,7 @@ import { semuaNomor } from "@/lib/numbers";
 import { requireStaf } from "@/lib/session";
 import { nomorSinkronCg } from "@/lib/sinkron-cg";
 import { TabFollowup } from "../tab-followup";
+import { TemplatCs } from "../templat-cs";
 import { FormProspek } from "./form-prospek";
 import { PratinjauProspek } from "./pratinjau-prospek";
 
@@ -42,6 +43,14 @@ const ATURAN_RESMI = [
   "AI membaca chat-nya dulu. Yang sudah menolak, komplain, atau sudah membeli dilewati.",
   "Tidak menyentuh pelanggan berlangganan, chat spam/dibisukan, atau yang minta berhenti.",
   "Batas pesan dan anggaran per hari dihitung bersama sapaan CRM. Satu nomor paling banyak menerima satu pesan per 20 jam.",
+];
+
+const ATURAN_CS_RESMI = [
+  "Hanya orang yang chat duluan ke nomor CS, dinilai prospek Hangat/Panas, sudah dijawab, lalu diam.",
+  "Paling banyak 3 pesan per siklus, berhenti begitu dibalas. Siklus baru hanya bila ia chat lagi.",
+  "Dalam 24 jam sejak ia chat, pesannya ditulis AI per orang. Lewat dari itu memakai template yang disetujui Meta.",
+  "Tidak menyentuh pelanggan berlangganan, chat spam/dibisukan, atau yang minta berhenti.",
+  "Pesan berikutnya tidak dikirim bila pesan sebelumnya tidak sampai. Jam, batas harian, dan rem bersama.",
 ];
 
 const ATURAN = [
@@ -213,7 +222,8 @@ function Saring({ href, aktif, label }: { href: string; aktif: boolean; label: s
 
 async function Penjelasan() {
   await requireStaf();
-  const resmi = (await pengaturanFollowup()).lewat === "resmi";
+  const { setelan, csResmi } = await statusMesinFollowup();
+  const resmi = setelan.lewat === "resmi";
   return (
     <div className="space-y-6">
       <section className="card p-5 sm:p-6">
@@ -250,7 +260,7 @@ async function Penjelasan() {
           <ShieldCheck className="size-4 text-accent" aria-hidden /> Aturan kirim
         </h2>
         <ul className="mt-3.5 space-y-2.5 text-[12.5px] text-muted">
-          {(resmi ? ATURAN_RESMI : ATURAN).map((a) => (
+          {(csResmi ? ATURAN_CS_RESMI : resmi ? ATURAN_RESMI : ATURAN).map((a) => (
             <li key={a} className="flex gap-2">
               <CheckCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
               <span>{a}</span>
@@ -281,6 +291,9 @@ export default function HalamanFollowupProspek(props: PageProps<"/[lang]/admin/f
           <Penjelasan />
         </Suspense>
       </div>
+      <Suspense fallback={null}>
+        <TemplatCs kode={["prospek_1", "prospek_2", "prospek_3"]} />
+      </Suspense>
       <Suspense fallback={<div aria-hidden className="card h-[420px] animate-denyut" />}>
         <Riwayat searchParams={props.searchParams} />
       </Suspense>

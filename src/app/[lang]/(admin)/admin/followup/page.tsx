@@ -14,6 +14,7 @@ import { sekarang } from "@/lib/db";
 import { FormFollowup, LepasRem } from "./form-followup";
 import { PratinjauPesan } from "./pratinjau";
 import { TabFollowup } from "./tab-followup";
+import { TemplatCs } from "./templat-cs";
 
 export const metadata: Metadata = { title: `Follow-up WA · Admin · ${MEREK}` };
 
@@ -35,6 +36,14 @@ const ATURAN_RESMI = [
   "AI membaca chat-nya dulu. Yang sudah menolak, komplain, atau sudah membeli dilewati.",
   "Batas pesan dan anggaran per hari dihitung bersama sapaan CRM. Satu nomor paling banyak menerima satu pesan per 20 jam.",
   "Balasan \"stop / jangan hubungi\" dicatat permanen. Banyak yang gagal atau menolak = berhenti sendiri + notifikasi admin.",
+];
+
+const ATURAN_CS_RESMI = [
+  "Hanya ke orang yang sudah pernah chat nomor CS, dari nomor CS itu sendiri.",
+  "Dalam 24 jam sejak ia chat, pesannya ditulis AI per orang tanpa biaya template. Lewat dari itu memakai template yang disetujui Meta.",
+  "AI membaca chat-nya dulu. Yang sudah menolak, komplain, atau sudah membeli dilewati.",
+  "Jam kerja WIB, batas per hari, jeda acak 3–10 menit. Akun paling banyak 2 pesan, prospek paling banyak 3.",
+  "Balasan \"stop / jangan hubungi\" dicatat permanen. Banyak yang tidak sampai = berhenti sendiri + notifikasi admin.",
 ];
 
 const ATURAN = [
@@ -75,7 +84,7 @@ async function Mesin() {
       <section className="card p-5 sm:p-6">
         <h2 className="text-[15px] font-bold">Pengaturan</h2>
         <div className="mt-4">
-          <FormFollowup awal={m.setelan} nomor={pilihan} otomatisId={m.setelan.nomorId ? null : (cg[0] ?? null)} resmi={m.resmi ? `${m.resmi.nama} · ${formatNomor(m.resmi.nomor)}` : null} />
+          <FormFollowup awal={m.setelan} nomor={pilihan} otomatisId={m.setelan.nomorId ? null : (cg[0] ?? null)} resmi={m.resmi ? `${m.resmi.nama} · ${formatNomor(m.resmi.nomor)}` : null} csResmi={m.csResmi && m.nomor ? `${m.nomor.label}${m.nomor.wa_id ? `, ${formatNomor(m.nomor.wa_id)}` : ""}` : null} />
         </div>
       </section>
     </div>
@@ -243,14 +252,14 @@ async function Riwayat({ searchParams }: { searchParams: Promise<Record<string, 
 
 async function Aturan() {
   await requireStaf();
-  const { lewat } = await pengaturanFollowup();
+  const { setelan: { lewat }, csResmi } = await statusMesinFollowup();
   return (
     <section className="card p-5 sm:p-6">
       <h2 className="flex items-center gap-2 text-[15px] font-bold">
         <ShieldCheck className="size-4 text-accent" aria-hidden /> Aturan kirim
       </h2>
       <ul className="mt-3.5 space-y-2.5 text-[12.5px] text-muted">
-        {(lewat === "resmi" ? ATURAN_RESMI : ATURAN).map((a) => (
+        {(csResmi ? ATURAN_CS_RESMI : lewat === "resmi" ? ATURAN_RESMI : ATURAN).map((a) => (
           <li key={a} className="flex gap-2">
             <CheckCheck className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
             <span>{a}</span>
@@ -314,6 +323,9 @@ export default function HalamanFollowup(props: PageProps<"/[lang]/admin/followup
           <Aturan />
         </Suspense>
       </div>
+      <Suspense fallback={null}>
+        <TemplatCs kode={["akun_1", "akun_2"]} />
+      </Suspense>
       <Suspense fallback={<div aria-hidden className="card h-[420px] animate-denyut" />}>
         <Riwayat searchParams={props.searchParams} />
       </Suspense>

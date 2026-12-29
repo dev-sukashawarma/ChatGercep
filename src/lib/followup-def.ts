@@ -86,6 +86,8 @@ export interface StatusMesinFollowup {
   nomor: { id: number; label: string; wa_id: string | null; terhubung: boolean } | null;
   /** Nomor resmi pengirim (setelan lewat = "resmi"); null = belum disambungkan / tidak dipakai. */
   resmi: { nama: string; nomor: string } | null;
+  /** Nomor CS sendiri sudah memakai WhatsApp resmi: follow-up dikirim langsung darinya. */
+  csResmi: boolean;
   /** Kenapa nomor resmi sedang menahan kiriman; null = tidak tertahan. */
   tahan: string | null;
   rem: { pada: number; alasan: string } | null;

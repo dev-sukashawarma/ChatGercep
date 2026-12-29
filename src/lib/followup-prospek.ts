@@ -1,8 +1,8 @@
 import "server-only";
 import { type Sql, db, getSetting, sekarang, setSetting } from "./db";
 import { buangTandaSistem, catatPakai, tanyaAi } from "./ai";
-import { formatWa, kirimSapaan } from "./bridge";
-import { TahanJalur, catatTerkirim, siapkanKiriman } from "./followup-jalur";
+import { catatKirimanAwal, formatWa, kirimSapaan } from "./bridge";
+import { TahanJalur, alamatKirim, butuhTemplat, catatTerkirim, siapkanKiriman } from "./followup-jalur";
 import { ATURAN_LEWATI, GAYA_PESAN, type HasilSusun, ambilLewati } from "./followup-aman";
 import {
   BATAS_PESAN,
@@ -27,7 +27,7 @@ import { sebutTawaran } from "./crm-wa-def";
 import { riwayatUntukAi } from "./percakapan";
 import { PenggunaError } from "./pengguna";
 import { LURUH_MINAT_DTK, minatEfektif } from "./prospek-def";
-import { WaError, infoSesi } from "./wa";
+import { WaError, infoSesi, jalurSesi } from "./wa";
 
 /**
  * Follow-up prospek di nomor CS ChatGerCep (docs/plans/2026-11-13-minat-lead-dan-followup-prospek.md).
@@ -452,10 +452,13 @@ async function prosesSatu(b: BarisJalan, s: SetelanProspek, cs: Nomor, resmi: { 
   if (await periksaBaris(b, chat)) return false;
   const c = chat as ChatLead;
   if (resmi) return prosesResmi(b, s, cs, c, resmi.sisaAnggaran);
-  const alamat = c.alamat ?? (c.telepon ? `${c.telepon}@s.whatsapp.net` : null);
+  const alamat = alamatKirim(cs, c);
   if (!alamat) return ubah(b.kunci, "batal", "Alamat chat tidak diketahui");
   const tahap = (b.tahap + 1) as Tahap;
-  const susun = b.draf ? { teks: b.draf } : await susunPesan(cs, c, tahap, b.minat, sebelumnyaDari(b));
+  // WhatsApp resmi di luar 24 jam: kalimatnya template, AI hanya menilai kepantasan & meringkas topiknya (sekali per siklus).
+  const templat = await butuhTemplat(cs, c);
+  const topik = templat ? await topikBaris(b, cs, c) : null;
+  const susun = topik ? ("lewati" in topik ? topik : { teks: "" }) : b.draf ? { teks: b.draf } : await susunPesan(cs, c, tahap, b.minat, sebelumnyaDari(b));
   if ("lewati" in susun) return ubah(b.kunci, b.tahap > 0 ? "selesai" : "batal", `Dilewati AI: ${susun.lewati}`);
   // Pemeriksaan terakhir: selagi AI menulis, ia bisa saja membalas.
   if (await masukSejak(c.id, b.siklus)) return ubah(b.kunci, b.tahap > 0 ? "dibalas" : "batal", b.tahap > 0 ? null : "Lawan bicara chat lagi sebelum follow-up", b.tahap > 0 ? sekarang() : undefined);
@@ -465,9 +468,15 @@ async function prosesSatu(b: BarisJalan, s: SetelanProspek, cs: Nomor, resmi: { 
   let teks = susun.teks;
   try {
     // Jalur resmi di luar jendela 24 jam: template Meta (followup-jalur.ts); Baileys / di dalam jendela: teks AI.
-    const k = await siapkanKiriman(cs, c.kunci, teks, `prospek_${tahap}`, { nama: c.nama, usaha: MEREK });
+    const k = await siapkanKiriman(cs, c.kunci, teks, `prospek_${tahap}`, {
+      nama: templat ? namaSapaan(c.nama ?? "") : c.nama,
+      usaha: MEREK,
+      alamat: c.alamat,
+      ...(topik && "topik" in topik ? { topik: topik.topik, paket: await tawaranTermurah() } : {}),
+    });
     teks = k.teks;
     id = await kirimSapaan({ numberId: cs.id, sesi: cs.sesi, alamat, kunci: c.kunci, teks, templat: k.templat });
+    catatDiChatResmi(cs, c, teks, id);
     catatTerkirim(cs.id, c.kunci, "prospek", tahap, k);
   } catch (e) {
     const pesan = e instanceof Error ? e.message : String(e);
@@ -545,6 +554,30 @@ export async function topikChat(cs: Nomor, chat: { id: number; kunci: string }):
     console.warn(`[followup-prospek] topik gagal diringkas: ${e instanceof Error ? e.message : e}`);
     return { topik: TOPIK_UMUM };
   }
+}
+
+/** Topik chat ini, disimpan sekali per siklus supaya pesan 2 & 3 tidak memanggil AI lagi. */
+async function topikBaris(b: BarisJalan, cs: Nomor, c: ChatLead): Promise<{ topik: string } | { lewati: string }> {
+  if (b.topik) return { topik: b.topik };
+  const h = await topikChat(cs, c);
+  if ("topik" in h) {
+    const sql = await db();
+    await sql`UPDATE followup_prospek SET topik = ${h.topik} WHERE kunci = ${b.kunci}`;
+  }
+  return h;
+}
+async function tawaranTermurah(): Promise<string> {
+  const [p] = (await daftarPaket()).filter((x) => x.harga > 0).sort((x, y) => x.harga - y.harga);
+  if (!p) throw new TahanJalur("Belum ada paket yang dijual");
+  return sebutTawaran(p);
+}
+
+/**
+ * Chat lama ber-@lid (masa scan QR): balasannya tiba di WhatsApp resmi sebagai chat bernomor telepon. Pesan kita dicatat di
+ * sana juga, jadi AI yang menjawab tahu apa yang sedang dibalas.
+ */
+export function catatDiChatResmi(cs: Nomor, c: { alamat: string | null; telepon: string | null; nama: string | null }, teks: string, waId: string): void {
+  if (c.telepon && c.alamat?.endsWith("@lid") && jalurSesi(cs.sesi) === "resmi") catatKirimanAwal({ numberId: cs.id, sesi: cs.sesi, telepon: c.telepon, nama: c.nama, teks, waId });
 }
 
 /** Satu baris lewat nomor resmi (SendWia): template per tahap, diisi nama, topik chat-nya, dan paket dari database. */
@@ -631,6 +664,7 @@ async function siapkanDraf(cs: Nomor): Promise<void> {
   for (const b of baris) {
     const chat = await chatLead(b.kunci);
     if (await periksaBaris(b, chat)) continue;
+    if (await butuhTemplat(cs, chat as ChatLead)) continue; // kalimatnya template, tidak ada draf yang bisa ditulis
     const h = await susunPesan(cs, chat as ChatLead, (b.tahap + 1) as Tahap, b.minat, sebelumnyaDari(b));
     if ("lewati" in h) await ubah(b.kunci, b.tahap > 0 ? "selesai" : "batal", `Dilewati AI: ${h.lewati}`);
     else await sql`UPDATE followup_prospek SET draf = ${h.teks} WHERE kunci = ${b.kunci} AND tahap = ${b.tahap} AND status = 'jalan' AND draf IS NULL`;

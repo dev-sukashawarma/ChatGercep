@@ -14,7 +14,14 @@ export interface PilihanNomor {
 }
 
 /** Pengaturan follow-up: saklar utama, nomor CS, batas & jam kirim. */
-export function FormFollowup({ awal, nomor, otomatisId, resmi }: { awal: SetelanFollowup; nomor: PilihanNomor[]; otomatisId: number | null; resmi: string | null }) {
+export function FormFollowup({ awal, nomor, otomatisId, resmi, csResmi }: {
+  awal: SetelanFollowup;
+  nomor: PilihanNomor[];
+  otomatisId: number | null;
+  resmi: string | null;
+  /** Nama & nomor CS bila ia sendiri sudah memakai WhatsApp resmi: pilihan pengirim tidak berlaku lagi. */
+  csResmi: string | null;
+}) {
   const [hasil, aksi] = useActionState(adminFollowupAction, null);
   const [aktif, setAktif] = useState(awal.aktif);
   const [lewat, setLewat] = useState(awal.lewat);
@@ -34,6 +41,16 @@ export function FormFollowup({ awal, nomor, otomatisId, resmi }: { awal: Setelan
         <Saklar aktif={aktif} onUbah={setAktif} label="Follow-up otomatis" />
       </div>
 
+      {csResmi ? (
+        <div>
+          <input type="hidden" name="lewat" value={awal.lewat} />
+          <p className="label">Dikirim dari</p>
+          <p className="rounded-xl border border-accent bg-accent-soft px-3.5 py-3">
+            <span className="block text-[13.5px] font-semibold">{csResmi}</span>
+            <span className="block text-[12px] text-muted">Nomor CS lewat WhatsApp resmi. Berlaku juga untuk tab Prospek. Dalam 24 jam sejak orangnya chat tidak memakai template; lewat dari itu tiap pesan memotong saldo SendWia.</span>
+          </p>
+        </div>
+      ) : (
       <fieldset>
         <legend className="label">Dikirim dari</legend>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -59,6 +76,7 @@ export function FormFollowup({ awal, nomor, otomatisId, resmi }: { awal: Setelan
           {lewat === "resmi" ? "Berlaku juga untuk tab Prospek. Tiap pesan memotong saldo SendWia, dan isinya memakai template yang disetujui Meta." : "Berlaku juga untuk tab Prospek. Isi pesan ditulis AI per orang."}
         </p>
       </fieldset>
+      )}
 
       <div>
         <label htmlFor="fu-nomor" className="label">

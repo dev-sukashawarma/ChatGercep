@@ -5,10 +5,11 @@ import { satuCrm } from "./crm";
 import { batasTagihan, layananTagihan, masalahTagihan, masalahTrial, metodeTagihan, namaSapaan } from "./crm-def";
 import { ULANG_KEADAAN_HARI, sebutTawaran } from "./crm-wa-def";
 import { giliranResmi, lepasRemResmi, remResmi, tahanFollowupResmi } from "./crm-wa-otomatis";
-import { urlBayar } from "./tautan-bayar";
+import { kodeBayar, urlBayar } from "./tautan-bayar";
+import { nomorResmi } from "./wa-resmi";
 import { buangTandaSistem, catatPakai, tanyaAi } from "./ai";
 import { formatWa, kirimSapaan, pasangKaitCs } from "./bridge";
-import { TahanJalur, catatTerkirim, siapkanKiriman } from "./followup-jalur";
+import { TahanJalur, alamatKirim, butuhTemplat, catatTerkirim, siapkanKiriman } from "./followup-jalur";
 import { ATURAN_LEWATI, GAYA_PESAN, type HasilSusun, alasanTahan, ambilLewati } from "./followup-aman";
 import { rapikanNomorWa } from "./format";
 import {
@@ -35,6 +36,7 @@ import { riwayatUntukAi } from "./percakapan";
 import { nomorSinkronCg } from "./sinkron-cg";
 import { WaError, infoSesi, padaAck, padaBahaya } from "./wa";
 import {
+  catatDiChatResmi,
   POLA_DESAK,
   kirimanProspekRentang,
   kirimanProspekSejak,
@@ -79,6 +81,7 @@ import { muatPantauan as muatPantauanUsaha, nomorFollowupUsaha, pesanMasukUsaha,
 const KUNCI_SETELAN = "followup";
 const KUNCI_REM = "followup_rem";
 const KUNCI_LEPAS_REM = "followup_rem_lepas";
+const KUNCI_PINDAH = "followup_cs_resmi";
 const PUTARAN_MS = 60_000;
 const PINDAI_MS = 30 * 60_000;
 const PINDAI_AWAL_MS = 90_000;
@@ -168,8 +171,15 @@ function uraiSetelan(mentah: string | null): SetelanFollowup {
   };
 }
 
+/**
+ * Setelan yang berlaku. Nomor CS yang sudah memakai WhatsApp resmi mengirim follow-up-nya sendiri (lewat = "cs"): gratis &
+ * ditulis AI dalam 24 jam, template di luar itu. Nomor resmi CRM yang terpisah hanya dipakai selama nomor CS masih scan QR.
+ */
 export async function pengaturanFollowup(): Promise<SetelanFollowup> {
-  return uraiSetelan(await getSetting(KUNCI_SETELAN));
+  const s = uraiSetelan(await getSetting(KUNCI_SETELAN));
+  if (s.lewat === "cs") return s;
+  const cs = await nomorCsDipakai(s);
+  return cs && nomorResmi(cs.sesi) ? { ...s, lewat: "cs" } : s;
 }
 
 /** Nomor CS yang dipakai: pilihan admin, atau nomor pertama yang memakai data ChatGerCep otomatis. */
@@ -198,6 +208,17 @@ async function remAktif(): Promise<{ pada: number; alasan: string } | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Nomor CS baru dipindah ke WhatsApp resmi: rem dari masa scan QR (mis. "perangkat dikeluarkan") tidak berlaku lagi dan
+ * dilepas SEKALI. Rem yang menyala sesudahnya tetap menunggu keputusan admin.
+ */
+export async function lepasRemMasaQr(): Promise<void> {
+  if (await getSetting(KUNCI_PINDAH)) return;
+  await setSetting(KUNCI_REM, "");
+  await setSetting(KUNCI_LEPAS_REM, String(sekarang()));
+  await setSetting(KUNCI_PINDAH, String(sekarang()));
 }
 
 export async function lepasRemFollowup(): Promise<void> {
@@ -605,7 +626,7 @@ async function prosesSatu(b: BarisJalan, s: SetelanFollowup, cs: Nomor, resmi: J
   }
   if (await diStop(chat.kunci)) return henti(b.user_id, "stop", "Chat ini pernah meminta tidak dihubungi lagi");
   if (chat.prospek === 2 || chat.prospek === 3 || chat.spam === 1) return henti(b.user_id, akhir, "Chat CS ini dibisukan / ditandai spam");
-  const alamat = chat.alamat ?? (chat.telepon ? `${chat.telepon}@s.whatsapp.net` : null);
+  const alamat = alamatKirim(cs, chat);
   if (!alamat) return henti(b.user_id, akhir, "Alamat chat CS tidak diketahui");
 
   if (b.status === "antre") {
@@ -626,7 +647,16 @@ async function prosesSatu(b: BarisJalan, s: SetelanFollowup, cs: Nomor, resmi: J
   // Draf yang sudah disiapkan (dan mungkin diedit admin) di halaman pratinjau: itulah yang dikirim, persis.
   const sebelumnya = b.pesan1 ?? st.aktif.get(chat.kunci)?.teks ?? null;
   const draf = jenis === "sapaan" ? b.pesan1 : b.pesan2;
-  const susun = draf ? { teks: draf } : await tulisPesan(u, chat, cs, jenis, jenis === "pengingat" ? sebelumnya : null);
+  // WhatsApp resmi di luar 24 jam: kalimatnya template, AI hanya menilai apakah chat ini pantas di-follow-up.
+  const isian = (await butuhTemplat(cs, chat)) ? await isianTemplat(u, chat) : null;
+  if (isian === "tanpa_paket") return henti(b.user_id, akhir, "Tidak ada paket yang bisa ditawarkan");
+  if (isian && jenis === "sapaan") {
+    const sql = await db();
+    const [h] = await sql`SELECT 1 FROM crm_hubungi WHERE user_id = ${u.id} AND pada > ${t - ULANG_KEADAAN_HARI * 86400} LIMIT 1`;
+    if (h) return henti(b.user_id, "batal", "Sudah dihubungi dari menu CRM");
+  }
+  const nilai = isian ? await topikChat(cs, chat) : null;
+  const susun = nilai ? ("lewati" in nilai ? nilai : { teks: "" }) : draf ? { teks: draf } : await tulisPesan(u, chat, cs, jenis, jenis === "pengingat" ? sebelumnya : null);
   if ("lewati" in susun) return henti(b.user_id, akhir, `Dilewati AI: ${susun.lewati}`);
   let teks = susun.teks;
 
@@ -640,9 +670,10 @@ async function prosesSatu(b: BarisJalan, s: SetelanFollowup, cs: Nomor, resmi: J
   let id: string;
   try {
     // Jalur resmi di luar jendela 24 jam: template Meta (followup-jalur.ts); Baileys / di dalam jendela: teks AI.
-    const k = await siapkanKiriman(cs, chat.kunci, teks, jenis === "sapaan" ? "akun_1" : "akun_2", { nama: chat.nama, usaha: MEREK });
+    const k = await siapkanKiriman(cs, chat.kunci, teks, jenis === "sapaan" ? "akun_1" : "akun_2", { nama: chat.nama, usaha: MEREK, alamat: chat.alamat, ...isian });
     teks = k.teks;
     id = await kirimSapaan({ numberId: cs.id, sesi: cs.sesi, alamat, kunci: chat.kunci, teks, templat: k.templat });
+    catatDiChatResmi(cs, chat, teks, id);
     catatTerkirim(cs.id, chat.kunci, "akun", jenis === "sapaan" ? 1 : 2, k);
   } catch (e) {
     const pesan = e instanceof Error ? e.message : String(e);
@@ -657,6 +688,14 @@ async function prosesSatu(b: BarisJalan, s: SetelanFollowup, cs: Nomor, resmi: J
   await catatKirim(u.id, jenis, s, { id, teks, kunci: chat.kunci, telepon: chat.telepon, nama: chat.nama });
   console.info(`[followup] ${jenis} terkirim ke akun ${u.id} lewat nomor CS ${cs.id}`);
   return true;
+}
+
+/** Isian template akun: keadaan akunnya, paket yang paling pas dari pemakaiannya, dan tautan bayar tanpa login. */
+async function isianTemplat(u: Akun, chat: ChatCs): Promise<{ nama: string; masalah: string; paket: string; tombol: string } | "tanpa_paket"> {
+  const [akunCrm, pakai, daftar] = await Promise.all([satuCrm(u.id), pemakaianAkun(u.id), daftarPaket()]);
+  const rek = rekomendasiPaket(daftar, pakai);
+  if (!akunCrm || !rek) return "tanpa_paket";
+  return { nama: namaSapaan(u.nama || chat.nama || ""), masalah: masalahTrial(akunCrm), paket: sebutTawaran(rek.paket), tombol: kodeBayar(u.id, rek.paket.id) };
 }
 
 async function catatKirim(userId: number, jenis: "sapaan" | "pengingat", s: SetelanFollowup, d: { id: string; teks: string; kunci: string; telepon: string | null; nama: string | null }): Promise<void> {
@@ -796,6 +835,11 @@ async function siapkanDraf(cs: Nomor): Promise<void> {
       st.lewatDraf.set(b.user_id, Date.now() + 6 * 3600_000);
       continue;
     }
+    // Kalimatnya template Meta: tidak ada draf yang perlu (atau bisa) ditulis.
+    if (await butuhTemplat(cs, chat)) {
+      st.lewatDraf.set(b.user_id, Date.now() + 6 * 3600_000);
+      continue;
+    }
     const jenis = b.status === "antre" ? "sapaan" : "pengingat";
     const h = await tulisPesan(u, chat, cs, jenis, jenis === "pengingat" ? b.pesan1 : null);
     dibuat += 1;
@@ -900,6 +944,25 @@ export async function balasanResmi(telepon: string, tolak: boolean): Promise<voi
     if (!kunci) continue;
     await sql`INSERT INTO followup_stop (kunci, dibuat) VALUES (${kunci}, ${t}) ON CONFLICT (kunci) DO NOTHING`;
   }
+}
+
+/**
+ * Orang yang punya chat lama ber-@lid di nomor ini (masa scan QR) chat lagi di WhatsApp resmi: semua follow-up di chat
+ * lamanya berhenti, juga yang belum sempat terkirim. Tanpa chat lama hanya satu pencarian berindeks.
+ */
+async function balasanChatLama(numberId: number, kunci: string, telepon: string, tolak: boolean): Promise<void> {
+  const sql = await db();
+  const lama = (await sql<{ kunci: string }[]>`
+    SELECT kunci FROM percakapan WHERE number_id = ${numberId} AND telepon = ${telepon} AND kunci <> ${kunci} AND alamat LIKE '%@lid'`).map((x) => x.kunci);
+  if (!lama.length) return;
+  const t = sekarang();
+  const alasan = "Lawan bicara chat lagi sebelum follow-up";
+  await balasanResmi(telepon, tolak);
+  await sql`UPDATE followup_prospek SET status = 'batal', alasan = ${alasan}, diperbarui = ${t} WHERE kunci = ANY(${lama}) AND status = 'jalan' AND tahap = 0 AND NOT usaha`;
+  await sql`
+    UPDATE followup SET status = 'batal', alasan = 'Pengguna sudah chat CS duluan', diperbarui = ${t}
+     WHERE status = 'antre' AND user_id IN (SELECT id FROM users WHERE cs_kunci = ANY(${lama}) OR telepon = ${telepon})`;
+  if (tolak) await sql`INSERT INTO followup_stop (kunci, dibuat) SELECT x, ${t}::bigint FROM unnest(${lama}::text[]) x ON CONFLICT (kunci) DO NOTHING`;
 }
 
 // ---------- Pemindaian akun yang kuotanya habis ----------
@@ -1019,6 +1082,9 @@ async function pesanMasuk(d: { numberId: number; kunci: string; teks: string; te
   // Hanya balasan PERTAMA setelah follow-up yang dinilai (permintaan berhenti / konteks akun). Sesudahnya percakapan
   // berjalan biasa: kata seperti "berhenti" di tengah obrolan soal paket tidak boleh dianggap menolak dihubungi.
   const f = st.aktif.get(d.kunci);
+  // WhatsApp resmi: balasan atas follow-up ke chat lama (masa scan QR) tiba di chat bernomor telepon, bukan di chat asalnya.
+  if (!f && d.telepon && (await nomorById(d.numberId))?.jalur === "resmi")
+    await balasanChatLama(d.numberId, d.kunci, d.telepon, !!teks && (POLA_STOP.test(teks) || POLA_STOP_PENDEK.test(teks)));
   if (f && !f.dicatat) {
     const t = sekarang();
     const stop = !!teks && (POLA_STOP.test(teks) || POLA_STOP_PENDEK.test(teks));
@@ -1172,6 +1238,7 @@ export async function statusMesinFollowup(): Promise<StatusMesinFollowup> {
     setelan,
     nomor: n ? { id: n.id, label: n.label, wa_id: n.wa_id, terhubung: infoSesi(n.sesi).status === "WORKING" } : null,
     resmi,
+    csResmi: !!n && nomorResmi(n.sesi),
     tahan: setelan.lewat === "resmi" ? tahanFollowupResmi() : null,
     rem,
     kirimHariIni: hariIni,

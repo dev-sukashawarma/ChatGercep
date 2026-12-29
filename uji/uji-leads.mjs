@@ -189,11 +189,11 @@ await cek("kunci milik nomor lain ditolak; kunci yang benar menyambungkan nomor 
   await lagi();
   assert.equal((await nomorById(cs.id)).jalur, "resmi");
   assert.equal((await L.kesiapanLeads()).galatSambung, null);
-  assert.equal(sw.templat.length, 4);
+  assert.equal(sw.templat.length, 9); // 4 leads + 5 follow-up nomor CS
 });
 await cek("server mulai ulang: webhook & template tidak dipasang dua kali; kunci baru = dipasang ulang", async () => {
   await lagi();
-  assert.deepEqual([sw.webhook.length, sw.templat.length], [1, 4]);
+  assert.deepEqual([sw.webhook.length, sw.templat.length], [1, 9]);
   process.env.SENDWIA_LEADS_API_KEY = "swk_live_benar_456";
   await lagi();
   assert.equal(sw.webhook.filter((w) => !w.dihapus).length, 1);
@@ -205,7 +205,7 @@ await cek("kunci tidak pernah ikut ke data halaman", async () => {
 });
 await cek("template diajukan dengan contoh, tombol & footer; baru bisa dipakai setelah disetujui", async () => {
   assert.deepEqual(await L.ajukanTemplatLeads(), []);
-  assert.equal(sw.templat.length, 4);
+  assert.equal(sw.templat.length, 9); // 4 leads + 5 follow-up nomor CS
   assert.equal(sw.templat[0].aju.category, "MARKETING");
   assert.match(sw.templat[0].aju.body, /^Halo tim \{\{var1\}\}/);
   assert.equal(sw.templat[0].aju.footer, "Balas STOP untuk berhenti");

@@ -370,6 +370,22 @@ export async function sambungDariServer(): Promise<void> {
     const pesan = e instanceof Error ? e.message : String(e);
     if (m.sambungPada !== Infinity) m.galatSambung = pesan.slice(0, 300);
     console.error("[leads] menyambungkan nomor resmi:", pesan);
+    return;
+  }
+  await siapkanFollowup();
+}
+
+/** Follow-up nomor CS memakai nomor & kunci yang sama: templatenya diajukan dan rem dari masa scan QR dilepas sekali. */
+async function siapkanFollowup(): Promise<void> {
+  try {
+    const n = await nomorLeads();
+    if (!n || jalurSesi(n.sesi) !== "resmi") return;
+    const [{ pastikanTemplatCs }, { lepasRemMasaQr }] = await Promise.all([import("../followup-jalur"), import("../followup")]);
+    await lepasRemMasaQr();
+    const { diajukan, gagal } = await pastikanTemplatCs(n.id);
+    if (diajukan) console.info(`[followup] ${diajukan} template diajukan ke Meta${gagal.length ? `, ${gagal.length} belum diterima: ${gagal.join("; ")}` : ""}`);
+  } catch (e) {
+    console.error("[followup] menyiapkan nomor resmi:", e instanceof Error ? e.message : e);
   }
 }
 
