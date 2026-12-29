@@ -15,8 +15,6 @@ import { type User, requireStaf } from "@/lib/session";
 export interface HasilCrmWa {
   ok: boolean;
   pesan?: string;
-  /** Akun SendWia punya lebih dari satu nomor Official: staf memilih. */
-  pilihan?: { id: string; nama: string; nomor: string }[];
   /** Template yang gagal diajukan beserta alasannya. */
   gagal?: string[];
 }
@@ -74,26 +72,6 @@ export async function crmWaBalasAction(chatId: number, teks: string, kunci: stri
 export async function crmWaDibacaAction(chatId: number): Promise<void> {
   await requireStaf();
   if (idSah(chatId)) await (await import("@/lib/crm-wa")).tandaiDibaca(chatId);
-}
-
-export async function crmWaSambungAction(_lalu: HasilCrmWa | null, form: FormData): Promise<HasilCrmWa> {
-  return jalan(async (staf) => {
-    const { sambungkan } = await import("@/lib/crm-wa");
-    const r = await sambungkan(String(form.get("api_key") ?? "").slice(0, 300), String(form.get("akun") ?? "").slice(0, 100) || undefined);
-    if (r.pilihan) return { pilihan: r.pilihan, pesan: "Ada lebih dari satu nomor Official. Pilih nomor untuk CRM." };
-    await catatLog(staf, "crm_wa_sambung", r.nomor || null, r.nama);
-    catatFitur(staf.id, "admin.crm_wa_sambung");
-    return { pesan: `Tersambung ke ${r.nama}.` };
-  });
-}
-
-export async function crmWaPutusAction(): Promise<HasilCrmWa> {
-  return jalan(async (staf) => {
-    await (await import("@/lib/crm-wa")).putuskan();
-    await catatLog(staf, "crm_wa_putus", null);
-    catatFitur(staf.id, "admin.crm_wa_putus");
-    return { pesan: "Sambungan dilepas." };
-  });
 }
 
 export async function crmWaTemplatAction(aksi: "ajukan" | "sinkron"): Promise<HasilCrmWa> {

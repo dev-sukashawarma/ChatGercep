@@ -9,7 +9,7 @@ import { FOOTER_TEMPLAT, INFO_FOLLOWUP, KODE_FOLLOWUP, KODE_TEMPLAT, PERKIRAAN_T
 import { formatNomor, tanggal } from "@/lib/format";
 import { requireStaf } from "@/lib/session";
 import { KepalaCrm } from "../kepala-crm";
-import { FormSambung, TombolPutus, TombolTemplat } from "./form-resmi";
+import { TombolTemplat } from "./form-resmi";
 import { KartuOtomatis, PilihBalasan } from "./kartu-otomatis";
 
 export const metadata: Metadata = { title: "WhatsApp resmi CRM" };
@@ -37,28 +37,15 @@ async function Isi() {
   const [s, peta] = await Promise.all([statusCrmWa(), petaTemplat()]);
   if (!s)
     return (
-      <section className="card grid gap-6 p-5 sm:p-6 lg:grid-cols-2 lg:gap-10">
-        <div>
-          <h2 className="text-[17px] font-semibold tracking-tight">Sambungkan SendWia</h2>
-          <p className="mt-1 text-[13px] text-muted">Cukup tempel API key. Nomor dan webhook dipasang otomatis.</p>
-          <FormSambung />
-        </div>
-        <div className="text-[13px] lg:border-l lg:border-line lg:pl-10">
-          <h3 className="font-semibold">Siapkan dulu di SendWia</h3>
-          <ol className="mt-2 list-decimal space-y-2 pl-5 text-muted">
-            <li>
-              Tambah device, pilih <b className="font-semibold text-fg">Official</b>, lalu <b className="font-semibold text-fg">Sistem TopUp</b>. Jangan Pembayaran Mandiri, karena butuh kartu di Meta.
-            </li>
-            <li>Pakai nomor baru, jangan nomor CS atau GercepBot.</li>
-            <li>Selesaikan verifikasi bisnis Meta dan isi saldo.</li>
-            <li>Buka Developer, API Keys, lalu buat key untuk nomor itu.</li>
-          </ol>
-        </div>
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-[17px] font-semibold tracking-tight">Nomor WhatsApp resmi belum tersambung</h2>
+        <p className="mt-1 max-w-xl text-[13px] text-muted">CRM memakai nomor GercepBot. Halaman ini aktif otomatis setelah GercepBot tersambung ke WhatsApp resmi lewat SendWia. API key-nya dipasang di server.</p>
       </section>
     );
 
   const [oto, ai] = await Promise.all([statusOtomatis(), statusAiCrm()]);
-  const belum = KODE_TEMPLAT.filter((k) => !peta[k] || ["REJECTED", "DRAFT"].includes(peta[k].status.toUpperCase())).length;
+  // Nomor bersama: follow-up memakai template GercepBot sendiri (menu Follow-up WA).
+  const belum = (s.bersama ? KEADAAN_CRM : KODE_TEMPLAT).filter((k) => !peta[k] || ["REJECTED", "DRAFT"].includes(peta[k].status.toUpperCase())).length;
   return (
     <>
       <section className="card p-5 sm:p-6">
@@ -71,7 +58,6 @@ async function Isi() {
             <h2 className="mt-1 text-[18px] font-bold tracking-tight">{s.nama}</h2>
             <p className="text-[13px] text-muted tabular-nums">{s.nomor ? formatNomor(s.nomor) : "Nomor tidak diketahui"}</p>
           </div>
-          <TombolPutus />
         </div>
         <dl className="mt-5 grid gap-4 border-t border-line pt-4 text-[13px] sm:grid-cols-3">
           <div>
@@ -86,13 +72,19 @@ async function Isi() {
             </dd>
           </div>
           <div>
-            <dt className="text-muted">Disambungkan</dt>
-            <dd className="mt-0.5 font-semibold">{tanggal(s.sejak)}</dd>
+            <dt className="text-muted">{s.bersama ? "Dipakai bersama" : "Disambungkan"}</dt>
+            <dd className="mt-0.5 font-semibold">{s.bersama ? `${ai?.otak ?? "GercepBot"}, Follow-up WA, Cari leads` : tanggal(s.sejak)}</dd>
           </div>
         </dl>
         {ai && (
           <div className="mt-4 border-t border-line pt-4">
-            <PilihBalasan otak={ai.otak} pindah={ai.pindah} />
+            {s.bersama ? (
+              <p className="text-[13px] text-muted">
+                <b className="font-semibold text-fg">Kalau pelanggan membalas,</b> AI {ai.otak} langsung menjawab di chat yang sama. Percakapannya juga tampil di Inbox.
+              </p>
+            ) : (
+              <PilihBalasan otak={ai.otak} pindah={ai.pindah} />
+            )}
           </div>
         )}
       </section>
@@ -114,21 +106,23 @@ async function Isi() {
             <BarisTemplat key={k} judul={INFO_KEADAAN[k].label} t={TEMPLAT_CRM[k]} ada={peta[k]} />
           ))}
         </ul>
-        <div className="border-y border-line bg-subtle/50 px-5 py-3.5 sm:px-6">
+        <div className={`${s.bersama ? "border-t" : "border-y"} border-line bg-subtle/50 px-5 py-3.5 sm:px-6`}>
           <h3 className="text-[14px] font-semibold">Follow-up</h3>
           <p className="mt-0.5 text-[12.5px] text-muted">
             Dikirim menu{" "}
             <Link href="/admin/followup" className="font-semibold text-accent hover:underline">
               Follow-up WA
             </Link>
-            . Batas, anggaran, dan jeda per hari dihitung bersama sapaan di atas.
+            . {s.bersama ? "Template dan batas hariannya diatur di sana." : "Batas, anggaran, dan jeda per hari dihitung bersama sapaan di atas."}
           </p>
         </div>
-        <ul className="divide-y divide-line">
-          {KODE_FOLLOWUP.map((k) => (
-            <BarisTemplat key={k} judul={INFO_FOLLOWUP[k]} t={TEMPLAT_FOLLOWUP[k]} ada={peta[k]} />
-          ))}
-        </ul>
+        {!s.bersama && (
+          <ul className="divide-y divide-line">
+            {KODE_FOLLOWUP.map((k) => (
+              <BarisTemplat key={k} judul={INFO_FOLLOWUP[k]} t={TEMPLAT_FOLLOWUP[k]} ada={peta[k]} />
+            ))}
+          </ul>
+        )}
       </section>
     </>
   );

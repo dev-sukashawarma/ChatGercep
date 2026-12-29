@@ -127,7 +127,7 @@ export async function pakaiBulanIni(numberId: number, kini = sekarang()): Promis
 
 export type JenisKirim = "layanan" | "templat" | "tautan";
 
-async function catatPakai(numberId: number, jenis: JenisKirim, biaya: number): Promise<void> {
+export async function catatPakai(numberId: number, jenis: JenisKirim, biaya: number): Promise<void> {
   const bulan = bulanWib(sekarang());
   const layanan = jenis === "templat" ? 0 : 1;
   const sql = await db();
