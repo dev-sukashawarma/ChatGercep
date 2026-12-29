@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ExternalLink, Loader2, Star } from "lucide-react";
 import { type HasilLeads, leadsUbahAction } from "@/app/actions-leads";
 import { formatNomor, waktuSingkatWib } from "@/lib/format";
-import { INFO_STATUS, type Lead, tautanMaps } from "@/lib/leads/def";
+import { INFO_STATUS, type Lead, TEMPLAT_LEADS, tautanMaps } from "@/lib/leads/def";
 import type { Saringan } from "@/lib/leads/leads";
 
 const WARNA = {
@@ -22,7 +22,7 @@ function Keterangan({ l }: { l: Lead }) {
   if (l.daftar) return <span className="font-semibold text-success">Sudah mendaftar ChatGerCep</span>;
   if (l.balasan) return <span className="line-clamp-2">&ldquo;{l.balasan}&rdquo;</span>;
   if (l.galat) return <span>{l.galat}</span>;
-  if (l.kirimPada) return <span>{l.ack === 4 ? "Dibaca" : l.ack === 3 ? "Sampai" : "Terkirim"}, {waktuSingkatWib(l.kirimPada)}</span>;
+  if (l.kirimPada) return <span>{l.ack === 4 ? "Dibaca" : l.ack === 3 ? "Sampai" : "Terkirim"}, {waktuSingkatWib(l.kirimPada)}{l.templat ? `. ${TEMPLAT_LEADS[l.templat].judul}` : ""}</span>;
   return null;
 }
 

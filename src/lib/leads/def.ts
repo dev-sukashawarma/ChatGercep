@@ -14,23 +14,31 @@ export interface JenisUsaha {
   kueri: string;
   /** Yang hilang kalau chat telat dibalas; masuk ke template di tengah kalimat. */
   peluang: string;
+  /** Contoh chat di template "contoh": pertanyaan khas pelanggannya dan jawaban AI (tanpa harga karangan). */
+  tanya: string;
+  jawab: string;
 }
-export const PELUANG_UMUM = "calon pembeli yang tanya harga";
+/** Kata kunci yang ditulis sendiri: kalimat yang berlaku untuk usaha apa pun. */
+export const USAHA_UMUM: Pick<JenisUsaha, "peluang" | "tanya" | "jawab"> = {
+  peluang: "calon pembeli yang tanya harga",
+  tanya: "Kak, ini masih ada? Harganya berapa?",
+  jawab: "Masih ada, kak. Saya kirimkan pilihan dan harganya ya. Rencananya butuh untuk kapan?",
+};
 export const JENIS_USAHA: readonly JenisUsaha[] = [
-  { kode: "kecantikan", label: "Klinik kecantikan", kueri: "klinik kecantikan", peluang: "calon pasien yang tanya harga treatment" },
-  { kode: "gigi", label: "Klinik gigi", kueri: "klinik gigi", peluang: "calon pasien yang mau buat janji" },
-  { kode: "salon", label: "Salon & barbershop", kueri: "salon kecantikan", peluang: "pelanggan yang mau booking jadwal" },
-  { kode: "travel", label: "Travel umrah", kueri: "travel umrah", peluang: "calon jamaah yang tanya paket" },
-  { kode: "kursus", label: "Kursus & bimbel", kueri: "kursus bimbingan belajar", peluang: "orang tua yang tanya biaya kursus" },
-  { kode: "properti", label: "Properti", kueri: "agen properti", peluang: "calon pembeli yang tanya unit" },
-  { kode: "rental", label: "Rental mobil", kueri: "rental mobil", peluang: "penyewa yang tanya mobil kosong" },
-  { kode: "bengkel", label: "Bengkel", kueri: "bengkel mobil", peluang: "pelanggan yang tanya biaya servis" },
-  { kode: "laundry", label: "Laundry", kueri: "laundry", peluang: "pelanggan yang tanya harga dan antar jemput" },
-  { kode: "catering", label: "Catering", kueri: "catering", peluang: "calon pemesan yang tanya menu dan harga" },
-  { kode: "wedding", label: "Wedding organizer", kueri: "wedding organizer", peluang: "calon pengantin yang tanya paket" },
-  { kode: "furnitur", label: "Toko furnitur", kueri: "toko furniture", peluang: "calon pembeli yang tanya stok dan harga" },
-  { kode: "hotel", label: "Hotel & penginapan", kueri: "penginapan", peluang: "tamu yang tanya kamar kosong" },
-  { kode: "cetak", label: "Percetakan", kueri: "percetakan", peluang: "calon pemesan yang minta harga cetak" },
+  { kode: "kecantikan", label: "Klinik kecantikan", kueri: "klinik kecantikan", peluang: "calon pasien yang tanya harga treatment", tanya: "Kak, treatment buat bekas jerawat ada?", jawab: "Ada, kak. Kulitnya sensitif atau normal? Saya bantu pilihkan treatment dan jadwal yang kosong." },
+  { kode: "gigi", label: "Klinik gigi", kueri: "klinik gigi", peluang: "calon pasien yang mau buat janji", tanya: "Mau scaling, Sabtu masih bisa?", jawab: "Bisa, kak. Sabtu lebih enak pagi atau siang? Saya catat dulu nama dan jamnya ya." },
+  { kode: "salon", label: "Salon & barbershop", kueri: "salon kecantikan", peluang: "pelanggan yang mau booking jadwal", tanya: "Besok sore bisa smoothing?", jawab: "Bisa, kak. Rambutnya sebahu atau lebih panjang? Saya cek durasi dan jam yang kosong." },
+  { kode: "travel", label: "Travel umrah", kueri: "travel umrah", peluang: "calon jamaah yang tanya paket", tanya: "Paket umrah buat 4 orang ada?", jawab: "Ada, kak. Rencana berangkat bulan apa? Saya kirim pilihan paket dan rincian fasilitasnya." },
+  { kode: "kursus", label: "Kursus & bimbel", kueri: "kursus bimbingan belajar", peluang: "orang tua yang tanya biaya kursus", tanya: "Les buat anak kelas 6 ada?", jawab: "Ada, Bunda. Fokusnya mata pelajaran apa? Saya kirim jadwal dan pilihan kelasnya ya." },
+  { kode: "properti", label: "Properti", kueri: "agen properti", peluang: "calon pembeli yang tanya unit", tanya: "Unit dua kamar masih ada?", jawab: "Masih ada, kak. Rencananya cash atau KPR? Saya kirim brosur dan simulasinya sekarang." },
+  { kode: "rental", label: "Rental mobil", kueri: "rental mobil", peluang: "penyewa yang tanya mobil kosong", tanya: "Besok ada mobil kosong buat 6 orang?", jawab: "Saya cek ya, kak. Dipakai berapa hari dan perlu sopir? Saya kirim pilihan mobilnya." },
+  { kode: "bengkel", label: "Bengkel", kueri: "bengkel mobil", peluang: "pelanggan yang tanya biaya servis", tanya: "Servis AC mobil bisa hari ini?", jawab: "Bisa, kak. Mobilnya apa dan tahun berapa? Saya bantu perkirakan servisnya dan jam datangnya." },
+  { kode: "laundry", label: "Laundry", kueri: "laundry", peluang: "pelanggan yang tanya harga dan antar jemput", tanya: "Bisa dijemput hari ini?", jawab: "Bisa, kak. Kirim alamat dan perkiraan beratnya ya, saya jadwalkan penjemputannya." },
+  { kode: "catering", label: "Catering", kueri: "catering", peluang: "calon pemesan yang tanya menu dan harga", tanya: "Nasi box 100 porsi buat Jumat bisa?", jawab: "Bisa, kak. Untuk acara apa? Saya kirim pilihan menu yang cocok beserta harganya." },
+  { kode: "wedding", label: "Wedding organizer", kueri: "wedding organizer", peluang: "calon pengantin yang tanya paket", tanya: "Paket untuk 300 tamu ada?", jawab: "Ada, kak. Tanggal dan kotanya sudah ada? Saya kirim paket yang sesuai dan jadwal konsultasinya." },
+  { kode: "furnitur", label: "Toko furnitur", kueri: "toko furniture", peluang: "calon pembeli yang tanya stok dan harga", tanya: "Meja makan kursi enam ready?", jawab: "Ada beberapa pilihan, kak. Ukuran ruangannya kira-kira berapa? Saya kirim foto yang pas." },
+  { kode: "hotel", label: "Hotel & penginapan", kueri: "penginapan", peluang: "tamu yang tanya kamar kosong", tanya: "Malam Minggu masih ada kamar?", jawab: "Saya cek ya, kak. Untuk berapa orang dan berapa malam? Saya kirim foto kamar dan harganya." },
+  { kode: "cetak", label: "Percetakan", kueri: "percetakan", peluang: "calon pemesan yang minta harga cetak", tanya: "Cetak brosur 500 lembar berapa hari?", jawab: "Saya bantu hitung, kak. Ukuran dan jenis kertasnya apa? Desainnya sudah siap atau mau dibuatkan?" },
 ];
 export const jenisUsaha = (kode: unknown): JenisUsaha | undefined => JENIS_USAHA.find((j) => j.kode === kode);
 
@@ -99,6 +107,8 @@ export interface Lead {
   kirimPada: number | null;
   balasPada: number | null;
   balasan: string | null;
+  /** Pembuka yang diterimanya. */
+  templat: KodeLeads | null;
   /** Sudah mendaftar ChatGerCep setelah disapa. */
   daftar: boolean;
 }
@@ -106,55 +116,127 @@ export interface Lead {
 // ---------- Template ----------
 
 export const FOOTER_LEADS = "Balas STOP untuk berhenti";
+export const KODE_PEMBUKA = ["contoh", "ramai", "biaya"] as const;
+export const KODE_LEADS = [...KODE_PEMBUKA, "pengingat"] as const;
+export type KodePembuka = (typeof KODE_PEMBUKA)[number];
+export type KodeLeads = (typeof KODE_LEADS)[number];
+export const kodeLeadsSah = (v: unknown): v is KodeLeads => (KODE_LEADS as readonly unknown[]).includes(v);
+
 export interface TemplatLeads {
   /** Nama di Meta. Isi berubah = naikkan versinya. */
   nama: string;
   judul: string;
+  /** Kapan dipakai, untuk admin. */
+  untuk: string;
   isi: string;
-  contoh: Record<string, string>;
   tombol: { teks: string; url: string };
 }
-const URL_LEADS = "https://chatgercep.com/?utm_source=whatsapp&utm_medium=leads&utm_campaign=";
+const tombol = (kampanye: string) => ({ teks: "Lihat cara kerjanya", url: `https://chatgercep.com/?utm_source=whatsapp&utm_medium=leads&utm_campaign=${kampanye}` });
 
 /**
- * Bahasa hard selling yang tetap jujur: rasa rugi yang nyata, manfaat, harga, lalu satu ajakan. Tanpa kelangkaan palsu,
- * angka karangan, atau testimoni yang tidak ada. Aturan Meta: isi tidak boleh diawali/diakhiri variabel.
+ * Bahasa hard selling yang tetap jujur: rasa rugi yang nyata, bukti cara kerjanya, harga, lalu satu ajakan. Tanpa
+ * kelangkaan palsu, angka karangan, atau testimoni yang tidak ada; rating & ulasan berasal dari Google Maps usaha itu
+ * sendiri. Aturan Meta: isi tidak boleh diawali/diakhiri variabel, dan variabel tidak boleh berdampingan.
  */
-export const TEMPLAT_LEADS: { pembuka: TemplatLeads; pengingat: TemplatLeads } = {
-  pembuka: {
-    nama: "cg_leads_pembuka_v1",
-    judul: "Pesan pembuka",
+export const TEMPLAT_LEADS: Record<KodeLeads, TemplatLeads> = {
+  contoh: {
+    nama: "cg_leads_contoh_v1",
+    judul: "Bukti langsung",
+    untuk: "Semua usaha. Contoh chat mengikuti jenis usahanya.",
+    isi: `Halo tim {{bisnis}}, kami dari ${MEREK}. Begini jadinya kalau AI kami yang menjaga WhatsApp usaha Anda:
+
+Pelanggan, 21.40: "{{tanya}}"
+AI, 21.40: "{{jawab}}"
+
+Dijawab saat itu juga, walau usaha Anda sudah tutup. Calon pembeli tidak sempat chat usaha sebelah. Pakai nomor yang sudah ada, mulai {{harga}}.
+
+Mau coba dengan daftar harga Anda sendiri? Balas MAU, kami tunjukkan sekarang di chat ini.`,
+    tombol: tombol("contoh"),
+  },
+  ramai: {
+    nama: "cg_leads_ramai_v1",
+    judul: "Usaha yang sudah ramai",
+    untuk: "Rating 4,2 ke atas dengan minimal 30 ulasan.",
     isi: `Halo tim {{bisnis}}, kami dari ${MEREK}.
 
-Chat WhatsApp yang telat dibalas biasanya jadi rezeki kompetitor. Kalau {{peluang}} tidak langsung dijawab, mereka tinggal chat usaha sebelah.
+Kami menemukan usaha Anda di Google Maps {{kota}} dengan {{reputasi}}. Orang sudah percaya. Sayang kalau {{peluang}} batal hanya karena chat-nya telat dibalas.
 
-${MEREK} memasang AI di nomor WhatsApp usaha Anda: membalas dalam hitungan detik, 24 jam, menjawab harga, lalu mengarahkan pelanggan sampai order. Mulai {{harga}}, tanpa tambah admin.
+AI ${MEREK} menjaga WhatsApp Anda 24 jam: menjawab harga, mengirim katalog, lalu mengarahkan pelanggan sampai order. Mulai {{harga}}, tanpa tambah admin.
 
-Mau lihat AI-nya menjawab pelanggan Anda? Balas MAU, kami tunjukkan sekarang di chat ini.`,
-    contoh: { bisnis: "Klinik Cantika", peluang: "calon pasien yang tanya harga treatment", harga: "Rp79.000 untuk 30 hari" },
-    tombol: { teks: "Lihat cara kerjanya", url: `${URL_LEADS}pembuka` },
+Mau lihat AI-nya melayani pelanggan Anda? Balas MAU, kami tunjukkan sekarang di chat ini.`,
+    tombol: tombol("ramai"),
+  },
+  biaya: {
+    nama: "cg_leads_biaya_v1",
+    judul: "Hemat gaji admin",
+    untuk: "Semua usaha.",
+    isi: `Halo tim {{bisnis}}, kami dari ${MEREK}.
+
+Siapa yang membalas WhatsApp usaha Anda saat admin libur atau sudah tidur? Kalau tidak ada, {{peluang}} di {{kota}} tinggal chat usaha sebelah.
+
+Tambah satu admin berarti tambah gaji tiap bulan. AI ${MEREK} mulai {{harga}}: membalas 24 jam, tidak pernah libur, dan menjawab sesuai informasi usaha Anda.
+
+Balas MAU untuk melihat AI-nya bekerja, langsung di chat ini.`,
+    tombol: tombol("biaya"),
   },
   pengingat: {
     nama: "cg_leads_pengingat_v1",
     judul: "Pengingat terakhir",
+    untuk: "Satu kali, untuk yang sudah menerima tapi belum membalas.",
     isi: `Halo tim {{bisnis}}, ini pesan terakhir dari ${MEREK}.
 
 Coba cek WhatsApp usaha Anda semalam: ada {{peluang}} yang baru dibalas pagi ini? Itu uang yang hampir pindah ke tempat lain. AI kami menjaga semua chat itu 24 jam, mulai {{harga}}.
 
 Balas MAU untuk coba langsung di chat ini. Kalau belum tertarik, abaikan saja dan kami tidak akan menghubungi lagi.`,
-    contoh: { bisnis: "Klinik Cantika", peluang: "calon pasien yang tanya harga treatment", harga: "Rp79.000 untuk 30 hari" },
-    tombol: { teks: "Lihat cara kerjanya", url: `${URL_LEADS}pengingat` },
+    tombol: tombol("pengingat"),
   },
 };
-export type KodeLeads = keyof typeof TEMPLAT_LEADS;
-export const KODE_LEADS = ["pembuka", "pengingat"] as const satisfies readonly KodeLeads[];
+
+// ---------- Isi dinamis per lead ----------
+
+export interface DataTemplat {
+  nama: string;
+  jenis: string | null;
+  kota: string | null;
+  rating: number | null;
+  ulasan: number | null;
+}
+const RAMAI = { rating: 4.2, ulasan: 30 } as const;
+
+/** Bagian berwarna di template, dari data usaha itu. `harga` = paket termurah di database. */
+export function nilaiLeads(l: DataTemplat, harga: string): Record<string, string> {
+  const u = jenisUsaha(l.jenis) ?? USAHA_UMUM;
+  return {
+    bisnis: namaSapaan(l.nama),
+    kota: l.kota ?? "Indonesia",
+    reputasi: `rating ${(l.rating ?? 0).toLocaleString("id-ID", { maximumFractionDigits: 1 })} dari ${(l.ulasan ?? 0).toLocaleString("id-ID")} ulasan`,
+    peluang: u.peluang,
+    tanya: u.tanya,
+    jawab: u.jawab,
+    harga,
+  };
+}
+
+/**
+ * Pembuka untuk satu lead: hanya dari yang sudah disetujui Meta dan cocok dengan datanya, dibagi rata menurut id supaya
+ * persentase balasan tiap template bisa dibandingkan. null = belum ada yang siap.
+ */
+export function pilihPembuka(l: DataTemplat & { id: number }, siap: readonly KodeLeads[]): KodePembuka | null {
+  const cocok = KODE_PEMBUKA.filter((k) => siap.includes(k) && (k !== "ramai" || ((l.rating ?? 0) >= RAMAI.rating && (l.ulasan ?? 0) >= RAMAI.ulasan)));
+  return cocok.length ? cocok[l.id % cocok.length] : null;
+}
+
+/** Usaha contoh untuk peninjau Meta & pratinjau di panel. */
+export const CONTOH_LEAD: DataTemplat = { nama: "Klinik Cantika", jenis: "kecantikan", kota: "Bandung", rating: 4.8, ulasan: 210 };
+export const CONTOH_NILAI = nilaiLeads(CONTOH_LEAD, "Rp79.000 untuk 30 hari");
+export const contohTemplat = (t: TemplatLeads): Record<string, string> => Object.fromEntries([...t.isi.matchAll(/\{\{(\w+)\}\}/g)].map((m) => [m[1], CONTOH_NILAI[m[1]]]));
 
 export const isiTemplatLeads = (t: TemplatLeads, nilai: Record<string, string>): string => t.isi.replace(/\{\{(\w+)\}\}/g, (_, k: string) => nilai[k] ?? "");
 /** Isi dipotong jadi teks tetap dan bagian yang berubah per lead, untuk pratinjau berwarna. */
 export const potongTemplatLeads = (t: TemplatLeads): { teks: string; berubah: boolean }[] =>
   t.isi.split(/(\{\{\w+\}\})/).filter(Boolean).map((p) => {
     const k = /^\{\{(\w+)\}\}$/.exec(p)?.[1];
-    return k ? { teks: t.contoh[k] ?? k, berubah: true } : { teks: p, berubah: false };
+    return k ? { teks: CONTOH_NILAI[k] ?? k, berubah: true } : { teks: p, berubah: false };
   });
 
 /** Nama usaha untuk sapaan: ekor promosi khas Google Maps ("Klinik X | Jasa Y Murah Bandung") dibuang. */

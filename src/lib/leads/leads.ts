@@ -15,17 +15,19 @@ import {
   BATAS_GOOGLE_BULAN,
   JEDA_PENGINGAT_HARI,
   KODE_LEADS,
+  KODE_PEMBUKA,
   type KodeLeads,
   type Lead,
-  PELUANG_UMUM,
   PILIHAN_MAKS,
   type SetelanLeads,
   type StatusCari,
   type StatusLead,
   TEMPLAT_LEADS,
   FOOTER_LEADS,
+  contohTemplat,
   jenisUsaha,
-  namaSapaan,
+  nilaiLeads,
+  pilihPembuka,
   uraiSetelan,
 } from "./def";
 import { GalatMaps, type UsahaMaps, cariKota, daftarKecamatan, kunciMaps, sapuMaps } from "./maps";
@@ -231,7 +233,7 @@ export async function daftarLeads(s: Saringan, kursor?: number): Promise<{ dafta
   const sql = await db();
   const b = await sql<Lead[]>`
     SELECT l.id, l.place_id AS "placeId", l.nama, l.kategori, l.kota, l.telepon, l.website, l.rating, l.ulasan, l.status, l.ack, l.galat,
-           l.kirim_pada AS "kirimPada", l.balas_pada AS "balasPada", l.balasan,
+           l.kirim_pada AS "kirimPada", l.balas_pada AS "balasPada", l.balasan, l.templat,
            l.kirim_pada IS NOT NULL AND EXISTS (SELECT 1 FROM users u WHERE u.telepon = l.telepon AND u.created_at >= l.kirim_pada) AS daftar
       FROM leads l WHERE ${syarat(sql, s)} ${kursor ? sql`AND l.id < ${kursor}` : sql``}
      ORDER BY l.id DESC LIMIT ${PER_HALAMAN + 1}`;
@@ -263,6 +265,15 @@ export async function ringkasanLeads(): Promise<RingkasanLeads> {
     dibalas: per.reduce((n, p) => n + p.dibalas, 0),
     daftar: d.n,
   };
+}
+
+/** Hasil tiap pembuka: berapa yang menerima dan berapa yang membalas. */
+export async function hasilTemplat(): Promise<Partial<Record<KodeLeads, { kirim: number; balas: number }>>> {
+  const sql = await db();
+  const b = await sql<{ templat: KodeLeads; kirim: number; balas: number }[]>`
+    SELECT templat, COUNT(*)::int AS kirim, COUNT(balas_pada) FILTER (WHERE status <> 'stop')::int AS balas FROM leads
+     WHERE templat IS NOT NULL AND status <> 'gagal' GROUP BY templat`;
+  return Object.fromEntries(b.map((x) => [x.templat, { kirim: x.kirim, balas: x.balas }]));
 }
 
 /** Antrekan / lewati / kembalikan. ids null = semua lead berstatus "baru" yang cocok dengan saringan (maksimal 500). */
@@ -302,7 +313,7 @@ export interface KesiapanLeads {
 }
 export async function kesiapanLeads(): Promise<KesiapanLeads> {
   const n = await nomorLeads();
-  const kosong: KesiapanLeads = { nomor: n ? { id: n.id, label: n.label, wa: n.wa_id } : null, resmi: false, galatSambung: m.galatSambung, terhubung: false, saldo: null, biayaBulan: 0, templat: { pembuka: null, pengingat: null } };
+  const kosong: KesiapanLeads = { nomor: n ? { id: n.id, label: n.label, wa: n.wa_id } : null, resmi: false, galatSambung: m.galatSambung, terhubung: false, saldo: null, biayaBulan: 0, templat: { contoh: null, ramai: null, biaya: null, pengingat: null } };
   if (!n || jalurSesi(n.sesi) !== "resmi") return kosong;
   const { daftarTemplat, statusSendwia } = await import("../wa-resmi");
   const [s, t] = await Promise.all([statusSendwia(n.id).catch(() => null), daftarTemplat(n.id)]);
@@ -311,7 +322,7 @@ export async function kesiapanLeads(): Promise<KesiapanLeads> {
     const x = t.find((y) => y.nama === TEMPLAT_LEADS[k].nama);
     return x ? { status: x.status.toUpperCase(), alasan: x.alasan } : null;
   };
-  return { ...kosong, resmi: true, terhubung: s.terhubung, saldo: s.saldo, biayaBulan: s.biaya, templat: { pembuka: cari("pembuka"), pengingat: cari("pengingat") } };
+  return { ...kosong, resmi: true, terhubung: s.terhubung, saldo: s.saldo, biayaBulan: s.biaya, templat: { contoh: cari("contoh"), ramai: cari("ramai"), biaya: cari("biaya"), pengingat: cari("pengingat") } };
 }
 
 /** Pindahkan nomor CS ke WhatsApp resmi lewat SendWia. Nomor di SendWia harus nomor CS itu sendiri. */
@@ -369,7 +380,7 @@ export async function ajukanTemplatLeads(): Promise<string[]> {
   const gagal: string[] = [];
   for (const k of KODE_LEADS) {
     const t = TEMPLAT_LEADS[k];
-    const b = await simpanTemplat(n.id, { nama: t.nama, isi: t.isi, kategori: "MARKETING", contoh: t.contoh, ekstra: { footer: FOOTER_LEADS, tombol: t.tombol } });
+    const b = await simpanTemplat(n.id, { nama: t.nama, isi: t.isi, kategori: "MARKETING", contoh: contohTemplat(t), ekstra: { footer: FOOTER_LEADS, tombol: t.tombol } });
     if (b.status === "GAGAL_AJU" || b.status === "REJECTED") gagal.push(`${t.judul}: ${b.alasan ?? "ditolak"}`);
   }
   return gagal;
@@ -394,7 +405,7 @@ export async function simpanSetelanLeads(s: SetelanLeads): Promise<SetelanLeads>
   if (baru.aktif) {
     const k = await kesiapanLeads();
     if (!k.resmi) throw new PenggunaError("Nomor WhatsApp resmi belum tersambung.");
-    if (k.templat.pembuka?.status !== "APPROVED") throw new PenggunaError("Pesan pembuka belum disetujui Meta.");
+    if (!KODE_PEMBUKA.some((x) => k.templat[x]?.status === "APPROVED")) throw new PenggunaError("Belum ada pesan pembuka yang disetujui Meta.");
     if (await remLeads()) await setSetting(KUNCI_REM, JSON.stringify({ lepas: sekarang() }));
   }
   await setSetting(KUNCI, JSON.stringify(baru));
@@ -469,6 +480,8 @@ interface LeadKirim {
   kota: string | null;
   telepon: string;
   kirim_n: number;
+  rating: number | null;
+  ulasan: number | null;
   /** Waktu kirim sebelumnya (pengingat), dipulihkan bila kiriman ini batal. */
   kirim_pada: number | null;
 }
@@ -514,7 +527,7 @@ async function ambilLead(n: Nomor, pengingat: boolean): Promise<LeadKirim | null
     const kini = sekarang();
     for (let i = 0; i < 20; i++) {
       const [l] = await tx<(LeadKirim & { alasan: string | null })[]>`
-        SELECT l.id, l.nama, l.kategori, l.jenis, l.kota, l.telepon, l.kirim_n, l.kirim_pada,
+        SELECT l.id, l.nama, l.kategori, l.jenis, l.kota, l.telepon, l.kirim_n, l.kirim_pada, l.rating, l.ulasan,
                CASE WHEN EXISTS (SELECT 1 FROM users WHERE telepon = l.telepon) OR EXISTS (SELECT 1 FROM numbers WHERE wa_id = l.telepon OR teruskan_ke = l.telepon) THEN 'Sudah pengguna ChatGerCep'
                     WHEN EXISTS (SELECT 1 FROM percakapan WHERE number_id = ${n.id} AND telepon = l.telepon) THEN 'Pernah chat dengan CS'
                     WHEN EXISTS (SELECT 1 FROM crm_wa_chat WHERE telepon = l.telepon) THEN 'Sudah ada di CRM' END AS alasan
@@ -529,7 +542,7 @@ async function ambilLead(n: Nomor, pengingat: boolean): Promise<LeadKirim | null
     }
     if (!pengingat) return null;
     const [l] = await tx<LeadKirim[]>`
-      SELECT id, nama, kategori, jenis, kota, telepon, kirim_n, kirim_pada FROM leads
+      SELECT id, nama, kategori, jenis, kota, telepon, kirim_n, kirim_pada, rating, ulasan FROM leads
        WHERE status = 'terkirim' AND kirim_n = 1 AND ack >= 3 AND kirim_pada BETWEEN ${kini - 14 * 86400} AND ${kini - JEDA_PENGINGAT_HARI * 86400}
        ORDER BY kirim_pada LIMIT 1 FOR UPDATE SKIP LOCKED`;
     if (l) await tx`UPDATE leads SET status = 'mengirim', kirim_pada = ${kini} WHERE id = ${l.id}`;
@@ -544,15 +557,17 @@ async function hargaMulai(): Promise<string> {
 
 async function kirimSatu(n: Nomor, l: LeadKirim): Promise<boolean> {
   const sql = await db();
-  const kode: KodeLeads = l.kirim_n > 0 ? "pengingat" : "pembuka";
   const semula: StatusLead = l.kirim_n > 0 ? "terkirim" : "antre";
-  const t = TEMPLAT_LEADS[kode];
   const id = randomUUID();
   const j = jenisUsaha(l.jenis);
-  const variabel = { bisnis: namaSapaan(l.nama), peluang: j?.peluang ?? PELUANG_UMUM, harga: await hargaMulai() };
-  const kirim = { nama: t.nama, bahasa: "id", variabel };
   try {
-    const { siapkanTemplatKirim } = await import("../wa-resmi");
+    const { daftarTemplat, siapkanTemplatKirim } = await import("../wa-resmi");
+    const setuju = new Set((await daftarTemplat(n.id)).filter((x) => x.status.toUpperCase() === "APPROVED").map((x) => x.nama));
+    const kode = l.kirim_n > 0 ? "pengingat" : pilihPembuka(l, KODE_LEADS.filter((k) => setuju.has(TEMPLAT_LEADS[k].nama)));
+    if (!kode) throw new Error("Menunggu template disetujui Meta");
+    const t = TEMPLAT_LEADS[kode];
+    const variabel = nilaiLeads(l, await hargaMulai());
+    const kirim = { nama: t.nama, bahasa: "id", variabel };
     const { teks } = await siapkanTemplatKirim(n.id, kirim);
     // Didaftarkan sebelum dikirim: balasan yang datang sedetik kemudian sudah punya konteks.
     await daftarKiriman(n.id, {
@@ -565,7 +580,7 @@ async function kirimSatu(n: Nomor, l: LeadKirim): Promise<boolean> {
     // Balasan bisa mendahului baris ini (webhook lebih cepat dari jawaban kirim): status "dibalas"/"stop" tidak ditimpa.
     await sql`
       UPDATE leads SET status = CASE WHEN status = 'mengirim' THEN 'terkirim' ELSE status END, wa_id = ${waId}, ack = 2, galat = NULL,
-             kirim_n = kirim_n + 1, kirim_pada = ${kini}, antre_pada = NULL WHERE id = ${l.id}`;
+             kirim_n = kirim_n + 1, kirim_pada = ${kini}, antre_pada = NULL, templat = COALESCE(templat, ${kode}) WHERE id = ${l.id}`;
     await konfirmasiKiriman(n.id, SUMBER_LEADS, { id, pada: kini, pesanId: waId });
     tahan(null, JARAK_MS[0] + Math.random() * (JARAK_MS[1] - JARAK_MS[0]));
     return true;

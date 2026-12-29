@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { CircleAlert, CircleCheck, ExternalLink } from "lucide-react";
 import { formatNomor } from "@/lib/format";
-import { FOOTER_LEADS, KODE_LEADS, PERKIRAAN_BIAYA, TEMPLAT_LEADS, potongTemplatLeads } from "@/lib/leads/def";
-import { kesiapanLeads, ringkasanLeads, statusKirim } from "@/lib/leads/leads";
+import { FOOTER_LEADS, KODE_LEADS, KODE_PEMBUKA, PERKIRAAN_BIAYA, TEMPLAT_LEADS, potongTemplatLeads } from "@/lib/leads/def";
+import { hasilTemplat, kesiapanLeads, ringkasanLeads, statusKirim } from "@/lib/leads/leads";
 import { requireStaf } from "@/lib/session";
 import { KepalaLeads } from "../kepala-leads";
 import { KartuKirim, TombolTemplat } from "./form-kirim";
@@ -31,7 +31,7 @@ const rp = (n: number) => `Rp${Math.floor(n).toLocaleString("id-ID")}`;
 
 async function Isi() {
   await requireStaf();
-  const [k, s, r] = await Promise.all([kesiapanLeads(), statusKirim(), ringkasanLeads()]);
+  const [k, s, r, hasil] = await Promise.all([kesiapanLeads(), statusKirim(), ringkasanLeads(), hasilTemplat()]);
   if (!k.nomor) return <p className="card p-6 text-[13.5px] text-muted">Nomor CS ChatGerCep belum dipilih. Pilih dulu di menu Follow-up WA.</p>;
   const belum = KODE_LEADS.filter((x) => !k.templat[x] || ["REJECTED", "GAGAL_AJU", "DRAFT"].includes(k.templat[x].status)).length;
   return (
@@ -71,7 +71,7 @@ async function Isi() {
         rem={s.rem}
         tahan={s.tahan}
         perkiraan={PERKIRAAN_BIAYA}
-        halangan={!k.resmi ? "Menunggu nomor WhatsApp resmi tersambung." : k.templat.pembuka?.status !== "APPROVED" ? "Menunggu pesan pembuka disetujui Meta." : null}
+        halangan={!k.resmi ? "Menunggu nomor WhatsApp resmi tersambung." : !KODE_PEMBUKA.some((x) => k.templat[x]?.status === "APPROVED") ? "Menunggu pesan pembuka disetujui Meta." : null}
       />
 
       <section className="card overflow-hidden">
@@ -79,21 +79,31 @@ async function Isi() {
           <div className="max-w-xl min-w-0">
             <h2 className="text-[17px] font-semibold tracking-tight">Isi pesan</h2>
             <p className="mt-0.5 text-[13px] text-muted">
-              Bagian <span className="rounded bg-accent-soft px-1 font-medium text-accent">berwarna</span> menyesuaikan nama dan jenis usaha tiap lead. Meta harus menyetujuinya sebelum bisa dikirim.
+              Pembuka dipilih otomatis dari data tiap usaha. Bagian <span className="rounded bg-accent-soft px-1 font-medium text-accent">berwarna</span> diisi nama, kota, rating, dan jenis usahanya. Hanya yang disetujui Meta yang dikirim.
             </p>
           </div>
           {k.resmi && <TombolTemplat belum={belum} />}
         </div>
-        <ul className="grid divide-line max-lg:divide-y lg:grid-cols-2 lg:divide-x">
+        <ul className="grid gap-px bg-line lg:grid-cols-2">
           {KODE_LEADS.map((x) => {
             const t = TEMPLAT_LEADS[x];
             const ada = k.templat[x];
+            const h = hasil[x];
             const st = ada ? (STATUS[ada.status] ?? { teks: ada.status, kelas: "bg-subtle text-muted" }) : { teks: "Belum diajukan", kelas: "bg-subtle text-muted" };
             return (
-              <li key={x} className="p-5 sm:p-6">
+              <li key={x} className="bg-surface p-5 sm:p-6">
                 <p className="flex flex-wrap items-center gap-2">
                   <span className="text-[14px] font-semibold">{t.judul}</span>
                   <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${st.kelas}`}>{st.teks}</span>
+                </p>
+                <p className="mt-0.5 text-[12.5px] text-muted">
+                  {t.untuk}
+                  {x !== "pengingat" && h && (
+                    <b className="font-semibold text-fg tabular-nums">
+                      {" "}
+                      Dibalas {h.balas.toLocaleString("id-ID")} dari {h.kirim.toLocaleString("id-ID")} ({Math.round((h.balas / h.kirim) * 100)}%).
+                    </b>
+                  )}
                 </p>
                 {ada?.alasan && <p className="mt-1 text-[12.5px] text-danger">{ada.alasan}</p>}
                 <div className="mt-3 max-w-md rounded-2xl rounded-tl-md bg-subtle p-4 text-[13.5px] leading-relaxed">

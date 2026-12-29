@@ -104,10 +104,32 @@ await cek("template memenuhi aturan Meta dan jujur", () => {
   for (const k of D.KODE_LEADS) {
     const t = D.TEMPLAT_LEADS[k];
     assert.equal(periksaIsiTemplat(t.isi, true), null);
-    assert.deepEqual([...t.isi.matchAll(/\{\{(\w+)\}\}/g)].map((x) => x[1]).sort(), Object.keys(t.contoh).sort());
+    const contoh = D.contohTemplat(t);
+    assert.ok(Object.values(contoh).every((v) => v && v.length <= 200 && !/[\n{}]/.test(v)), k);
+    const variabel = [...t.isi.matchAll(/\{\{(\w+)\}\}/g)].map((x) => x[1]);
+    assert.equal(new Set(variabel).size, variabel.length, `${k}: variabel dobel`);
+    // Dengan isian terpanjang dari semua jenis usaha pun tetap di bawah batas isi pesan WhatsApp.
+    for (const j of [...D.JENIS_USAHA, { kode: null }]) {
+      const n = D.nilaiLeads({ nama: "U".repeat(60), jenis: j.kode, kota: "Bandar Lampung", rating: 4.9, ulasan: 12345 }, "Rp79.000 untuk 30 hari");
+      const isi = D.isiTemplatLeads(t, n);
+      assert.ok(isi.length < 1024 && !/\{\{|undefined|NaN/.test(isi), `${k}/${j.kode}`);
+    }
     assert.ok(t.tombol.teks.length <= 25 && D.FOOTER_LEADS.length <= 60);
     assert.ok(!/terbatas|hari ini saja|sisa \d|diskon|\d+ ?%/i.test(t.isi));
   }
+});
+
+await cek("pembuka dipilih dari data usaha, hanya yang disetujui Meta, dan dibagi rata", () => {
+  const ramai = { nama: "A", jenis: "gigi", kota: "Bandung", rating: 4.8, ulasan: 210 };
+  const sepi = { ...ramai, rating: 4.9, ulasan: 3 };
+  const pilih = (l, siap) => new Set([0, 1, 2, 3, 4, 5].map((id) => D.pilihPembuka({ ...l, id }, siap)));
+  assert.deepEqual([...pilih(ramai, D.KODE_LEADS)].sort(), ["biaya", "contoh", "ramai"]);
+  assert.deepEqual([...pilih(sepi, D.KODE_LEADS)].sort(), ["biaya", "contoh"]);
+  assert.deepEqual([...pilih(sepi, ["ramai", "pengingat"])], [null]);
+  const n = D.nilaiLeads(ramai, "Rp1");
+  assert.equal(n.reputasi, "rating 4,8 dari 210 ulasan");
+  assert.match(n.tanya, /scaling/);
+  assert.equal(D.nilaiLeads({ ...ramai, jenis: null }, "Rp1").peluang, "calon pembeli yang tanya harga");
 });
 
 console.log("\n== Pencarian ==");
@@ -167,11 +189,11 @@ await cek("kunci milik nomor lain ditolak; kunci yang benar menyambungkan nomor 
   await lagi();
   assert.equal((await nomorById(cs.id)).jalur, "resmi");
   assert.equal((await L.kesiapanLeads()).galatSambung, null);
-  assert.equal(sw.templat.length, 2);
+  assert.equal(sw.templat.length, 4);
 });
 await cek("server mulai ulang: webhook & template tidak dipasang dua kali; kunci baru = dipasang ulang", async () => {
   await lagi();
-  assert.deepEqual([sw.webhook.length, sw.templat.length], [1, 2]);
+  assert.deepEqual([sw.webhook.length, sw.templat.length], [1, 4]);
   process.env.SENDWIA_LEADS_API_KEY = "swk_live_benar_456";
   await lagi();
   assert.equal(sw.webhook.filter((w) => !w.dihapus).length, 1);
@@ -183,14 +205,14 @@ await cek("kunci tidak pernah ikut ke data halaman", async () => {
 });
 await cek("template diajukan dengan contoh, tombol & footer; baru bisa dipakai setelah disetujui", async () => {
   assert.deepEqual(await L.ajukanTemplatLeads(), []);
-  assert.equal(sw.templat.length, 2);
+  assert.equal(sw.templat.length, 4);
   assert.equal(sw.templat[0].aju.category, "MARKETING");
   assert.match(sw.templat[0].aju.body, /^Halo tim \{\{var1\}\}/);
   assert.equal(sw.templat[0].aju.footer, "Balas STOP untuk berhenti");
-  await assert.rejects(L.simpanSetelanLeads(NYALA), /belum disetujui/);
+  await assert.rejects(L.simpanSetelanLeads(NYALA), /Belum ada pesan pembuka yang disetujui/);
   for (const t of sw.templat) t.statusMeta = "APPROVED";
   await L.segarkanTemplatLeads();
-  assert.equal((await L.kesiapanLeads()).templat.pembuka.status, "APPROVED");
+  assert.equal((await L.kesiapanLeads()).templat.contoh.status, "APPROVED");
   assert.equal((await L.simpanSetelanLeads(NYALA)).aktif, true);
 });
 
@@ -210,11 +232,13 @@ await cek("pembuka terkirim dengan nama usaha, peluang, dan harga dari database"
   assert.equal(await L.putaranKirim(10), true);
   const k = sw.kiriman.at(-1);
   assert.equal(k.to, "6281200000001");
-  const nilai = k.components[0].parameters.map((p) => p.text);
-  assert.equal(nilai[0], "Usaha a");
-  assert.match(nilai[1], /calon pasien/);
-  assert.match(nilai[2], /^Rp[\d.]+ untuk \d+ hari$/);
   const b = await lead("6281200000001");
+  assert.equal(b.templat, D.pilihPembuka({ ...b, id: b.id }, D.KODE_LEADS));
+  assert.equal(k.template_id, sw.templat.find((x) => x.meta_name === D.TEMPLAT_LEADS[b.templat].nama).id);
+  const harga = k.components[0].parameters.map((p) => p.text).find((x) => /^Rp[\d.]+ untuk \d+ hari$/.test(x));
+  const n = D.nilaiLeads(b, harga);
+  assert.deepEqual(k.components[0].parameters.map((p) => p.text), [...D.TEMPLAT_LEADS[b.templat].isi.matchAll(/\{\{(\w+)\}\}/g)].map((x) => n[x[1]]));
+  assert.equal(n.bisnis, "Usaha a");
   assert.deepEqual([b.status, b.kirim_n, b.ack], ["terkirim", 1, 2]);
 });
 await cek("putaran berikutnya menunggu jeda acak", async () => assert.equal(await L.putaranKirim(10), false));
@@ -228,6 +252,7 @@ await cek("\"mau\" dijawab AI di chat yang sama dengan konteks tawarannya", asyn
   await tunggu(() => sw.kiriman.some((k) => k.type === "text" && k.to === "6281200000001"), "jawaban terkirim");
   const l = await tunggu(async () => ((x) => x.status === "dibalas" && x)(await lead("6281200000001")), "status dibalas");
   assert.equal(l.balasan, "mau");
+  assert.deepEqual((await L.hasilTemplat())[l.templat], { kirim: 1, balas: 1 });
 });
 await cek("STOP: permanen, tidak bisa diantrekan lagi", async () => {
   const c = await lead("6281300000003");
@@ -291,7 +316,7 @@ await cek("pengingat: sekali saja, hanya ke yang sudah menerima dan belum membal
   assert.equal(await L.putaranKirim(10), false);
   await L.simpanSetelanLeads({ ...NYALA, pengingat: true });
   assert.equal(await L.putaranKirim(10), true);
-  assert.equal(sw.kiriman.at(-1).template_id, sw.templat[1].id);
+  assert.equal(sw.kiriman.at(-1).template_id, sw.templat.find((x) => x.meta_name.includes("pengingat")).id);
   await sql`UPDATE leads SET kirim_pada = ${sekarang() - 4 * 86400}, ack = 4 WHERE id = ${x.id}`;
   boleh();
   assert.equal(await L.putaranKirim(10), false);
