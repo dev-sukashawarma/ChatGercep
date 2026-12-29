@@ -362,7 +362,7 @@ export async function sambungDariServer(): Promise<void> {
     m.galatSambung = null;
     m.sambungPada = Infinity;
     const { templat } = await kesiapanLeads();
-    if (KODE_LEADS.some((k) => !templat[k])) {
+    if (KODE_LEADS.some((k) => !templat[k] || templat[k].status === "GAGAL_AJU")) {
       const gagal = await ajukanTemplatLeads();
       console.info(`[leads] template diajukan ke Meta${gagal.length ? `, ${gagal.length} belum diterima: ${gagal.join("; ")}` : ""}`);
     }

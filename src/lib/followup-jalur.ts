@@ -50,7 +50,7 @@ export function alamatKirim(nomor: Pick<Nomor, "sesi">, chat: { alamat: string |
 
 /** Ajukan template follow-up nomor CS yang belum ada. Mengembalikan yang belum diterima beserta alasannya. */
 export async function pastikanTemplatCs(numberId: number): Promise<{ diajukan: number; gagal: string[] }> {
-  const ada = new Set((await daftarTemplat(numberId)).map((t) => t.nama));
+  const ada = new Set((await daftarTemplat(numberId)).filter((t) => t.status !== "GAGAL_AJU").map((t) => t.nama));
   const gagal: string[] = [];
   let diajukan = 0;
   for (const k of KODE_CS) {

@@ -123,7 +123,10 @@ await cek("template: aturan Meta, variabel tidak dobel, ajakan jelas, tanpa kela
 await cek("selama nomor CS masih scan QR, pengirimnya tetap nomor resmi CRM", async () => assert.equal((await F.pengaturanFollowup()).lewat, "resmi"));
 await cek("server mulai: nomor CS jadi resmi, follow-up pindah ke sana, 5 template diajukan, rem masa QR dilepas", async () => {
   assert.ok(await getSetting("followup_rem"));
+  sw.templatPutus = 1; // jawaban pengajuan pertama hilang, padahal templatenya tersimpan
   await L.sambungDariServer();
+  assert.equal(new Set(sw.templat.map((t) => t.meta_name)).size, sw.templat.length, "tidak ada template dobel");
+  assert.equal((await sql`SELECT COUNT(*)::int AS n FROM templat_wa WHERE number_id = ${cs.id} AND meta_id IS NOT NULL AND status = 'PENDING'`)[0].n, 9);
   const s = await F.statusMesinFollowup();
   assert.deepEqual([s.setelan.lewat, s.csResmi, s.rem, s.nomor.terhubung], ["cs", true, null, true]);
   for (const k of T.KODE_CS) assert.ok(templat(k), k);

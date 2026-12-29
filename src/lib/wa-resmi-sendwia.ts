@@ -233,6 +233,16 @@ export async function ajukanTemplatSw(
   }
 }
 
+/**
+ * Template bernama ini di akun SendWia, atau null. Pengajuan yang jawabannya terlambat (15 dtk) sering tetap tersimpan di
+ * sana: tanpa dicari dulu, ia tercatat gagal selamanya atau diajukan dobel (terjadi 2026-12-29).
+ */
+export async function cariTemplatSw(k: KredSw, nama: string): Promise<HasilTemplatSw | null> {
+  const r = await sendwia<{ data?: { data?: (TemplatSw & { meta_name?: string | null })[] } }>(k.apiKey, "GET", `/templates?gateway=official&status=all&from=${encodeURIComponent(k.akun)}`).catch(() => null);
+  const t = r?.data?.data?.find((x) => x.meta_name === nama);
+  return t?.id !== undefined ? hasil(t) : null;
+}
+
 /** Ajukan ulang template yang ditolak / masih draf (isinya sama). */
 export async function ajukanUlangSw(k: KredSw, id: string, kategori: string): Promise<HasilTemplatSw> {
   try {

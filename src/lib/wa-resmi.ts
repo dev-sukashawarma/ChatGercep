@@ -27,6 +27,7 @@ import {
   type HasilTemplatSw,
   type KredSw,
   ajukanTemplatSw,
+  cariTemplatSw,
   ajukanUlangSw,
   cekTemplatSw,
   daftarWebhookSw,
@@ -1452,9 +1453,12 @@ async function simpanTemplatSw(k: Kred, t: MasukanTemplat & { bahasa: string; ko
       : { id: lama.meta_id, status: lama.status, kategori: lama.kategori, alasan: null };
   } else {
     try {
-      h = await ajukanTemplatSw(kredSw(k), { nama: t.nama, bahasa: t.bahasa, kategori, isi: t.isi, contoh, ekstra });
+      // Pernah gagal tanpa kepastian: pakai yang sudah tersimpan di SendWia bila ada, jangan mengajukan dobel.
+      h = lama ? await cariTemplatSw(kredSw(k), t.nama) : null;
+      h ??= await ajukanTemplatSw(kredSw(k), { nama: t.nama, bahasa: t.bahasa, kategori, isi: t.isi, contoh, ekstra });
     } catch (e) {
-      alasan = e instanceof Error ? e.message : String(e);
+      h = await cariTemplatSw(kredSw(k), t.nama);
+      if (!h) alasan = e instanceof Error ? e.message : String(e);
     }
   }
   const [b] = await sql<BarisTemplat[]>`
