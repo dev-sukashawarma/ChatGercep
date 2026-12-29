@@ -185,7 +185,7 @@ try {
   const enLanding = await minta("GET", "/eng", { headers: { cookie: "", ...identitas } });
   assert.equal(enLanding.status, 200);
   assert.match(enLanding.teks, /<html lang="en"/);
-  assert.match(enLanding.teks, /AI WhatsApp Chatbot That Replies to Customers 24\/7/);
+  assert.match(enLanding.teks, /AI WhatsApp Marketing, From First Chat to Repeat Order/);
   assert.match(enLanding.teks, /"@type":"FAQPage"/, "beranda membawa data terstruktur FAQPage");
   assert.match(enLanding.teks, /hrefLang="id"|hreflang="id"/i);
   assert.match((await minta("GET", "/", { headers: { cookie: "", ...identitas } })).teks, /<html lang="id"/);
