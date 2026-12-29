@@ -76,6 +76,7 @@ import { POLA_PESAN_UJI } from "./api-def";
  * terdaftar, nomor lain tidak berubah dan tanpa query tambahan):
  *   - Pembukanya ditulis sekali ke histori sebagai pesan kita sebelum balasan pertama lead, di chat yang sebenarnya.
  *   - Tawarannya dibaca dari database di TIAP giliran AI, jadi "boleh" tetap dipahami setelah restart atau AI gagal.
+ *   - Balasan pertama atas pembuka memulai sesi AI baru: ingatan obrolan lama soal produk lain tidak menutupi tawarannya.
  *   - Selama tawaran belum dijawab: penyaring prospek & kontak tersimpan tidak berlaku, dan pesan yang tiba terlambat
  *     sampai UMUR_BALASAN_TAWARAN_DTK tetap dijawab bila belum ada balasan kita sesudahnya.
  *   - Gema pembuka itu sendiri bukan balasan manusia: tidak menjeda, tidak mengosongkan antrean, tidak dipelajari.
@@ -375,6 +376,18 @@ function ambilGiliran(kunci: string, a: Antrean): number {
   a.chat = { ...b, last_at: t };
   simpanChat(kunci, a.chat);
   return b.sesi_ke;
+}
+
+/**
+ * Sesi Hermes baru untuk balasan atas pembuka dari aplikasi lain yang belum dijawab (konteks-luar.ts). Pembukanya tidak
+ * pernah masuk ingatan sesi lama, jadi "keunggulan produknya apa?" dijawab dengan produk obrolan lama. Di sesi baru, isi
+ * chat terakhir (termasuk pembukanya) ikut lewat riwayatUntukAi. AI gagal lalu dicoba lagi = sesi baru lagi, aman.
+ */
+function sesiTawaran(kunci: string, a: Antrean): number {
+  const b = a.chat ?? chatBaru(sekarang());
+  a.chat = { ...b, sesi_ke: b.sesi_ke + 1 };
+  simpanChat(kunci, a.chat);
+  return a.chat.sesi_ke;
 }
 
 /** Ubah keadaan penyaring prospek sebuah chat (memori = acuan; database & histori ditulis di latar). */
@@ -749,7 +762,7 @@ async function proses(kunci: string): Promise<void> {
       const asli = await isiTranskrip(a.teks.splice(0), a.suara);
       const pesan = asli.join("\n").slice(0, MAKS_PESAN_KARAKTER);
       const pemuatFoto: (() => Promise<Foto | null>)[] = a.foto.splice(0);
-      const sesi = ambilGiliran(kunci, a);
+      let sesi = ambilGiliran(kunci, a);
       const catatan = a.catatan.splice(0);
       // Pesan sekarang di depan (kata kuncinya didahulukan), lalu pesan & jawaban sebelumnya: pesan pendek yang
       // menggantung ("cuma itu doang?") tetap menemukan potongan pengetahuan topik yang sedang dibahas.
@@ -782,6 +795,7 @@ async function proses(kunci: string): Promise<void> {
           tawaranChat(nomor.id, a),
         ]);
         a.tawaranId = tawaran && !tawaran.dijawab ? tawaran.id : 0;
+        if (a.tawaranId) sesi = sesiTawaran(kunci, a);
         const telat = a.telatSejak ? sekarang() - a.telatSejak : 0;
         if (telat >= 300) catatan.push(teksTelat(telat));
         // Label "selesai" tanpa jawaban juga dipakai AI untuk diam pada pesan otomatis WhatsApp Business milik lead.

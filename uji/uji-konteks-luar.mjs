@@ -344,6 +344,27 @@ await cek("chat lama yang sudah punya sesi AI: tawaran baru tetap sampai ke AI, 
   assert.equal(dibahasDari(p.sistem)[0], "Robot Penjaga Review Google");
 });
 
+await cek("obrolan lama soal produk lain: 'keunggulan produknya apa' memakai sesi AI baru yang memuat pembukanya", async () => {
+  const t = "6281300000014";
+  tiba(sA, jid(t), "kalo produk timelapse itu gimana?");
+  await balasan(sA, jid(t));
+  const lama = hermes.panggilan.at(-1).sesi;
+  await buka(kunciA, t, "Usaha Tes", PRODUK.review);
+  tiba(sA, jid(t), "keunggulan produk nya apa emng ?");
+  await balasan(sA, jid(t), 2);
+  const p = hermes.panggilan.at(-1);
+  assert.notEqual(p.sesi, lama, "ingatan obrolan timelapse tidak dipakai");
+  assert.deepEqual(dibahasDari(p.sistem), ["Robot Penjaga Review Google"]);
+  const catatan = /<catatan_percakapan>[\s\S]*?<\/catatan_percakapan>/.exec(p.sistem)?.[0] ?? "";
+  assert.ok(catatan.includes("Kami ingin mengenalkan *Robot Penjaga Review Google*"), "pembuka ada di isi chat");
+  assert.match(blokDari(p.sistem), /Data yang ditawarkan di pembuka itu: "Robot Penjaga Review Google"/);
+  await bridge.tulisTuntas();
+  lupaMemori(); // sesi barunya tersimpan: lanjutannya tidak kembali ke ingatan lama
+  tiba(sA, jid(t), "harganya berapa?");
+  await balasan(sA, jid(t), 3);
+  assert.equal(hermes.panggilan.at(-1).sesi, p.sesi, "obrolan berlanjut di sesi yang sama");
+});
+
 await cek("pertanyaan lanjutan tetap nyambung, dan pindah produk diikuti", async () => {
   const t = "6281300000011";
   await buka(kunciA, t, "Salon Cantik", PRODUK.review, { kategori: "Salon" });
