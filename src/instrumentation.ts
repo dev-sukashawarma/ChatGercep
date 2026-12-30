@@ -60,6 +60,9 @@ export async function register() {
       // Cari Leads (admin): pencarian Google Maps & template pembuka ke usaha; pengiriman mati sampai admin menyalakannya.
       const { mulaiLeads } = await import("@/lib/leads/leads");
       mulaiLeads();
+      // Nomor pengguna yang dipindah dari QR ke WhatsApp resmi lewat env SENDWIA_NOMOR, begitu siap di SendWia.
+      const { mulaiNomorServer } = await import("@/lib/wa-resmi-server");
+      mulaiNomorServer();
       // Notifikasi in-app: pengingat paket akan/sudah berakhir & pembersihan notifikasi lama, tiap jam.
       const { mulaiPengingat } = await import("@/lib/notifikasi");
       mulaiPengingat();

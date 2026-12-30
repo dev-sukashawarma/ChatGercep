@@ -57,6 +57,7 @@ const { db } = await lib("src/lib/db.ts");
 const wa = await lib("src/lib/wa.ts");
 const bridge = await lib("src/lib/bridge.ts");
 const resmi = await lib("src/lib/wa-resmi.ts");
+const server = await lib("src/lib/wa-resmi-server.ts");
 const antrean = await lib("src/lib/mesin/antrean.ts");
 const { tambahNomor, nomorById } = await lib("src/lib/numbers.ts");
 const { tambahDokumen } = await lib("src/lib/knowledge.ts");
@@ -301,7 +302,8 @@ await cek("balasan yang mulai ditagih SendWia: nomor langsung beralih ke mode ta
   const ANI = "628444000005";
   assert.equal(await masuk(ANI, "berapa harga toner?"), 200);
   await tunggu(() => kirimanKe(ANI).length === 1, 8000, "AI menjawab (berbayar)");
-  assert.equal((await resmi.statusSendwia(n0.id)).mode, "tautan");
+  // Biaya dicatat sesaat sesudah SendWia menjawab.
+  await tunggu(async () => (await resmi.statusSendwia(n0.id)).mode === "tautan", 2000, "mode tautan");
   sw.st.hargaLayanan = 0;
 });
 
@@ -350,6 +352,72 @@ await cek("hemat resource: 200 webhook status beruntun (median < 2 ms), status p
   const msStatus = (performance.now() - t1) / 100;
   console.log(`        (200 webhook status: median ${ms[100].toFixed(2)} ms, p95 ${ms[190].toFixed(2)} ms; statusSendwia rata-rata ${msStatus.toFixed(2)} ms)`);
   assert.ok(ms[100] < 2, `median ${ms[100]} ms`);
+});
+
+await cek("SENDWIA_NOMOR: diurai ketat, entri salah tidak ikut dipakai", async () => {
+  const { nomor, salah } = server.uraiNomorServer(` 12:6281234567890:${KEY} , 13:abc:${KEY},14:6281234567891:kunci, 12:6281234567892:${KEY},`);
+  assert.deepEqual(nomor, [{ id: 12, waId: "6281234567890", kunci: KEY }]);
+  assert.deepEqual(salah, [2, 3, 4]);
+  assert.deepEqual(server.uraiNomorServer(undefined), { nomor: [], salah: [] });
+});
+
+await cek("SENDWIA_NOMOR: QR tidak disentuh sampai nomornya tersambung Official, lalu dipindah sekali dan AI menjawab di nomor resmi", async () => {
+  const WA = "6285200001111";
+  const n = await tambahNomor("Toko pindah", pemilik);
+  await sql`UPDATE numbers SET wa_id = ${WA}, tunggu_detik = 1, tunggu_baca_detik = 3, saring_prospek = false, created_at = ${kini() - 30 * 86400} WHERE id = ${n.id}`;
+  globalThis.__waNomor.janji = null;
+  await tambahDokumen({ numberId: n.id, judul: "Usaha", sumber: "teks", teks: "Kamu CS toko skincare pria. Pengiriman tiap pagi." });
+  const s = { id: n.id, waId: WA, kunci: KEY };
+  const webhook = sw.st.webhook.length;
+  const jalur = async () => (await nomorById(n.id)).jalur;
+
+  assert.equal(await server.sambungNomor(s), "menunggu", "nomornya belum ada di SendWia");
+  const akun = { object: "account", id: "acc_pindah", name: "Toko pindah", phone_number: "+62 852-0000-1111", gateway: "unofficial", status: "connected", waba_mode: null };
+  sw.st.akun.push(akun);
+  assert.equal(await server.sambungNomor(s), "menunggu", "Unofficial tidak pernah dipakai");
+  Object.assign(akun, { gateway: "official", waba_mode: "managed", status: "pending" });
+  assert.equal(await server.sambungNomor(s), "menunggu", "Official tapi belum aktif");
+  assert.equal(await jalur(), "baileys");
+  assert.equal(sw.st.webhook.length, webhook, "belum ada webhook yang didaftarkan");
+  await assert.rejects(server.sambungNomor({ ...s, waId: "6285200002222" }), /berbeda/);
+
+  akun.status = "connected";
+  assert.deepEqual(await server.putaranSambung([s]), [], "beres: tidak diperiksa lagi");
+  assert.equal(await jalur(), "resmi");
+  const w = sw.st.webhook.at(-1);
+  assert.deepEqual(w.account_ids, ["acc_pindah"], "akun yang nomornya cocok, walau ada Official lain");
+
+  const e = eventSendwia(w.rahasia, "message.received", { account_id: "acc_pindah", message_id: "wamid.PINDAH1", from: "628444000099", type: "text", text: "kapan dikirim kak?", contact_name: "Ani", received_at: new Date().toISOString() });
+  assert.equal(await resmi.terimaWebhookSendwia(w.url.split("/").pop(), e.body, e.tanda), 200);
+  const k = (await tunggu(() => kirimanKe("628444000099").length && kirimanKe("628444000099"), 15000, "balasan AI"))[0];
+  assert.equal(k.from, "acc_pindah");
+  assert.notEqual(k.type, "template", "balasan AI = pesan layanan, bukan template");
+
+  const minta = sw.st.permintaan.length;
+  assert.equal(await server.sambungNomor(s), "sudah");
+  assert.equal(sw.st.permintaan.length, minta, "sesudah beres tidak ada permintaan ke SendWia");
+  await resmi.lepasResmi(n.id);
+  assert.equal(await server.sambungNomor(s), "dikembalikan", "dikembalikan ke QR = tidak dipaksa pindah lagi");
+  assert.equal(await jalur(), "baileys");
+});
+
+await cek("SENDWIA_NOMOR: kunci ditolak SendWia = QR tetap dipakai, dicoba lagi, kunci tidak masuk log", async () => {
+  const n = await tambahNomor("Kunci salah", pemilik);
+  await sql`UPDATE numbers SET wa_id = '6285200003333' WHERE id = ${n.id}`;
+  globalThis.__waNomor.janji = null;
+  const s = { id: n.id, waId: "6285200003333", kunci: "swk_live_salah_0123456789" };
+  const log = [];
+  const asli = console.info;
+  console.info = (...a) => log.push(a.join(" "));
+  try {
+    assert.deepEqual(await server.putaranSambung([s]), [s]);
+    assert.deepEqual(await server.putaranSambung([s]), [s]);
+  } finally {
+    console.info = asli;
+  }
+  assert.equal(log.length, 1, "kabar yang sama tidak diulang");
+  assert.ok(!log[0].includes("swk_"));
+  assert.equal((await nomorById(n.id)).jalur, "baileys");
 });
 
 await bridge.tulisTuntas();
