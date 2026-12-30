@@ -17,7 +17,8 @@ import { kontakDiabaikan, kontakSaatTerhubung } from "./kontak";
 import { catatPembuka, pembukaCocok, punyaKiriman, tandaiDijawab, tandaiDijawabPemilik, tawaranAktif } from "./konteks-luar";
 import { type Tawaran, isianTawaran } from "./konteks-luar-def";
 import { catatBalasanLead } from "./leads/balasan";
-import { adaBalasanSejak, catatPesan, chatDipercaya, obrolanTerakhir, posisiPercakapan, riwayatUntukAi, tandaiBeli, tandaiMinat, tandaiProspek, tandaiSpam } from "./percakapan";
+import { mungkinPenutup, tidakPerluDibalas } from "./penutup";
+import { adaBalasanSejak, catatPesan, chatDipercaya, obrolanDitutup, obrolanTerakhir, posisiPercakapan, riwayatUntukAi, tandaiBeli, tandaiMinat, tandaiProspek, tandaiSpam } from "./percakapan";
 import { balasanLalu, buangBasaBasiUlang, buangSalamUlang } from "./gaya";
 import { alasanSpam } from "./spam";
 import { periksaSpamCepat } from "./spam-cepat";
@@ -827,6 +828,12 @@ async function proses(kunci: string): Promise<void> {
         a.modeCek = false;
         a.audit = false;
         const label = hasil.nilai;
+        // AI menilai obrolannya selesai tetapi tetap menulis balasan (model ringan): diam bila pesannya memang tidak meminta apa pun.
+        const kita = riwayatPenuh.findLast((b) => !/\] Pelanggan\b/.test(b));
+        if (label === "selesai" && hasil.teks && kita && !tawaran && !gambar.length && pesan.length <= 60 && !/[?\d]/.test(pesan) && !adaKataMinat(pesan) && tidakPerluDibalas("ok makasih", kita)) {
+          hasil.teks = "";
+          hasil.kirimProduk = null;
+        }
         // Tidak ada yang dikirim: spam, tidak perlu dibalas (hanya label), atau pengecekan chat yang dibisukan yang
         // ternyata tetap bukan prospek. Biaya tetap tercatat; kuota balasan pelanggan tidak terpotong.
         const diam = !!hasil.abaikan || (!!label && !hasil.teks) || (modeCek && label !== "prospek");
@@ -1140,6 +1147,19 @@ function chatDibukaManusia(kunci: string): void {
   } else {
     jadwalkan(kunci, a, sisaJedaMs(a) + a.tungguBacaMs);
   }
+}
+
+/**
+ * "Baik", "ok makasih", 👍, atau stiker yang menutup obrolan: tercatat di histori, tidak dibalas (penutup.ts). Berlaku di semua
+ * chat, juga yang pernah dibalas pemilik, dan tidak menunggu ML terbukti. Bila masih ada pesan lain yang menunggu jawaban,
+ * penutupnya ikut giliran itu.
+ */
+async function menutupObrolan(kunci: string, a: Antrean, teks: string): Promise<boolean> {
+  if (a.teks.length || a.sedangProses || a.siap || !mungkinPenutup(teks)) return false;
+  // Pesan ini sendiri sudah diantrekan untuk ditulis: tunggu, supaya histori yang dibaca lengkap.
+  const tutup = await st.tulis.then(() => obrolanDitutup(kunci)).catch(() => false);
+  if (tutup) console.info(`[bridge] pesan penutup tidak dibalas sesi=${a.sesi}`);
+  return tutup;
 }
 
 /**
@@ -1573,7 +1593,7 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
   }
   // Penyaring prospek: chat dibisukan / bot / ucapan penutup yang tidak perlu dijawab berhenti di sini (tanpa AI).
   if (tawaranBuka) a.modeCek = false;
-  else if (!a.sapaan && (await saringProspek(kunci, a, nomor, ev.teks.trim()))) return;
+  else if (!a.sapaan && ((await menutupObrolan(kunci, a, teksLog)) || (await saringProspek(kunci, a, nomor, ev.teks.trim())))) return;
   if (kodeSuara && ev.suara) {
     const ambil = ev.suara;
     a.suara.set(

@@ -1396,12 +1396,50 @@ await cek("ucapan penutup yang dinilai 'selesai': tidak dibalas dan tidak memoto
   await kirimTunggu(P, "harga paket B berapa kak", k0 + 1);
   const n0 = hermes.panggilan.length;
   santai(P);
-  tiba(sA, pesan(P, "ok makasih kak"));
+  tiba(sA, pesan(P, "okee dira makasih ya"));
   await tunggu(() => hermes.panggilan.length === n0 + 1, 6000);
   await tidur(400);
   assert.equal(sA.terkirim.length, k0 + 1);
   const [u] = await sql`SELECT abaikan FROM ai_pakai WHERE number_id = ${A.id} ORDER BY id DESC LIMIT 1`;
   assert.equal(u.abaikan, true);
+  hermes.jawab = null;
+});
+
+await cek("kejadian 2026-12-30: 'Baik' berulang, stiker, dan 'ok makasih' tidak dibalas dan tidak memanggil AI; pertanyaan sesudahnya tetap dijawab", async () => {
+  hermes.jawab = () => "okeeyy kakk ditunggu yaa, kabari aja kalau mau order nanti";
+  const P = "555000720@lid";
+  await kirimTunggu(P, "Nnti kalo mau order saya info ko ka", sA.terkirim.length + 1);
+  const n0 = hermes.panggilan.length;
+  const k0 = sA.terkirim.length;
+  for (const t of ["Baik", "Baik", "ok makasih kak", "👍"]) {
+    santai(P);
+    tiba(sA, pesan(P, t));
+    await tidur(500);
+  }
+  await tidur(1500);
+  assert.equal(hermes.panggilan.length, n0, "tanpa memanggil AI");
+  assert.equal(sA.terkirim.length, k0);
+  // Obrolannya tetap hidup: pertanyaan berikutnya dijawab, dan "ok" atas pertanyaan kita bukan penutup.
+  hermes.jawab = () => "Ada kak. Mau yang ukuran mana?";
+  await kirimTunggu(P, "sc serum ada kak", k0 + 1);
+  hermes.jawab = () => "Siap kak, ini linknya ya";
+  await kirimTunggu(P, "ok", k0 + 2);
+  hermes.jawab = null;
+});
+
+await cek("model ringan menilai 'selesai' tetapi tetap menulis balasan: tidak dikirim, kecuali pelanggan meminta sesuatu", async () => {
+  const P = "555000721@lid";
+  hermes.jawab = () => "Paketnya sudah dikirim ya kak";
+  await kirimTunggu(P, "paket saya sudah dikirim belum kak", sA.terkirim.length + 1);
+  const k0 = sA.terkirim.length;
+  const n0 = hermes.panggilan.length;
+  hermes.jawab = () => "okeeyy masama ka\n<nilai>selesai</nilai>";
+  santai(P);
+  tiba(sA, pesan(P, "okee dira makasih ya"));
+  await tunggu(() => hermes.panggilan.length === n0 + 1, 6000);
+  await tidur(500);
+  assert.equal(sA.terkirim.length, k0);
+  await kirimTunggu(P, "oke, ongkirnya berapa", k0 + 1);
   hermes.jawab = null;
 });
 
@@ -1475,7 +1513,7 @@ await cek("ML aktif: pesan iseng di chat yang dibisukan & penutup dilewati tanpa
   assert.equal(hermes.panggilan.length, n1, "penutup dilewati tanpa AI");
   await PR.tulisProspekTuntas();
   const [m] = await sql`SELECT dihemat FROM ml_nomor WHERE number_id = ${A.id}`;
-  assert.ok(m.dihemat >= 2);
+  assert.ok(m.dihemat >= 1);
   await sql`UPDATE ml_nomor SET aktif = false WHERE number_id = ${A.id}`;
   globalThis.__waProspek.nomor.delete(A.id);
   hermes.jawab = null;

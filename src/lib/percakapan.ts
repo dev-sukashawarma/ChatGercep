@@ -1,4 +1,5 @@
 import "server-only";
+import { obrolanSelesai } from "./penutup";
 import { type Sql, db, sekarang } from "./db";
 import { LURUH_MINAT_DTK, buangTandaSistem } from "./prospek-def";
 import { UMUR_HISTORI_HARI } from "./format";
@@ -359,6 +360,29 @@ export async function obrolanTerakhir(kunci: string, batas = 12): Promise<string
      WHERE percakapan_id = (SELECT id FROM percakapan WHERE kunci = ${kunci})
      ORDER BY id DESC LIMIT ${batas}`;
   return baris.map((b) => b.teks);
+}
+
+/**
+ * Chat (id percakapan) yang pesan terakhirnya menutup obrolan, jadi tidak perlu dibalas (penutup.ts). Satu query untuk
+ * semuanya: beberapa pesan terakhir tiap chat lewat pesan_chat_percakapan_idx.
+ */
+export async function chatSelesai(ids: number[]): Promise<Set<number>> {
+  if (!ids.length) return new Set();
+  const sql = await db();
+  const baris = await sql<{ id: number; peran: number; teks: string }[]>`
+    SELECT p.id, m.peran, m.teks FROM unnest(${ids}::int8[]) p(id)
+     CROSS JOIN LATERAL (SELECT id, peran, teks FROM pesan_chat WHERE percakapan_id = p.id ORDER BY id DESC LIMIT 12) m
+     ORDER BY p.id, m.id DESC`;
+  const per = new Map<number, { peran: number; teks: string }[]>();
+  for (const b of baris) per.set(Number(b.id), [...(per.get(Number(b.id)) ?? []), b]);
+  return new Set([...per].filter(([, pesan]) => obrolanSelesai(pesan)).map(([id]) => id));
+}
+
+/** Sama untuk satu chat yang dikenal dari kuncinya. */
+export async function obrolanDitutup(kunci: string): Promise<boolean> {
+  const sql = await db();
+  const [p] = await sql<{ id: number }[]>`SELECT id FROM percakapan WHERE kunci = ${kunci}`;
+  return !!p && (await chatSelesai([Number(p.id)])).has(Number(p.id));
 }
 
 /**

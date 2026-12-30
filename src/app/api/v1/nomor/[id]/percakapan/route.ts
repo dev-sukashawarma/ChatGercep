@@ -1,6 +1,6 @@
 import { daftarPercakapan } from "@/lib/percakapan";
 import { aman, bukanKonteks, galat, nomorAtau404, ok, otorisasi } from "@/lib/mesin/api";
-import { percakapanApi } from "./umum";
+import { percakapanApi, selesaiDari } from "./umum";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -36,6 +36,7 @@ export async function GET(req: Request, ctx: Ctx) {
       batas: Number.isInteger(b) ? Math.min(Math.max(b, 1), 50) : 25,
     });
     const akhir = daftar.at(-1);
-    return ok({ data: await Promise.all(daftar.map((p) => percakapanApi(p, n))), berikutnya: adaLagi && akhir ? `${akhir.terakhir_pada}_${akhir.id}` : null }, k);
+    const selesai = await selesaiDari(daftar);
+    return ok({ data: await Promise.all(daftar.map((p) => percakapanApi(p, n, undefined, selesai))), berikutnya: adaLagi && akhir ? `${akhir.terakhir_pada}_${akhir.id}` : null }, k);
   });
 }
