@@ -8,6 +8,7 @@ import { jalurLanjut } from "@/lib/lanjut";
 import { modeMesin } from "@/lib/mode";
 import { KODE_TANPA_PAKET } from "@/lib/tautan-bayar-def";
 import { JALUR_LP_PUBLIK } from "@/lib/lp/def";
+import { COOKIE_LEAD, UMUR_COOKIE_LEAD, uraiTautanLead } from "@/lib/leads/tautan";
 import { COOKIE_VOUCHER, UMUR_COOKIE_VOUCHER, kodeVoucherSah, normalisasiKodeVoucher } from "@/lib/voucher-def";
 
 // /api/sinkron dipanggil database (bukan browser) dan /api/sinkron-aa dipanggil server akbaralatas.com; keabsahannya
@@ -121,6 +122,14 @@ export async function proxy(request: NextRequest) {
   };
 
   if (publikDeveloperApi(pathname)) return lanjut();
+  // Tautan pribadi di pesan leads (/l/{pembuka}-{kode}): kodenya ke cookie, orangnya ke landing page (leads/tautan.ts).
+  const lead = modeMesin() ? null : uraiTautanLead(pathname);
+  if (lead) {
+    const res = NextResponse.redirect(new URL(lead.tujuan, request.url));
+    res.headers.set("Cache-Control", "no-store");
+    if (lead.kode) res.cookies.set(COOKIE_LEAD, lead.kode, { httpOnly: true, sameSite: "lax", path: "/", maxAge: UMUR_COOKIE_LEAD });
+    return res;
+  }
   // Webhook WhatsApp Cloud API (Meta) per nomor resmi: publik, keabsahan dari tanda tangan HMAC app secret (wa-resmi.ts).
   if (pathname.startsWith("/api/wa/meta/")) return lanjut();
   // Tautan bayar dari follow-up (/b/{kode}) dan status/QR tagihannya (?k=kode): tanpa login, keabsahan dari HMAC (tautan-bayar.ts).

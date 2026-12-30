@@ -30,6 +30,7 @@ import {
   pilihPembuka,
   uraiSetelan,
 } from "./def";
+import { isiTombolLead, kodeLeadBaru } from "./tautan";
 import { GalatMaps, type UsahaMaps, cariKota, daftarKecamatan, kunciMaps, sapuMaps } from "./maps";
 
 /**
@@ -234,8 +235,13 @@ export async function daftarLeads(s: Saringan, kursor?: number): Promise<{ dafta
   const b = await sql<Lead[]>`
     SELECT l.id, l.place_id AS "placeId", l.nama, l.kategori, l.kota, l.telepon, l.website, l.rating, l.ulasan, l.status, l.ack, l.galat,
            l.kirim_pada AS "kirimPada", l.balas_pada AS "balasPada", l.balasan, l.templat,
-           l.kirim_pada IS NOT NULL AND EXISTS (SELECT 1 FROM users u WHERE u.telepon = l.telepon AND u.created_at >= l.kirim_pada) AS daftar
-      FROM leads l WHERE ${syarat(sql, s)} ${kursor ? sql`AND l.id < ${kursor}` : sql``}
+           l.kunjung_n AS "kunjungN", l.kunjung_terakhir AS "kunjungTerakhir", a.id IS NOT NULL AS daftar,
+           a.id IS NOT NULL AND EXISTS (SELECT 1 FROM transaksi x WHERE x.user_id = a.id AND x.status = 'lunas' AND x.jumlah > 0) AS bayar
+      FROM leads l LEFT JOIN LATERAL (
+        SELECT u.id FROM users u WHERE u.id = l.user_id
+        UNION ALL
+        SELECT u.id FROM users u WHERE l.user_id IS NULL AND u.telepon = l.telepon AND u.created_at >= l.disapa_pada LIMIT 1) a ON TRUE
+     WHERE ${syarat(sql, s)} ${kursor ? sql`AND l.id < ${kursor}` : sql``}
      ORDER BY l.id DESC LIMIT ${PER_HALAMAN + 1}`;
   const daftar = [...b.slice(0, PER_HALAMAN)];
   return { daftar, berikut: b.length > PER_HALAMAN ? daftar[daftar.length - 1].id : null };
@@ -247,14 +253,19 @@ export interface RingkasanLeads {
   /** Pernah menerima pembuka. */
   disapa: number;
   dibalas: number;
+  /** Membuka landing page dari tautan pribadinya. */
+  buka: number;
   daftar: number;
 }
 export async function ringkasanLeads(): Promise<RingkasanLeads> {
   const sql = await db();
   const [per, [d]] = await Promise.all([
-    sql<{ status: StatusLead; n: number; disapa: number; dibalas: number }[]>`
-      SELECT status, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE wa_id IS NOT NULL)::int AS disapa, COUNT(balas_pada)::int AS dibalas FROM leads GROUP BY status`,
-    sql<{ n: number }[]>`SELECT COUNT(*)::int AS n FROM leads l JOIN users u ON u.telepon = l.telepon AND u.created_at >= l.kirim_pada WHERE l.kirim_pada IS NOT NULL`,
+    sql<{ status: StatusLead; n: number; disapa: number; dibalas: number; buka: number }[]>`
+      SELECT status, COUNT(*)::int AS n, COUNT(*) FILTER (WHERE wa_id IS NOT NULL)::int AS disapa, COUNT(balas_pada)::int AS dibalas, COUNT(kunjung_pada)::int AS buka FROM leads GROUP BY status`,
+    sql<{ n: number }[]>`SELECT COUNT(*)::int AS n FROM (
+      SELECT l.id FROM leads l JOIN users u ON u.id = l.user_id
+      UNION
+      SELECT l.id FROM leads l JOIN users u ON u.telepon = l.telepon AND u.created_at >= l.disapa_pada WHERE l.disapa_pada IS NOT NULL) x`,
   ]);
   const status = { baru: 0, antre: 0, mengirim: 0, terkirim: 0, dibalas: 0, stop: 0, gagal: 0, lewati: 0 } as Record<StatusLead, number>;
   for (const p of per) status[p.status] = p.n;
@@ -263,6 +274,7 @@ export async function ringkasanLeads(): Promise<RingkasanLeads> {
     status,
     disapa: per.reduce((n, p) => n + p.disapa, 0),
     dibalas: per.reduce((n, p) => n + p.dibalas, 0),
+    buka: per.reduce((n, p) => n + p.buka, 0),
     daftar: d.n,
   };
 }
@@ -560,7 +572,8 @@ async function ambilLead(n: Nomor, pengingat: boolean): Promise<LeadKirim | null
     if (!pengingat) return null;
     const [l] = await tx<LeadKirim[]>`
       SELECT id, nama, kategori, jenis, kota, telepon, kirim_n, kirim_pada, rating, ulasan FROM leads
-       WHERE status = 'terkirim' AND kirim_n = 1 AND ack >= 3 AND kirim_pada BETWEEN ${kini - 14 * 86400} AND ${kini - JEDA_PENGINGAT_HARI * 86400}
+       WHERE status = 'terkirim' AND kirim_n = 1 AND ack >= 3 AND user_id IS NULL
+         AND NOT EXISTS (SELECT 1 FROM users u WHERE u.telepon = leads.telepon) AND kirim_pada BETWEEN ${kini - 14 * 86400} AND ${kini - JEDA_PENGINGAT_HARI * 86400}
        ORDER BY kirim_pada LIMIT 1 FOR UPDATE SKIP LOCKED`;
     if (l) await tx`UPDATE leads SET status = 'mengirim', kirim_pada = ${kini} WHERE id = ${l.id}`;
     return l ?? null;
@@ -584,7 +597,9 @@ async function kirimSatu(n: Nomor, l: LeadKirim): Promise<boolean> {
     if (!kode) throw new Error("Menunggu template disetujui Meta");
     const t = TEMPLAT_LEADS[kode];
     const variabel = nilaiLeads(l, await hargaMulai());
-    const kirim = { nama: t.nama, bahasa: "id", variabel };
+    // Tautan pribadi disimpan sebelum dikirim: orangnya bisa menekan tombol sebelum jawaban kirim sampai ke sini.
+    const [{ kode: kodeTautan }] = await sql<{ kode: string }[]>`UPDATE leads SET kode = COALESCE(kode, ${kodeLeadBaru()}) WHERE id = ${l.id} RETURNING kode`;
+    const kirim = { nama: t.nama, bahasa: "id", variabel, tombol: isiTombolLead(kode, kodeTautan) };
     const { teks } = await siapkanTemplatKirim(n.id, kirim);
     // Didaftarkan sebelum dikirim: balasan yang datang sedetik kemudian sudah punya konteks.
     await daftarKiriman(n.id, {
@@ -597,7 +612,7 @@ async function kirimSatu(n: Nomor, l: LeadKirim): Promise<boolean> {
     // Balasan bisa mendahului baris ini (webhook lebih cepat dari jawaban kirim): status "dibalas"/"stop" tidak ditimpa.
     await sql`
       UPDATE leads SET status = CASE WHEN status = 'mengirim' THEN 'terkirim' ELSE status END, wa_id = ${waId}, ack = 2, galat = NULL,
-             kirim_n = kirim_n + 1, kirim_pada = ${kini}, antre_pada = NULL, templat = COALESCE(templat, ${kode}) WHERE id = ${l.id}`;
+             kirim_n = kirim_n + 1, kirim_pada = ${kini}, disapa_pada = COALESCE(disapa_pada, ${kini}), antre_pada = NULL, templat = COALESCE(templat, ${kode}) WHERE id = ${l.id}`;
     await konfirmasiKiriman(n.id, SUMBER_LEADS, { id, pada: kini, pesanId: waId });
     tahan(null, JARAK_MS[0] + Math.random() * (JARAK_MS[1] - JARAK_MS[0]));
     return true;

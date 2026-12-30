@@ -111,6 +111,10 @@ export interface Lead {
   templat: KodeLeads | null;
   /** Sudah mendaftar ChatGerCep setelah disapa. */
   daftar: boolean;
+  /** Pernah membayar paket. */
+  bayar: boolean;
+  kunjungN: number;
+  kunjungTerakhir: number | null;
 }
 
 // ---------- Template ----------
@@ -129,9 +133,10 @@ export interface TemplatLeads {
   /** Kapan dipakai, untuk admin. */
   untuk: string;
   isi: string;
-  tombol: { teks: string; url: string };
+  tombol: { teks: string; url: string; contoh: string };
 }
-const tombol = (kampanye: string) => ({ teks: "Lihat cara kerjanya", url: `https://chatgercep.com/?utm_source=whatsapp&utm_medium=leads&utm_campaign=${kampanye}` });
+/** Tautannya pribadi per lead (tautan.ts), jadi kunjungan sampai pembayarannya tercatat di Analitik. */
+const tombol = (kampanye: KodeLeads) => ({ teks: "Lihat cara kerjanya", url: "https://chatgercep.com/l/{{1}}", contoh: `${kampanye}-Ab3kd9XqZ7` });
 
 /**
  * Bahasa hard selling yang tetap jujur: rasa rugi yang nyata, bukti cara kerjanya, harga, lalu satu ajakan. Tanpa
@@ -140,7 +145,7 @@ const tombol = (kampanye: string) => ({ teks: "Lihat cara kerjanya", url: `https
  */
 export const TEMPLAT_LEADS: Record<KodeLeads, TemplatLeads> = {
   contoh: {
-    nama: "cg_leads_contoh_v1",
+    nama: "cg_leads_contoh_v2",
     judul: "Bukti langsung",
     untuk: "Semua usaha. Contoh chat mengikuti jenis usahanya.",
     isi: `Halo tim {{bisnis}}, kami dari ${MEREK}. Begini jadinya kalau AI kami yang menjaga WhatsApp usaha Anda:
@@ -154,7 +159,7 @@ Mau coba dengan daftar harga Anda sendiri? Balas MAU, kami tunjukkan sekarang di
     tombol: tombol("contoh"),
   },
   ramai: {
-    nama: "cg_leads_ramai_v1",
+    nama: "cg_leads_ramai_v2",
     judul: "Usaha yang sudah ramai",
     untuk: "Rating 4,2 ke atas dengan minimal 30 ulasan.",
     isi: `Halo tim {{bisnis}}, kami dari ${MEREK}.
@@ -167,7 +172,7 @@ Mau lihat AI-nya melayani pelanggan Anda? Balas MAU, kami tunjukkan sekarang di 
     tombol: tombol("ramai"),
   },
   biaya: {
-    nama: "cg_leads_biaya_v1",
+    nama: "cg_leads_biaya_v2",
     judul: "Hemat gaji admin",
     untuk: "Semua usaha.",
     isi: `Halo tim {{bisnis}}, kami dari ${MEREK}.
@@ -180,7 +185,7 @@ Balas MAU untuk melihat AI-nya bekerja, langsung di chat ini.`,
     tombol: tombol("biaya"),
   },
   pengingat: {
-    nama: "cg_leads_pengingat_v1",
+    nama: "cg_leads_pengingat_v2",
     judul: "Pengingat terakhir",
     untuk: "Satu kali, untuk yang sudah menerima tapi belum membalas.",
     isi: `Halo tim {{bisnis}}, ini pesan terakhir dari ${MEREK}.
@@ -270,6 +275,35 @@ export const BATAS_LEADS = { batasHari: [1, 250], jam: [8, 20] } as const;
 export const JEDA_PENGINGAT_HARI = 3;
 /** Perkiraan biaya satu template marketing + PPN di SendWia (Rp). */
 export const PERKIRAAN_BIAYA = 666;
+
+export interface EstimasiBiaya {
+  pesan: number;
+  total: number;
+  perHari: number;
+  /** Berapa hari kirim sampai antrean habis. */
+  hari: number;
+  /** Tambahan paling banyak bila pengingat menyala dan tidak ada yang membalas. */
+  pengingat: number;
+  /** Saldo setelah semuanya terkirim (negatif = kurang); null = saldo belum terbaca. */
+  sisa: number | null;
+  /** Pesan yang tercukupi saldo sekarang; null = saldo belum terbaca. */
+  cukup: number | null;
+}
+/** Biaya menyapa `pesan` lead. Batas atas: pengguna ChatGerCep dan orang yang pernah chat dilewati tanpa biaya. */
+export function estimasiBiaya(pesan: number, batasHari: number, saldo: number | null, pengingat = false): EstimasiBiaya {
+  const total = pesan * PERKIRAAN_BIAYA;
+  const tambah = pengingat ? total : 0;
+  const batas = Math.max(1, batasHari || 1);
+  return {
+    pesan,
+    total,
+    perHari: Math.min(pesan, batas) * PERKIRAAN_BIAYA,
+    hari: Math.ceil(pesan / batas),
+    pengingat: tambah,
+    sisa: saldo === null ? null : Math.floor(saldo) - total - tambah,
+    cukup: saldo === null ? null : Math.min(pesan, Math.max(0, Math.floor(saldo / PERKIRAAN_BIAYA))),
+  };
+}
 
 export function uraiSetelan(mentah: unknown): SetelanLeads {
   const d = (mentah && typeof mentah === "object" ? mentah : {}) as Record<string, unknown>;

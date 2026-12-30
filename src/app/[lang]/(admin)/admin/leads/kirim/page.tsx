@@ -7,7 +7,7 @@ import { FOOTER_LEADS, KODE_LEADS, KODE_PEMBUKA, PERKIRAAN_BIAYA, TEMPLAT_LEADS,
 import { hasilTemplat, kesiapanLeads, ringkasanLeads, statusKirim } from "@/lib/leads/leads";
 import { requireStaf } from "@/lib/session";
 import { KepalaLeads } from "../kepala-leads";
-import { KartuKirim, TombolTemplat } from "./form-kirim";
+import { CobaLagi, KartuKirim, TombolTemplat } from "./form-kirim";
 
 export const metadata: Metadata = { title: "Pengiriman leads" };
 
@@ -52,7 +52,7 @@ async function Isi() {
           <KotakInfo
             kolom={2}
             data={[
-              { label: "Saldo SendWia", nilai: k.saldo === null ? "Tidak terbaca" : rp(k.saldo), ket: k.saldo !== null && `Cukup untuk sekitar ${Math.floor(k.saldo / PERKIRAAN_BIAYA).toLocaleString("id-ID")} pesan` },
+              { label: "Saldo SendWia", nilai: k.saldo === null ? "Belum terbaca" : rp(k.saldo), ket: k.saldo === null ? <CobaLagi /> : `Cukup untuk sekitar ${Math.floor(k.saldo / PERKIRAAN_BIAYA).toLocaleString("id-ID")} pesan` },
               { label: "Terpakai bulan ini", nilai: rp(k.biayaBulan) },
             ]}
           />
@@ -68,7 +68,7 @@ async function Isi() {
         antre={r.status.antre}
         rem={s.rem}
         tahan={s.tahan}
-        perkiraan={PERKIRAAN_BIAYA}
+        saldo={k.saldo}
         halangan={!k.resmi ? "Menunggu nomor WhatsApp resmi tersambung." : !KODE_PEMBUKA.some((x) => k.templat[x]?.status === "APPROVED") ? "Menunggu pesan pembuka disetujui Meta." : null}
       />
 

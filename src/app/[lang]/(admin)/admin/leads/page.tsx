@@ -2,25 +2,27 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BarisBatang, KartuGrafik } from "@/components/kartu-grafik";
-import { JudulBagian, TautanPanah, kelasButir, kelasSegmen } from "@/components/pola";
+import { ArrowRight, Search } from "@/components/ikon";
+import { TautanPanah } from "@/components/pola";
 import { BATAS_GOOGLE_BULAN, INFO_STATUS, type StatusLead, statusLeadSah } from "@/lib/leads/def";
 import { type Saringan, daftarLeads, pakaiGoogle, pencarianTerakhir, ringkasanLeads, setelanLeads } from "@/lib/leads/leads";
 import { KOTA, kunciMaps } from "@/lib/leads/maps";
 import { requireStaf } from "@/lib/session";
 import { FormCari } from "./form-cari";
 import { KepalaLeads } from "./kepala-leads";
+import { PanelLangkah } from "./panel";
 import { TabelLeads } from "./tabel-leads";
 
 export const metadata: Metadata = { title: "Cari leads" };
 
 export default function HalamanLeads(props: PageProps<"/[lang]/admin/leads">) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       <KepalaLeads aktif="leads">Cari usaha di Google Maps, pilih yang cocok, lalu sapa lewat WhatsApp resmi.</KepalaLeads>
-      <Suspense fallback={<div aria-hidden className="h-[220px] animate-denyut rounded-[20px] bg-subtle/60" />}>
+      <Suspense fallback={<div aria-hidden className="h-[294px] animate-denyut rounded-[20px] bg-subtle/60" />}>
         <Cari />
       </Suspense>
-      <Suspense fallback={<div aria-hidden className="h-[560px] animate-denyut rounded-[20px] bg-subtle/60" />}>
+      <Suspense fallback={<div aria-hidden className="h-[760px] animate-denyut rounded-[20px] bg-subtle/60" />}>
         <Daftar searchParams={props.searchParams} />
       </Suspense>
     </div>
@@ -50,37 +52,46 @@ async function Daftar({ searchParams }: { searchParams: Promise<Record<string, s
   const persen = (n: number) => (r.disapa ? `${Math.round((n / r.disapa) * 100)}% dari yang disapa` : "Belum ada yang disapa");
   return (
     <>
-      <section>
-        <JudulBagian
-          judul="2. Pilih leads"
-          teks="Centang usaha yang cocok, lalu masukkan antrean. Yang membalas dilayani AI sampai berlangganan."
-          aksi={<TautanPanah href="/admin/leads/kirim">3. Atur pengiriman</TautanPanah>}
-        />
-        <div className="space-y-3 pb-3">
-          <form action="/admin/leads" className="flex w-full max-w-xl gap-2.5">
+      <PanelLangkah
+        nomor={2}
+        nada="santan"
+        judul="Pilih leads"
+        teks="Klik kartu yang cocok, lalu masukkan antrean. Yang membalas dilayani AI."
+        kanan={
+          <Link prefetch={false} href="/admin/leads/kirim" className="t-lk inline-flex h-[42px] items-center justify-center gap-2 rounded-xl bg-surface px-4 text-accent transition-colors hover:bg-accent-soft max-sm:w-full">
+            3. Atur pengiriman <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        }
+      >
+        <div className="mb-4 space-y-3.5">
+          <form action="/admin/leads" className="relative">
             {s.status && <input type="hidden" name="s" value={s.status} />}
             <label htmlFor="cari-lead" className="sr-only">
               Cari leads
             </label>
-            <input id="cari-lead" name="q" defaultValue={s.cari} placeholder="Nama usaha, kota, atau nomor" className="field" />
-            <button type="submit" className="btn btn-ghost shrink-0">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" />
+            <input id="cari-lead" name="q" defaultValue={s.cari} placeholder="Nama, kota, atau nomor" className="field !pr-[84px] !pl-[46px]" />
+            <button type="submit" className="t-lk absolute top-1.5 right-1.5 h-[38px] rounded-[9px] bg-subtle px-4 transition-colors hover:bg-line">
               Cari
             </button>
           </form>
-          <nav aria-label="Saring status" className={kelasSegmen}>
-            {TAB.map((t) => (
-              <Link
-                key={t || "semua"}
-                prefetch={false}
-                href={tautan({ s: t || undefined })}
-                aria-current={s.status === t ? "page" : undefined}
-                data-analitik={`Saring leads: ${t ? INFO_STATUS[t].label : "Semua"}`}
-                className={kelasButir(s.status === t)}
-              >
-                {t ? INFO_STATUS[t].label : "Semua"}
-                <span className={`tabular-nums ${s.status === t ? "text-accent" : "text-faint"}`}>{(t ? r.status[t] : r.semua).toLocaleString("id-ID")}</span>
-              </Link>
-            ))}
+          <nav aria-label="Saring status" className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-xl bg-surface p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {TAB.map((t) => {
+              const aktif = s.status === t;
+              return (
+                <Link
+                  key={t || "semua"}
+                  prefetch={false}
+                  href={tautan({ s: t || undefined })}
+                  aria-current={aktif ? "page" : undefined}
+                  data-analitik={`Saring leads: ${t ? INFO_STATUS[t].label : "Semua"}`}
+                  className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[9px] px-[13px] whitespace-nowrap transition-colors ${aktif ? "t-lk bg-accent text-white" : "t-ik text-muted hover:bg-santan hover:text-fg"}`}
+                >
+                  {t ? INFO_STATUS[t].label : "Semua"}
+                  <span className={`tabular-nums ${aktif ? "" : "text-faint"}`}>{(t ? r.status[t] : r.semua).toLocaleString("id-ID")}</span>
+                </Link>
+              );
+            })}
           </nav>
           {s.cariId && (
             <p className="t-ik text-muted">
@@ -108,19 +119,21 @@ async function Daftar({ searchParams }: { searchParams: Promise<Record<string, s
             )}
           </div>
         )}
-      </section>
+      </PanelLangkah>
       <KartuGrafik latar="putih" className="!min-h-0 gap-4" judul="Hasil sejauh ini" kanan={<p className="t-ik text-muted">{`${r.status.baru.toLocaleString("id-ID")} belum disapa · ${r.status.antre.toLocaleString("id-ID")} antre`}</p>}>
         <BarisBatang
           data={[
             { nama: "Terkumpul", nilai: r.semua, warna: "#c6b7a9" },
             { nama: "Disapa", nilai: r.disapa, warna: "#3a5ba6" },
+            { nama: "Buka web", nilai: r.buka, warna: "#7d95cf" },
             { nama: "Membalas", nilai: r.dibalas, warna: "#e5a41c" },
             { nama: "Mendaftar", nilai: r.daftar, warna: "#0a7a58" },
           ]}
         />
-        <p className="t-ik mt-3 text-muted">
-          {r.disapa ? `Membalas: ${persen(r.dibalas)}. Mendaftar: ${persen(r.daftar)}.` : "Belum ada yang disapa."}
-        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <p className="t-ik text-muted">{r.disapa ? `Membalas: ${persen(r.dibalas)}. Mendaftar: ${persen(r.daftar)}.` : "Belum ada yang disapa."}</p>
+          <TautanPanah href="/admin/analitik#leads">Lihat sampai bayar di Analitik</TautanPanah>
+        </div>
       </KartuGrafik>
     </>
   );

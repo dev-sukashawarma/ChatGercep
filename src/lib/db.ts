@@ -1586,6 +1586,35 @@ const KOLOM_PASTI: readonly { tabel: string; kolom?: string; indeks?: string; sq
       CREATE INDEX IF NOT EXISTS leads_cari_idx ON leads (cari_id) WHERE cari_id IS NOT NULL;
     `,
   },
+  // Perjalanan lead sampai bayar (src/lib/leads/kunjungan.ts). kode = isi tautan pribadinya (/l/{pembuka}-{kode}),
+  //   disapa_pada = pesan pertama (kirim_pada ikut berubah saat pengingat), user_id = akun yang dibuat dari tautan itu.
+  //   leads_jejak: satu baris per halaman / tombol berbeda per lead, dengan penghitung.
+  {
+    tabel: "leads",
+    kolom: "disapa_pada",
+    sql: `
+      ALTER TABLE leads ADD COLUMN IF NOT EXISTS kode text,
+                        ADD COLUMN IF NOT EXISTS disapa_pada bigint,
+                        ADD COLUMN IF NOT EXISTS user_id integer REFERENCES users(id) ON DELETE SET NULL,
+                        ADD COLUMN IF NOT EXISTS kunjung_pada bigint,
+                        ADD COLUMN IF NOT EXISTS kunjung_terakhir bigint,
+                        ADD COLUMN IF NOT EXISTS kunjung_n integer NOT NULL DEFAULT 0;
+      UPDATE leads SET disapa_pada = kirim_pada WHERE wa_id IS NOT NULL AND disapa_pada IS NULL;
+      CREATE UNIQUE INDEX IF NOT EXISTS leads_kode_idx ON leads (kode) WHERE kode IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS leads_disapa_idx ON leads (disapa_pada) WHERE disapa_pada IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS leads_user_idx ON leads (user_id) WHERE user_id IS NOT NULL;
+      CREATE TABLE IF NOT EXISTS leads_jejak (
+        lead_id  integer NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+        jenis    smallint NOT NULL,
+        halaman  text NOT NULL,
+        label    text NOT NULL DEFAULT '',
+        n        integer NOT NULL,
+        pertama  bigint NOT NULL,
+        terakhir bigint NOT NULL,
+        PRIMARY KEY (lead_id, jenis, halaman, label)
+      );
+    `,
+  },
 ];
 
 interface Keadaan {

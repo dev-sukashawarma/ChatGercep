@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, X } from "@/components/ikon";
 import { BatangHari, GarisIsi, KartuGrafik } from "@/components/kartu-grafik";
@@ -12,6 +12,9 @@ import { angka, angkaRingkas, jamWib, kunciHariWib, waktuSingkatWib } from "@/li
 import { type BarisPengguna, penggunaById } from "@/lib/pengguna";
 import { requireStaf } from "@/lib/session";
 import { GrafikHarian, type TitikGrafik } from "./grafik-harian";
+import { LeadsAnalitik } from "./leads-analitik";
+import { TAHAP_LEADS, type TahapLeads } from "@/lib/leads/kunjungan";
+import { modeMesin } from "@/lib/mode";
 import { labelPeran, staf } from "@/lib/peran";
 
 /**
@@ -37,6 +40,8 @@ interface Param {
   pengguna: number | null;
   admin: boolean;
   rinci: Rinci | null;
+  /** Saringan orang di bagian "Perjalanan leads". */
+  lead: TahapLeads;
 }
 
 // Tautan di halaman ini hanya mengganti parameter URL: prefetch={false} supaya klik selalu mengambil data periode/saringan
@@ -65,6 +70,7 @@ function bacaParam(sp: Record<string, string | string[] | undefined>): Param {
     admin: satu(sp.admin) === "1",
     // Mode per pengguna tidak punya rincian "siapa saja" (isinya hanya akun itu sendiri).
     rinci: pengguna ? null : bacaRinci(sp),
+    lead: TAHAP_LEADS.find((t) => t === satu(sp.lead)) ?? "semua",
   };
 }
 
@@ -80,6 +86,7 @@ function tautan(p: Param, ubah: Partial<Param> = {}): string {
     q.set("kunci", x.rinci.kunci);
     if (x.rinci.label) q.set("label", x.rinci.label);
   }
+  if (x.lead !== "semua" && !x.pengguna) q.set("lead", x.lead);
   const s = q.toString();
   return s ? `/admin/analitik?${s}` : "/admin/analitik";
 }
@@ -174,6 +181,12 @@ export async function IsiAnalitik({ searchParams }: { searchParams: Promise<Reco
 
       {p.rinci && rincian && <RincianSiapa p={p} rinci={p.rinci} d={rincian} />}
 
+      {!perPengguna && !modeMesin() && (
+        <Suspense fallback={<div aria-hidden className="h-[420px] animate-denyut rounded-[20px] bg-subtle/60" />}>
+          <LeadsAnalitik hari={p.hari} tahap={p.lead} tautan={(lead) => `${tautan(p, { lead, rinci: null })}#leads`} />
+        </Suspense>
+      )}
+
       {kosong ? (
         <Kosong p={p} perPengguna={perPengguna} r={r} />
       ) : (
@@ -240,6 +253,12 @@ export async function IsiAnalitik({ searchParams }: { searchParams: Promise<Reco
             <b className="t-lk text-fg">Pengunjung belum login</b> = berapa kali landing page, halaman masuk, dan daftar dibuka oleh orang yang belum punya
             akun atau belum login.
           </li>
+          {!perPengguna && (
+            <li>
+              <b className="t-lk text-fg">Perjalanan leads</b> = tiap lead mendapat tautan pribadi di pesannya, jadi kunjungan, pendaftaran, dan
+              pembayarannya tercatat per orang. Akun juga dikenali dari nomor WhatsApp yang sama.
+            </li>
+          )}
           <li>Buka nama halaman, tombol, atau fitur untuk melihat siapa saja yang memakainya; buka nama akun untuk melihat semua aktivitas akun itu.</li>
           <li>
             Data masuk otomatis dengan jeda ±20 detik. Yang direkam hanya halaman, klik, dan fitur yang berhasil. Isi chat, teks yang diketik, dan data

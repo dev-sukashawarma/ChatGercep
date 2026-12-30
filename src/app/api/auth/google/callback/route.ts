@@ -11,6 +11,8 @@ import { konteksMetaPermintaan } from "@/lib/meta-pixel-konteks";
 import { notifPendaftarBaru } from "@/lib/notifikasi";
 import { COOKIE_ASAL, bacaAsal } from "@/lib/asal-def";
 import { simpanAsal } from "@/lib/asal";
+import { hubungkanLead } from "@/lib/leads/kunjungan";
+import { COOKIE_LEAD } from "@/lib/leads/tautan";
 import { COOKIE_DRAF } from "@/lib/demo-bot-def";
 import { klaimDrafBot } from "@/lib/demo-bot";
 import { jalurLanjut } from "@/lib/lanjut";
@@ -53,6 +55,7 @@ export async function GET(req: Request) {
     // Asal dari LP industri / iklan: cookie dipasang proxy.ts saat /daftar atau /login dibuka dengan parameternya.
     const asal = bacaAsal(toples.get(COOKIE_ASAL)?.value);
     await simpanAsal(akun.id, asal);
+    await hubungkanLead(akun.id, toples.get(COOKIE_LEAD)?.value);
     void kirimCapiEvent({
       ...(await konteksMetaPermintaan()),
       kunci: "complete_registration",

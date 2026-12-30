@@ -2,9 +2,10 @@
 
 import { JudulBagian } from "@/components/pola";
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { CircleAlert, Loader2, RefreshCw, Send } from "@/components/ikon";
 import { type HasilLeads, leadsSetelanAction, leadsTemplatAction } from "@/app/actions-leads";
-import { BATAS_LEADS, JEDA_PENGINGAT_HARI, type SetelanLeads } from "@/lib/leads/def";
+import { BATAS_LEADS, JEDA_PENGINGAT_HARI, PERKIRAAN_BIAYA, type SetelanLeads, estimasiBiaya } from "@/lib/leads/def";
 
 const angka = (n: number) => n.toLocaleString("id-ID");
 const JAM = Array.from({ length: BATAS_LEADS.jam[1] - BATAS_LEADS.jam[0] + 1 }, (_, i) => BATAS_LEADS.jam[0] + i);
@@ -20,6 +21,61 @@ const Pesan = ({ h }: { h: HasilLeads | null }) =>
       ))}
     </div>
   ) : null;
+
+/** Saldo gagal dibaca (SendWia sedang lambat): ambil lagi tanpa memuat ulang seluruh halaman. */
+export function CobaLagi() {
+  const router = useRouter();
+  const [sibuk, mulai] = useTransition();
+  return (
+    <button type="button" disabled={sibuk} onClick={() => mulai(() => router.refresh())} className="t-lk inline-flex min-h-8 items-center gap-1.5 text-accent hover:underline disabled:opacity-60">
+      <RefreshCw className={`size-4 ${sibuk ? "animate-spin" : ""}`} aria-hidden /> SendWia belum menjawab, coba lagi
+    </button>
+  );
+}
+
+const rp = (n: number) => `Rp${angka(Math.abs(n))}`;
+/** Berapa yang akan terpotong dari saldo SendWia, dihitung ulang langsung saat batas harian atau pengingat diubah. */
+function Estimasi({ antre, batasHari, saldo, pengingat }: { antre: number; batasHari: number; saldo: number | null; pengingat: boolean }) {
+  const e = estimasiBiaya(antre, batasHari, saldo, pengingat);
+  const kurang = e.sisa !== null && e.sisa < 0;
+  const semua = e.total + e.pengingat;
+  return (
+    <div className={`mt-3 rounded-[14px] px-4 py-4 sm:px-5 ${kurang ? "bg-danger-soft" : "bg-accent-soft"}`}>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <p className="t-ik text-muted">Perkiraan biaya antrean</p>
+          <p className="t-g mt-0.5 tabular-nums">{rp(e.total)}</p>
+          <p className="t-ik mt-0.5 text-muted tabular-nums">{antre > 0 ? `${angka(antre)} pesan, sekitar ${rp(PERKIRAAN_BIAYA)} per pesan` : `Antrean kosong. Tiap pesan sekitar ${rp(PERKIRAAN_BIAYA)}.`}</p>
+        </div>
+        {antre > 0 && (
+          <dl className="flex flex-wrap gap-x-8 gap-y-2.5">
+            {[
+              ["Per hari", rp(e.perHari)],
+              ["Selesai dalam", `${angka(e.hari)} hari`],
+              ...(e.pengingat ? [["Pengingat, paling banyak", rp(e.pengingat)]] : []),
+              [kurang ? "Saldo kurang" : "Sisa saldo", e.sisa === null ? "Belum terbaca" : rp(e.sisa)],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt className="t-im text-muted">{k}</dt>
+                <dd className={`t-ln tabular-nums ${kurang && k === "Saldo kurang" ? "text-danger" : ""}`}>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+      {antre > 0 && saldo !== null && (
+        <div aria-hidden className="mt-3.5 h-2 overflow-hidden rounded-full bg-surface">
+          <span className={`block h-full rounded-full ${kurang ? "bg-danger" : "bg-accent"}`} style={{ width: `${saldo > 0 ? Math.min(100, Math.max(1, (semua / saldo) * 100)) : 100}%` }} />
+        </div>
+      )}
+      {antre > 0 && <p className={`t-ik mt-2.5 ${kurang ? "text-danger" : "text-muted"}`}>
+        {kurang
+          ? `Saldo hanya cukup untuk ${angka(e.cukup ?? 0)} dari ${angka(antre)} pesan${e.pengingat && e.cukup === antre ? ", belum termasuk pengingat" : ""}. Isi saldo di SendWia supaya pengiriman tidak berhenti di tengah.`
+          : "Ini batas atas: yang sudah jadi pengguna atau pernah chat dilewati tanpa biaya."}
+      </p>}
+    </div>
+  );
+}
 
 export function TombolTemplat({ belum }: { belum: number }) {
   const [hasil, setHasil] = useState<HasilLeads | null>(null);
@@ -46,13 +102,13 @@ export function TombolTemplat({ belum }: { belum: number }) {
   );
 }
 
-export function KartuKirim({ awal, hari, antre, rem, tahan, perkiraan, halangan }: {
+export function KartuKirim({ awal, hari, antre, rem, tahan, saldo, halangan }: {
   awal: SetelanLeads;
   hari: { terkirim: number; dibalas: number };
   antre: number;
   rem: string | null;
   tahan: string | null;
-  perkiraan: number;
+  saldo: number | null;
   /** Yang masih kurang sebelum bisa dinyalakan; null = siap. */
   halangan: string | null;
 }) {
@@ -98,11 +154,11 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, perkiraan, halangan 
         </p>
       )}
       {yakin && (
-        <div className="mt-4 rounded-[14px] bg-kunyit-soft px-5 py-4">
+        <div className="mb-3 rounded-[14px] bg-kunyit-soft px-5 py-4">
           <p className="t-ln">Nyalakan pengiriman?</p>
           <p className="t-ik mt-1 text-muted">
             {antre > 0
-              ? `${angka(antre)} lead di antrean. Sekitar ${angka(perHari)} pesan per hari, perkiraan Rp${angka(perHari * perkiraan)} per hari dari saldo SendWia.`
+              ? `${angka(antre)} lead di antrean, perkiraan ${rp(antre * PERKIRAAN_BIAYA)} dari saldo SendWia.${antre > s.batasHari ? ` Sekitar ${angka(perHari)} pesan (${rp(perHari * PERKIRAAN_BIAYA)}) per hari.` : ""}`
               : "Antrean masih kosong. Pesan mulai terkirim begitu ada lead yang diantrekan."}{" "}
             Mereka belum pernah menghubungi kita, jadi mulai dari jumlah kecil. Terlalu banyak yang memblokir bisa membuat Meta membatasi nomor ini.
           </p>
@@ -128,6 +184,7 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, perkiraan, halangan 
           </div>
         ))}
       </dl>
+      <Estimasi antre={antre} batasHari={s.batasHari} saldo={saldo} pengingat={s.pengingat} />
       {nyala && tahan && <p className="t-ik mt-3 text-kunyit-tua">Sedang menunggu: {tahan}.</p>}
       <form
         onSubmit={(e) => {

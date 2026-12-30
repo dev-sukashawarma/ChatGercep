@@ -16,6 +16,8 @@ import {
 import { type Sql, db, sekarang } from "./db";
 import { kunciHariWib } from "./format";
 import { catatJejak } from "./jejak-akun";
+import { type KejadianLead, catatKunjunganLead } from "./leads/kunjungan";
+import { kodeLeadSah } from "./leads/tautan";
 
 /**
  * Analitik perilaku pengguna: kunjungan halaman & klik (dikirim browser ke /api/analitik) dan pemakaian fitur (dicatat
@@ -378,9 +380,10 @@ function jejakBukaBayar(userId: number, jalur: string): void {
  * Kiriman browser `{"e":[[jenis, jalur, label?], ...]}`. 413 = lebih dari MAKS_BYTE_KIRIM byte; 400 = JSON rusak, bukan
  * bentuk itu, atau lebih dari MAKS_EVENT_PER_KIRIM event; 429 = melewati batas laju (akun 240/menit, anonim 60/menit per
  * IP). Event dengan jalur yang bukan halaman aplikasi dibuang; tanpa sesi (userId null) hanya HALAMAN_PUBLIK yang
- * dicatat. Label klik dirapikan ulang dengan labelAman (klien tidak dipercaya). `kini` = detik epoch (bawaan: sekarang).
+ * dicatat. Label klik dirapikan ulang dengan labelAman (klien tidak dipercaya). `lead` = kode tautan pribadi lead (cookie):
+ * kunjungannya juga dicatat ke lead itu selama ia belum login. `kini` = detik epoch (bawaan: sekarang).
  */
-export function terimaKiriman(a: { teks: string; userId: number | null; ip: string; kini?: number }): HasilTerima {
+export function terimaKiriman(a: { teks: string; userId: number | null; ip: string; lead?: string | null; kini?: number }): HasilTerima {
   const tolak = (status: 400 | 413 | 429): HasilTerima => ({ status, diterima: 0 });
   try {
     const teks = a.teks;
@@ -413,15 +416,18 @@ export function terimaKiriman(a: { teks: string; userId: number | null; ip: stri
 
     const tanggal = tanggalWib(k, kini);
     let diterima = 0;
+    const dariLead: KejadianLead[] | null = userId === ANONIM && kodeLeadSah(a.lead) ? [] : null;
     for (const [jenis, jalur, label] of e as [0 | 1, string, string | null | undefined][]) {
       if (jalur.length > MAKS_PANJANG_JALUR) continue;
       const pola = polaJalur(jalur);
       if (!pola || (userId === ANONIM && !PUBLIK.has(pola))) continue;
       const lbl = jenis === JENIS.klik ? labelAman(typeof label === "string" ? label.slice(0, MAKS_PANJANG_LABEL * 4) : "") || TANPA_LABEL : "";
       if (!bolehKunci(k, userId, tanggal, sidik(`${jenis}|${pola}|${lbl}`))) continue;
+      dariLead?.push({ jenis, halaman: pola, label: lbl });
       if (tambah(k, userId, jenis, pola, lbl, kini)) diterima += 1;
       if (jenis === JENIS.halaman && userId !== ANONIM && pola === "/langganan/bayar/[paket]") jejakBukaBayar(userId, jalur);
     }
+    if (dariLead?.length) void catatKunjunganLead(a.lead!, dariLead, kini);
     return { status: 204, diterima };
   } catch {
     return tolak(400);

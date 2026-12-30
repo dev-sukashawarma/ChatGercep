@@ -254,6 +254,44 @@ await cek("\"mau\" dijawab AI di chat yang sama dengan konteks tawarannya", asyn
   assert.equal(l.balasan, "mau");
   assert.deepEqual((await L.hasilTemplat())[l.templat], { kirim: 1, balas: 1 });
 });
+await cek("tautan pribadi: kunjungan, form daftar, akun, dan bayar tercatat ke lead yang benar", async () => {
+  const [K, T, A] = await Promise.all([lib("src/lib/leads/kunjungan.ts"), lib("src/lib/leads/tautan.ts"), lib("src/lib/analitik.ts")]);
+  const l = await lead("6281200000001");
+  assert.ok(T.kodeLeadSah(l.kode));
+  const kirim = sw.kiriman.find((x) => x.to === l.telepon);
+  const isi = kirim.components.find((c) => c.type === "button").parameters[0].text;
+  assert.equal(isi, `${l.templat}-${l.kode}`);
+  assert.deepEqual(T.uraiTautanLead(`/l/${isi}`), { kode: l.kode, tujuan: `/?utm_source=whatsapp&utm_medium=leads&utm_campaign=${l.templat}` });
+  assert.deepEqual([T.uraiTautanLead("/l/ngawur"), T.uraiTautanLead("/laundry"), T.uraiTautanLead(`/l/jahat-${l.kode}`)], [{ kode: null, tujuan: "/" }, null, { kode: null, tujuan: "/" }]);
+  const kini = Math.floor(Date.now() / 1000);
+  const kiriman = (e, x = {}) => A.terimaKiriman({ teks: JSON.stringify({ e }), userId: null, ip: "10.0.0.9", lead: l.kode, kini, ...x });
+  assert.equal(kiriman([[0, "/"], [1, "/", "Harga"], [1, "/", "Harga"]]).status, 204);
+  const baca = async () => (await sql`SELECT * FROM leads WHERE id = ${l.id}`)[0];
+  await tunggu(async () => (await baca()).kunjung_n === 1, "kunjungan pertama");
+  const orang = async (t) => (await K.pengunjungLeads(7, t)).filter((x) => x.id === l.id);
+  let c = (await K.corongLeads(7)).total;
+  assert.deepEqual([c.buka, c.lihat, c.form, c.akun, c.bayar], [1, 1, 0, 0, 0]);
+  assert.equal((await orang("lihat"))[0].jejak.find((j) => j.label === "Harga").n, 2);
+  // Kembali sejam kemudian = kunjungan kedua; yang sudah login & kode ngawur tidak dicatat ke lead.
+  kiriman([[0, "/daftar"]], { kini: kini + 3600 });
+  await tunggu(async () => (await baca()).kunjung_n === 2, "kunjungan kedua");
+  kiriman([[0, "/"]], { userId: admin.id, kini: kini + 9000 });
+  await K.catatKunjunganLead("AAAAAAAAAA", [{ jenis: 0, halaman: "/", label: "" }]);
+  await tidur(150);
+  assert.equal((await baca()).kunjung_n, 2);
+  const { buatAkun } = await lib("src/lib/pengguna.ts");
+  const u = await buatAkun({ email: "lead@contoh.test", nama: "Lead", password: "Rahasia-uji-2026" });
+  await K.hubungkanLead(u.id, "ngawur");
+  await K.hubungkanLead(u.id, l.kode);
+  c = (await K.corongLeads(7)).total;
+  assert.deepEqual([c.buka, c.lihat, c.form, c.akun, c.bayar, c.uang], [1, 0, 1, 1, 0, 0]);
+  await sql`INSERT INTO transaksi(order_id, user_id, nama_paket, jumlah, status, dibuat, dibayar) VALUES ('T1', ${u.id}, 'Starter', 79000, 'lunas', ${kini}, ${kini}), ('T2', ${u.id}, 'Bisnis', 99000, 'menunggu', ${kini}, NULL)`;
+  const h = await K.corongLeads(7);
+  assert.deepEqual([h.total.bayar, h.total.uang, h.templat.find((x) => x.kode === l.templat).uang], [1, 79000, 79000]);
+  assert.deepEqual((await orang("bayar")).map((x) => [x.userId, x.uang, x.paket]), [[u.id, 79000, "Starter"]]);
+  assert.equal((await orang("lihat")).length, 0);
+  assert.equal((await L.daftarLeads({ ...TANPA, cari: l.telepon })).daftar[0].bayar, true);
+});
 await cek("STOP: permanen, tidak bisa diantrekan lagi", async () => {
   const c = await lead("6281300000003");
   await L.ubahLeads("antre", [c.id], TANPA);
@@ -276,6 +314,37 @@ await cek("pengguna ChatGerCep & orang yang pernah chat dilewati", async () => {
   assert.equal(sw.kiriman.at(-1).to, r.telepon);
   assert.match((await lead(p.telepon)).galat, /Sudah pengguna/);
   assert.match((await lead(q.telepon)).galat, /Pernah chat/);
+});
+await cek("estimasi biaya: total, per hari, lama, pengingat, dan saldo kurang", async () => {
+  const { estimasiBiaya, PERKIRAAN_BIAYA: H } = await lib("src/lib/leads/def.ts");
+  assert.deepEqual(estimasiBiaya(19, 20, 50_000), { pesan: 19, total: 19 * H, perHari: 19 * H, hari: 1, pengingat: 0, sisa: 50_000 - 19 * H, cukup: 19 });
+  const b = estimasiBiaya(100, 20, 50_000, true);
+  assert.deepEqual([b.hari, b.perHari, b.pengingat, b.sisa, b.cukup], [5, 20 * H, 100 * H, 50_000 - 200 * H, Math.floor(50_000 / H)]);
+  const n = estimasiBiaya(5, 0, null);
+  assert.deepEqual([n.sisa, n.cukup, n.hari], [null, null, 5]);
+  assert.deepEqual([estimasiBiaya(0, 20, 0).total, estimasiBiaya(0, 20, 0).hari, estimasiBiaya(3, 20, 0).cukup], [0, 0, 0]);
+});
+await cek("saldo: gangguan sesaat dicoba lagi, tidak tersimpan semenit; saldo terakhir tetap tampil", async () => {
+  const { saldoSw } = await lib("src/lib/wa-resmi-sendwia.ts");
+  const k = "swk_live_benar_saldo";
+  const asli = Date.now;
+  let maju = 0;
+  Date.now = () => asli() + maju;
+  try {
+    sw.saldoRusak = true;
+    assert.equal(await saldoSw(k), null);
+    sw.saldoRusak = false;
+    maju += 4_000;
+    assert.equal(await saldoSw(k), sw.saldo);
+    sw.saldoRusak = true;
+    maju += 61_000;
+    assert.equal(await saldoSw(k), sw.saldo);
+    maju += 11 * 60_000;
+    assert.equal(await saldoSw(k), null);
+  } finally {
+    Date.now = asli;
+    sw.saldoRusak = false;
+  }
 });
 await cek("saldo habis: lead kembali ke antrean dan pengiriman menunggu", async () => {
   const [x] = await sql`SELECT id, telepon FROM leads WHERE status = 'baru' ORDER BY id LIMIT 1`;
@@ -363,6 +432,35 @@ await cek("daftar, saringan, dan calon berikutnya memakai indeks", async () => {
   await ukur("ringkasan", () => L.ringkasanLeads(), 60);
   const rencana = JSON.stringify(await sql`EXPLAIN SELECT id FROM leads l WHERE l.status = 'antre' ORDER BY l.antre_pada, l.id LIMIT 1 FOR UPDATE OF l SKIP LOCKED`);
   assert.match(rencana, /leads_antre_idx/);
+});
+await cek("perjalanan leads: 15.000 disapa, 5.000 pengunjung, 500 akun", async () => {
+  const K = await lib("src/lib/leads/kunjungan.ts");
+  const kini = Math.floor(Date.now() / 1000);
+  await sql`UPDATE leads SET disapa_pada = ${kini - 86400}, templat = (ARRAY['contoh','ramai','biaya'])[1 + id % 3], ack = 3,
+                   kunjung_pada = CASE WHEN id % 6 < 2 THEN ${kini - 5000} + id % 4000 END, kunjung_terakhir = CASE WHEN id % 6 < 2 THEN ${kini - 5000} + id % 4000 END, kunjung_n = 1
+             WHERE place_id LIKE 'z%' AND status IN ('terkirim', 'dibalas')`;
+  await sql`INSERT INTO leads_jejak SELECT id, 0, h, '', 1, 1, 1 FROM leads, unnest(ARRAY['/', '/daftar', '/panduan']) h WHERE place_id LIKE 'z%' AND kunjung_pada IS NOT NULL ON CONFLICT DO NOTHING`;
+  const { buatAkun } = await lib("src/lib/pengguna.ts");
+  const [contoh] = await sql`SELECT to_jsonb(u) AS u FROM users u WHERE id = ${(await buatAkun({ email: "pola@contoh.test", nama: "Pola", password: "Rahasia-uji-2026" })).id}`;
+  await sql`INSERT INTO users SELECT (jsonb_populate_record(NULL::users, ${sql.json(contoh.u)}::jsonb || jsonb_build_object('id', 100000 + i, 'email', 'z' || i || '@contoh.test'))).* FROM generate_series(1, 500) i`;
+  await sql`UPDATE leads l SET user_id = 100000 + x.i FROM (SELECT id, row_number() OVER (ORDER BY id) AS i FROM leads WHERE place_id LIKE 'z%' AND kunjung_pada IS NOT NULL) x WHERE x.id = l.id AND x.i <= 500`;
+  await sql`INSERT INTO transaksi(order_id, user_id, nama_paket, jumlah, status, dibuat, dibayar) SELECT 'Z' || i, 100000 + i, 'Starter', 79000, 'lunas', ${kini}, ${kini} FROM generate_series(1, 200) i`;
+  await sql`ANALYZE leads, leads_jejak, users, transaksi`;
+  const c = (await K.corongLeads(30)).total;
+  assert.ok(c.disapa >= 14_000 && c.buka >= 4_000 && c.akun >= 500 && c.bayar >= 200, JSON.stringify(c));
+  assert.equal(c.lihat, c.buka - 500 - (c.akun - 500));
+  for (const [nama, fn, maks] of [["corong", () => K.corongLeads(30), 400], ["orang: semua", () => K.pengunjungLeads(30, "semua"), 400], ["orang: sudah bayar", () => K.pengunjungLeads(30, "bayar"), 400], ["catat satu kunjungan", () => K.catatKunjunganLead("BBBBBBBBBB", [{ jenis: 0, halaman: "/", label: "" }]), 20]]) {
+    await fn();
+    const w = [];
+    for (let i = 0; i < 5; i++) {
+      const t = performance.now();
+      await fn();
+      w.push(performance.now() - t);
+    }
+    const ms = w.sort((x, y) => x - y)[2];
+    console.log(`        ${nama}: ${ms.toFixed(1)} ms`);
+    assert.ok(ms < maks, `${nama} ${ms.toFixed(1)} ms`);
+  }
 });
 
 console.log(`\n${lolos} lolos, ${gagal.length} gagal${gagal.length ? `: ${gagal.join("; ")}` : ""}`);

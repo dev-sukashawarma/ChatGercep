@@ -9,15 +9,18 @@ export function KepalaLeads({ aktif, children }: { aktif: "leads" | "kirim"; chi
     { id: "kirim", href: "/admin/leads/kirim", label: "Pengiriman" },
   ] as const;
   return (
-    <div>
-      <KepalaHalaman judul="Cari leads" teks={children} />
-      <nav aria-label="Bagian Cari leads" className={`${kelasSegmen} mb-2`}>
-        {tab.map((t) => (
-          <Link key={t.id} prefetch={false} href={t.href} aria-current={aktif === t.id ? "page" : undefined} data-analitik={`Leads: tab ${t.label}`} className={kelasButir(aktif === t.id)}>
-            {t.label}
-          </Link>
-        ))}
-      </nav>
-    </div>
+    <KepalaHalaman
+      judul="Cari leads"
+      teks={children}
+      aksi={
+        <nav aria-label="Bagian Cari leads" className={kelasSegmen}>
+          {tab.map((t) => (
+            <Link key={t.id} prefetch={false} href={t.href} aria-current={aktif === t.id ? "page" : undefined} data-analitik={`Leads: tab ${t.label}`} className={kelasButir(aktif === t.id)}>
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+      }
+    />
   );
 }

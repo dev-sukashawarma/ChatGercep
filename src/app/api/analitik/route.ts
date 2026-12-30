@@ -3,6 +3,7 @@ import { terimaKiriman } from "@/lib/analitik";
 import { MAKS_BYTE_KIRIM } from "@/lib/analitik-def";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
 import { ipKlien } from "@/lib/batas";
+import { COOKIE_LEAD } from "@/lib/leads/tautan";
 
 /**
  * Penerima event analitik dari browser (src/instrumentation-client.ts, lewat sendBeacon). Publik (PUBLIK di proxy.ts):
@@ -55,5 +56,5 @@ export async function POST(req: NextRequest) {
   }
   if (teks === null) return balas(413);
   const [sesi, ip] = await Promise.all([verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value), ipKlien()]);
-  return balas(terimaKiriman({ teks, userId: sesi?.uid ?? null, ip }).status);
+  return balas(terimaKiriman({ teks, userId: sesi?.uid ?? null, ip, lead: req.cookies.get(COOKIE_LEAD)?.value }).status);
 }
