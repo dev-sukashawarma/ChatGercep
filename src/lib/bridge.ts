@@ -26,6 +26,7 @@ import { BATAS_STRIKE, BISU_BOT_DTK, BOT_BERUNTUN, BOT_CEPAT_MS, STATUS, type St
 import { skala } from "./skala-waktu";
 import { kabariBalasanAdmin } from "./gaya-admin";
 import { pelajariBalasan } from "./pelajaran";
+import { catatDipakai } from "./pelajaran-inti";
 import { CATATAN_KODE_DIBLOKIR, TOLAK_KODE, adaKode } from "./penjaga";
 import { sttTerkonfigurasi, transkripsi } from "./stt";
 import type { Foto } from "./types";
@@ -818,7 +819,7 @@ async function proses(kunci: string): Promise<void> {
         const fokus = fokusBelanja(katalog.filter((p) => !itemPanduan(p)), pesan, [...riwayatPenuh].reverse());
         // Balasan pendek atas tawaran: isian pembukanya (produk, manfaat) ikut jadi petunjuk pencarian pengetahuan.
         const petunjuk = tawaran && !tawaran.dijawab ? [sebelumnya, ...isianTawaran(tawaran)].join("\n") : sebelumnya;
-        const { sistem } = await susunSistem(otak, petunjuk === sebelumnya ? kueri : `${pesan}\n${petunjuk}`, { catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, fokus, nilaiPesan: mintaNilai, funnel, posisi, nomorChat: nomor, obrolan: { pesan, sebelumnya: petunjuk, tawaran, wajibJawab, lalu: () => st.tulis.then(() => obrolanTerakhir(kunci)) } });
+        const { sistem, inti } = await susunSistem(otak, petunjuk === sebelumnya ? kueri : `${pesan}\n${petunjuk}`, { catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, fokus, nilaiPesan: mintaNilai, funnel, posisi, nomorChat: nomor, obrolan: { pesan, sebelumnya: petunjuk, tawaran, wajibJawab, lalu: () => st.tulis.then(() => obrolanTerakhir(kunci)) } });
         // Sumber fakta untuk pemeriksa: pesan sistem + pesan pelanggan + seluruh chat sesi ini (angka yang pernah disebut tetap sah).
         const sumber = [sistem, isiPesan, ...(lengkap ? [] : riwayatPenuh)].join("\n");
         const hasil = await tanyaAiTerjaga({ sessionId: `wa-${kunci.slice(0, 24)}-${sesi}`, sistem, pesan: isiPesan, gambar, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes }, sumber, { saringSpam, katalog: katalog.length > 0, gaya: true, nilai: mintaNilai, wajib: wajibJawab ? { cadangan: jawabanTawaran(tawaran, pesan) } : undefined, belanja: fokus && { produk: katalog, fokus, pesan } });
@@ -911,6 +912,7 @@ async function proses(kunci: string): Promise<void> {
           catat(a, CATATAN_KODE_DIBLOKIR);
         } else jawaban = buangBasaBasiUlang(buangSalamUlang(formatWa(mentah), posisi), balasanLalu(riwayatPenuh));
         if (!jawaban) throw new Error("AI mengirim jawaban kosong");
+        if (inti.length) tulisLatar(() => catatDipakai(inti));
       } catch (e) {
         // Chat yang sudah tertunda dicoba ulang tiap menit selama AI gangguan: tidak dihitung galat berulang kali.
         if (!a.tertundaSejak) galat(a, e);

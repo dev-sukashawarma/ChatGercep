@@ -5,7 +5,9 @@ import { type DataAa, type Otak, bangunOtak, cariOtak, laluTawaran } from "./ota
 import { type Nomor, segarkanNomor } from "./numbers";
 import { gayaUntuk, pilihContoh } from "./gaya-admin";
 import { blokGayaAdmin } from "./gaya-admin-def";
+import { belajarPintar } from "./belajar-pintar";
 import { konteksPelajaran, saringKueri } from "./pelajaran";
+import { konteksPintar } from "./pelajaran-inti";
 import { aturanGlobal, blokAturanAdmin } from "./aturan";
 import { ATURAN_INTI } from "./pemeriksa";
 import { ATURAN_SPAM } from "./spam";
@@ -406,6 +408,13 @@ export async function konteksPengetahuan(numberId: number, kueri: string, obrola
 const waktuWib = (): string =>
   new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date()) + " WIB";
 
+/** Balasan admin yang cocok dengan pesan ini; nomor "belajar pintar" memakai rangkuman yang sudah diperiksa. */
+async function acuanAdmin(numberId: number, nomorChat: number, kueri: string, pesan: string): Promise<{ teks: string; n: number; inti: number[] }> {
+  const cari = kueriCari(saringKueri(kueri));
+  if (await belajarPintar(nomorChat)) return konteksPintar({ numberId, nomorChat, kueri, pesan, cari, dokumenToko: DOKUMEN_AKBARALATAS });
+  return { ...(await konteksPelajaran(numberId, cari, DOKUMEN_AKBARALATAS, nomorChat)), inti: [] };
+}
+
 const PENGANTAR_PELAJARAN =
   "Balasan yang pernah dikirim sendiri oleh admin (manusia) nomor ini ke pelanggan lain, yang paling cocok dengan pesan terakhir. " +
   "Fakta umum di dalamnya (rekening/cara pembayaran, prosedur, kebijakan, jadwal) boleh kamu pakai sebagai sumber, dan cara admin menjawab boleh kamu tiru bila relevan. " +
@@ -486,13 +495,13 @@ export async function susunSistem(
   nomor: Pick<Nomor, "id" | "instruksi" | "belajar">,
   kueri: string,
   opsi: OpsiSistem = {}
-): Promise<{ sistem: string; konteks: Konteks; pelajaran: number }> {
+): Promise<{ sistem: string; konteks: Konteks; pelajaran: number; inti: number[] }> {
   const langsung = opsi.pengetahuan?.trim();
   const chat = opsi.nomorChat ?? nomor;
   const belajar = !langsung && nomor.belajar && chat.belajar && fiturBoleh("belajar");
   const [konteks, pelajaran, riwayat, global, gayaAdmin] = await Promise.all([
     langsung ? ({ teks: langsung, mode: "utuh", karakter: langsung.length, prioritas: false, materi: false } as Konteks) : konteksPengetahuan(nomor.id, kueri, opsi.obrolan),
-    belajar ? konteksPelajaran(nomor.id, kueriCari(saringKueri(kueri)), DOKUMEN_AKBARALATAS, chat.id) : { teks: "", n: 0 },
+    belajar ? acuanAdmin(nomor.id, chat.id, kueri, opsi.obrolan?.pesan ?? kueri) : { teks: "", n: 0, inti: [] },
     opsi.riwayat ?? [],
     aturanGlobal(),
     // Gaya hanya pelengkap: gagal dibaca = balasan tetap jalan dengan gaya umum.
@@ -555,5 +564,5 @@ export async function susunSistem(
   if (opsi.nilaiPesan && opsi.funnel) bagian.push(aturanFunnel(opsi.funnel));
   if (konteks.materi) bagian.push(ATURAN_MATERI_BERBAYAR, ATURAN_INFO_PUBLIK);
   bagian.push(ATURAN_SERAH_TIM, ATURAN_TOPIK, ATURAN_INTI);
-  return { sistem: bagian.join("\n\n"), konteks, pelajaran: pelajaran.n };
+  return { sistem: bagian.join("\n\n"), konteks, pelajaran: pelajaran.n, inti: pelajaran.inti };
 }

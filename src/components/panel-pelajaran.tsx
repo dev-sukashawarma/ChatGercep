@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { type ReactNode, useOptimistic, useState, useTransition } from "react";
 import { Loader2, Trash2 } from "@/components/ikon";
 import { hapusPelajaranAction, muatPelajaranAction, setBelajarAction } from "@/app/actions";
 import { angka, waktuSingkatWib } from "@/lib/format";
@@ -20,6 +20,7 @@ export function PanelPelajaran({
   daftarAwal,
   adaLagiAwal,
   kini,
+  children,
 }: {
   numberId: number;
   aktif: boolean;
@@ -27,6 +28,8 @@ export function PanelPelajaran({
   daftarAwal: ItemPelajaran[];
   adaLagiAwal: boolean;
   kini: number;
+  /** Bukti belajar (panel-bukti-belajar.tsx), tampil di antara sakelar dan daftar balasan. */
+  children?: ReactNode;
 }) {
   const { b, t } = useBahasa();
   const [aktif, setAktif] = useOptimistic(aktifAwal);
@@ -79,6 +82,8 @@ export function PanelPelajaran({
           }
         />
       </section>
+
+      {children}
 
       <section>
         <JudulBagian

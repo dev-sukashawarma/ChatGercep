@@ -101,18 +101,7 @@ const KABAR = "\\m(paket(nya)?|resi(nya)?|ekspedisi(nya)?|kurir(nya)?|alamat(nya
  * dan tanpa isi pribadi. Balasan dari chat internal (gaya-admin.ts) tidak pernah ikut.
  */
 export async function konteksPelajaran(numberId: number, cari: string | null, dokumenToko = "", nomorChat = numberId): Promise<{ teks: string; n: number }> {
-  if (!cari) return { teks: "", n: 0 };
-  const sql = await db();
-  const baris = await sql<{ pertanyaan: string; jawaban: string }[]>`
-    SELECT p.pertanyaan, p.jawaban
-      FROM to_tsquery('simple', ${cari}) q, pelajaran p LEFT JOIN percakapan c ON c.id = p.percakapan_id
-     WHERE p.number_id IN (${numberId}, ${nomorChat}) AND p.cari @@ q
-       AND CASE WHEN p.number_id = ${numberId} THEN c.pihak IS DISTINCT FROM 2 ELSE c.pihak = 1 END
-       AND ((p.number_id = ${numberId} AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.number_id = ${numberId} AND d.nama_berkas = ${dokumenToko}))
-            OR (p.jawaban !~* ${PRIBADI} AND p.pertanyaan !~* ${PRIBADI}))
-       AND (p.number_id = ${numberId} OR p.jawaban !~* ${KABAR})
-     ORDER BY ts_rank(p.cari, q, 1) DESC, p.kali DESC, p.terakhir_pada DESC
-     LIMIT ${MAKS_DIPAKAI}`;
+  const baris = await calonPelajaran(numberId, cari, dokumenToko, nomorChat, MAKS_DIPAKAI);
   const keluar: string[] = [];
   let terpakai = 0;
   for (const b of baris) {
@@ -122,6 +111,22 @@ export async function konteksPelajaran(numberId: number, cari: string | null, do
     terpakai += isi.length;
   }
   return { teks: keluar.join("\n\n"), n: keluar.length };
+}
+
+/** Baris yang katanya cocok, terbaik dulu (aturan di konteksPelajaran). Dipakai juga sebagai calon di pelajaran-inti.ts. */
+export async function calonPelajaran(numberId: number, cari: string | null, dokumenToko: string, nomorChat: number, batas: number): Promise<{ id: number; pertanyaan: string; jawaban: string }[]> {
+  if (!cari) return [];
+  const sql = await db();
+  return sql<{ id: number; pertanyaan: string; jawaban: string }[]>`
+    SELECT p.id, p.pertanyaan, p.jawaban
+      FROM to_tsquery('simple', ${cari}) q, pelajaran p LEFT JOIN percakapan c ON c.id = p.percakapan_id
+     WHERE p.number_id IN (${numberId}, ${nomorChat}) AND p.cari @@ q
+       AND CASE WHEN p.number_id = ${numberId} THEN c.pihak IS DISTINCT FROM 2 ELSE c.pihak = 1 END
+       AND ((p.number_id = ${numberId} AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.number_id = ${numberId} AND d.nama_berkas = ${dokumenToko}))
+            OR (p.jawaban !~* ${PRIBADI} AND p.pertanyaan !~* ${PRIBADI}))
+       AND (p.number_id = ${numberId} OR p.jawaban !~* ${KABAR})
+     ORDER BY ts_rank(p.cari, q, 1) DESC, p.kali DESC, p.terakhir_pada DESC
+     LIMIT ${batas}`;
 }
 
 export async function jumlahPelajaran(numberId: number): Promise<number> {
@@ -153,5 +158,9 @@ export async function hapusPelajaran(numberId: number, id?: number): Promise<num
     id === undefined
       ? await sql`DELETE FROM pelajaran WHERE number_id = ${numberId}`
       : await sql`DELETE FROM pelajaran WHERE id = ${id} AND number_id = ${numberId}`;
+  // Rangkuman yang seluruh asalnya dihapus ikut hilang: pemilik tidak mau isinya ditiru.
+  if (id === undefined) await sql`DELETE FROM pelajaran_inti WHERE number_id = ${numberId}`;
+  else if (r.count) await sql`DELETE FROM pelajaran_inti WHERE number_id = ${numberId} AND status = 1 AND sumber <@ ${[id]}::int[]`;
+  (await import("./pelajaran-inti")).segarkanInti(numberId);
   return r.count;
 }

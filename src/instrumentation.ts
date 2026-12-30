@@ -45,6 +45,9 @@ export async function register() {
     // Gaya bahasa admin: dipelajari dari balasan yang sudah ada, lalu diperbarui sendiri saat admin membalas.
     const { mulaiGaya } = await import("@/lib/gaya-admin");
     mulaiGaya();
+    // Tiap malam balasan admin dirangkum menjadi tanya-jawab yang diperiksa (src/lib/rangkum-pelajaran.ts).
+    const { mulaiRangkum } = await import("@/lib/rangkum-pelajaran");
+    mulaiRangkum();
     // Histori percakapan yang lebih lama dari 30 hari dihapus berkala.
     const { mulaiPembersihanHistori } = await import("@/lib/percakapan");
     mulaiPembersihanHistori();

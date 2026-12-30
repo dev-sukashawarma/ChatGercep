@@ -21,6 +21,7 @@ import { PanelKatalog } from "@/components/panel-katalog";
 import { KartuSapaan, KartuTelegram, KatalogPintarTerkunci, SapaanPerluPaket } from "@/components/katalog-pintar";
 import { PanelFollowup } from "@/components/panel-followup";
 import { PanelFunnel } from "@/components/panel-funnel";
+import { PanelBuktiBelajar } from "@/components/panel-bukti-belajar";
 import { PanelJalurResmi, PanelTemplatWa } from "@/components/panel-jalur";
 import { KartuPengirim } from "@/components/kartu-pengirim";
 import { nomorCsChatGercep } from "@/lib/followup";
@@ -39,7 +40,9 @@ import { type Nomor, nomorMilik, tanggalWib } from "@/lib/numbers";
 import { angkaPeriodeTetap } from "@/lib/stat-periode";
 import { StatPeriodeNomor } from "@/components/stat-periode-nomor";
 import { bolehLihatChat, nomorUntuk } from "@/lib/akses";
+import { belajarPintar } from "@/lib/belajar-pintar";
 import { daftarPelajaran, jumlahPelajaran } from "@/lib/pelajaran";
+import { buktiBelajar } from "@/lib/pelajaran-inti";
 import { topikNomor } from "@/lib/topik-nomor";
 import { daftarKontak, ringkasanKontak } from "@/lib/kontak";
 import { ambilPesanPercakapan, daftarPercakapan, ringkasanPercakapan } from "@/lib/percakapan";
@@ -81,7 +84,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
   const lihatChat = bolehLihatChat(user, nomor);
 
   const hariIni = tanggalWib();
-  const [dokumen, sinkronIds, statusSs, sinkronCgIds, statusCg, sinkronAaIds, statusAa, ringkasanChat, daftarChat, angkaPeriode, totalPelajaran, pelajaran, tur, produkDasar, katalogAktif, ml, sisaAi, pintar, funnel, { topik }] = await Promise.all([
+  const [dokumen, sinkronIds, statusSs, sinkronCgIds, statusCg, sinkronAaIds, statusAa, ringkasanChat, daftarChat, angkaPeriode, totalPelajaran, pelajaran, tur, produkDasar, katalogAktif, ml, sisaAi, pintar, funnel, { topik }, bukti] = await Promise.all([
     daftarDokumen(id, admin),
     admin ? nomorSinkron() : Promise.resolve([] as number[]),
     admin ? statusSinkron() : Promise.resolve(null),
@@ -102,6 +105,7 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
     nomor.user_id === null ? Promise.resolve({ diizinkan: false, aktif: false }) : statusPintar(nomor.id),
     statusFunnel(nomor),
     topikNomor(id),
+    belajarPintar(id).then((ya) => (ya ? buktiBelajar(id) : null)),
   ]);
   // Katalog Pintar (izin per akun dari staf): materi per produk, sapaan pertama lead, dan Telegram pemilik akun.
   const milikSendiri = nomor.user_id === user.id;
@@ -265,7 +269,9 @@ async function Isi({ params }: { params: Promise<{ id: string }> }) {
                       daftarAwal={pelajaran.daftar}
                       adaLagiAwal={pelajaran.adaLagi}
                       kini={sekarang()}
-                    />
+                    >
+                      {bukti && <PanelBuktiBelajar numberId={nomor.id} bukti={bukti} kini={sekarang()} />}
+                    </PanelPelajaran>
                   ),
                 },
               ]

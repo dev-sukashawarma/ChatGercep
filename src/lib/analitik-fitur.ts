@@ -57,6 +57,7 @@ const DAFTAR_FITUR = {
   "belajar.matikan": "Matikan belajar dari balasan manusia",
   "belajar.hapus": "Hapus satu pelajaran",
   "belajar.hapus_semua": "Hapus semua pelajaran",
+  "belajar.matikan_inti": "Hentikan satu tanya-jawab hasil belajar",
 
   // ---------- Product knowledge ----------
   "knowledge.tulis": "Tulis teks Informasi Usaha",

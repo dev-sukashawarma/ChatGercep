@@ -66,6 +66,7 @@ import { geserProduk, hapusProduk, katalogBoleh, setTersedia } from "@/lib/katal
 import { BATAS_JEDA_DETIK, BATAS_TUNGGU_BACA_DETIK, BATAS_TUNGGU_DETIK, type Nomor, hapusNomor, mulaiPercobaanTersambung, nomorMilik, rapikanNomorWa, semuaNomor, setAbaikanKontak, setBelajar, setBotAktif, setSaringProspek, setSaringSpam, tambahNomor, ubahNomor } from "@/lib/numbers";
 import { cekPassword, verifyPassword } from "@/lib/password";
 import { type ItemPelajaran, daftarPelajaran, hapusPelajaran } from "@/lib/pelajaran";
+import { matikanInti } from "@/lib/pelajaran-inti";
 import { FITUR_BARU, KUNCI_LIHAT } from "@/lib/fitur-baru-def";
 import { type Kontak, type RingkasanKontak, daftarKontak, kontakBasi, ringkasanKontak, setTetapBalas, tarikUlangKontak } from "@/lib/kontak";
 import {
@@ -970,6 +971,17 @@ export async function hapusPelajaranAction(numberId: number, id?: number): Promi
   revalidatePath(`/nomor/${numberId}`);
   catatFitur(user.id, id === undefined ? "belajar.hapus_semua" : "belajar.hapus");
   return { ok: true, pesan: t(`${n} pelajaran dihapus.`, `${n} ${n === 1 ? "lesson" : "lessons"} deleted.`) };
+}
+
+/** Berhenti memakai satu tanya-jawab hasil rangkuman balasan admin. */
+export async function matikanIntiAction(numberId: number, id: number): Promise<Hasil> {
+  { const kunci = await fiturTerkunci("pelajaran"); if (kunci) return kunci; }
+  const user = await requireUser();
+  const { t } = await teksPermintaan();
+  if (!(await nomorUntuk(user, numberId))) return nomorTidakAda(t);
+  if (!Number.isInteger(id) || !(await matikanInti(numberId, id))) return { ok: false, pesan: t("Data tidak valid.", "Invalid data.") };
+  catatFitur(user.id, "belajar.matikan_inti");
+  return { ok: true };
 }
 
 export async function pratinjauAction(id: number, numberId: number): Promise<string | null> {

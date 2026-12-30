@@ -6,6 +6,7 @@ import { kontakDiabaikan } from "./kontak";
 import { aiUntukAkun } from "./langganan";
 import { fiturBoleh } from "./mesin/lisensi";
 import { embed, embedBanyak } from "./ml/embed";
+import { belajarPintar } from "./belajar-pintar";
 import { modeMesin } from "./mode";
 import { type Nomor, nomorById, semuaNomor } from "./numbers";
 import { skala } from "./skala-waktu";
@@ -27,10 +28,10 @@ import { skala } from "./skala-waktu";
  */
 
 /**
- * Menyala di mesin self-host (MODE=mesin). Di chatgercep.com mati, karena belajar memanggil AI untuk tiap nomor semua
- * pengguna; nyalakan dengan env GAYA_ADMIN=aktif.
+ * Menyala di mesin self-host (MODE=mesin). Di chatgercep.com hanya untuk nomor "belajar pintar" (belajar-pintar.ts), karena
+ * belajar memanggil AI untuk tiap nomor; GAYA_ADMIN=aktif menyalakannya untuk semua nomor.
  */
-const gayaNyala = (): boolean => modeMesin() || process.env.GAYA_ADMIN === "aktif";
+const gayaNyala = async (numberId: number): Promise<boolean> => modeMesin() || process.env.GAYA_ADMIN === "aktif" || belajarPintar(numberId);
 
 const MAKS_CHAT = 40;
 const BARIS_PER_CHAT = 16;
@@ -63,7 +64,7 @@ function gayaNomor(numberId: number): Promise<GayaAdmin | null> {
  * lalu nomor lain dengan otak yang sama (adminnya orang yang sama).
  */
 export async function gayaUntuk(chat: number, otak: number): Promise<GayaAdmin | null> {
-  if (!gayaNyala()) return null;
+  if (!(await gayaNyala(chat))) return null;
   const saudara = (await semuaNomor()).filter((n) => n.belajar && (n.id === chat || n.id === otak || n.otak_dari === otak));
   const urut = [...saudara].sort((a, b) => Number(b.id === chat) - Number(a.id === chat) || Number(b.id === otak) - Number(a.id === otak));
   for (const n of urut) {
@@ -107,7 +108,7 @@ const total = async (numberId: number): Promise<number> => {
 /** Pelajari ulang gaya admin satu nomor bila bahannya sudah bertambah. `paksa`: abaikan jeda. Mengembalikan gaya barunya. */
 export async function belajarGaya(numberId: number, paksa = false): Promise<GayaAdmin | null> {
   const nomor = await nomorById(numberId);
-  if (!gayaNyala() || !nomor?.belajar || !fiturBoleh("belajar")) return null;
+  if (!nomor?.belajar || !fiturBoleh("belajar") || !(await gayaNyala(numberId))) return null;
   const [lama, n] = await Promise.all([gayaNomor(numberId), total(numberId)]);
   if (!paksa) {
     // Histori yang dihapus otomatis membuat jumlahnya turun: dihitung dari nol lagi.
@@ -135,7 +136,7 @@ export async function belajarGaya(numberId: number, paksa = false): Promise<Gaya
   const h = await belajarDari(bahan, internal, async (sistem, pesan) => {
     const j = await tanyaAi({ sessionId: `gaya-${numberId}-${Date.now()}-${++ke}`, sistem, pesan, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes, maksToken: 2_500, tanpaSoul: true, timeoutMs: 90_000 });
     return j.teks;
-  });
+  }, (await (await import("./followup")).nomorCsChatGercep()).has(numberId));
   if (h.pihak.size)
     await sql`UPDATE percakapan p SET pihak = t.p FROM unnest(${[...h.pihak.keys()]}::int[], ${[...h.pihak.values()]}::smallint[]) AS t(id, p) WHERE p.id = t.id AND p.pihak IS DISTINCT FROM t.p`;
   if (!h.contoh.length) return simpan(numberId, kosong);
@@ -159,7 +160,7 @@ function antreBelajar(numberId: number): Promise<unknown> {
 }
 /** Admin baru saja membalas: belajar sebentar lagi, setelah rentetan balasannya selesai. */
 export function kabariBalasanAdmin(nomor: Pick<Nomor, "id" | "belajar">): void {
-  if (!gayaNyala() || !nomor.belajar || st.timer.has(nomor.id)) return;
+  if (!nomor.belajar || st.timer.has(nomor.id)) return;
   const t = setTimeout(() => {
     st.timer.delete(nomor.id);
     void antreBelajar(nomor.id);
@@ -169,10 +170,9 @@ export function kabariBalasanAdmin(nomor: Pick<Nomor, "id" | "belajar">): void {
 }
 /** Saat server mulai: nomor yang bahannya sudah ada tetapi belum pernah (atau sudah lama tidak) dipelajari. */
 export function mulaiGaya(): void {
-  if (!gayaNyala()) return;
   setTimeout(() => {
     void semuaNomor()
-      .then((d) => { for (const n of d) if (n.belajar) void antreBelajar(n.id); })
+      .then(async (d) => { for (const n of d) if (n.belajar && (await gayaNyala(n.id))) void antreBelajar(n.id); })
       .catch((e) => console.warn("[gaya] gagal memeriksa nomor:", e instanceof Error ? e.message : e));
   }, skala(20_000)).unref?.();
 }
