@@ -47,6 +47,7 @@ export async function mulaiSendwia() {
     const p = u.pathname.replace("/api/v2", "");
     if (p === "/me") return jawab(200, { data: { livemode: true } });
     if (p === "/accounts") return jawab(200, { data: st.akun });
+    if (p === "/balance" && st.saldoRusak) return galat(503, "unavailable", "sedang gangguan");
     if (p === "/balance") return jawab(200, { data: { amount: st.saldo, spendable: st.saldo } });
     if (p === "/webhooks" && req.method === "POST") {
       const w = { id: `wbs_${st.webhook.length + 1}`, rahasia: `whsec_${st.webhook.length + 1}`, ...j };

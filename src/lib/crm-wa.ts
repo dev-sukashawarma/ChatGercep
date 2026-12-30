@@ -313,7 +313,8 @@ async function saldo(k: Kred): Promise<number | null> {
   const r = await sendwia<{ data?: { spendable?: number; amount?: number } }>(k.apiKey, "GET", "/balance").catch(() => null);
   const n = Number(r?.data?.spendable ?? r?.data?.amount);
   const nilai = r && Number.isFinite(n) ? n : null;
-  m.saldo = { pada: Date.now(), nilai };
+  // Kegagalan tidak disimpan, supaya gangguan sesaat tidak tampil sebagai "tidak terbaca" selama semenit.
+  m.saldo = nilai === null ? null : { pada: Date.now(), nilai };
   return nilai;
 }
 

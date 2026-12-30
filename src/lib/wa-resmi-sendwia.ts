@@ -93,21 +93,47 @@ export async function statusAkunSw(k: KredSw): Promise<{ status: string; nama: s
 }
 
 interface Memori {
-  saldo: Map<string, { pada: number; nilai: number | null }>;
+  saldo: Map<string, { pada: number; nilai: number | null; gagalPada: number; proses: Promise<void> | null }>;
   pakai: Map<number, PakaiBulan>;
 }
 const g = globalThis as unknown as { __waResmiSw?: Memori };
 const m: Memori = (g.__waResmiSw ??= { saldo: new Map(), pakai: new Map() });
 
-/** Saldo SendWia (Rp), disimpan 60 dtk. */
+const SALDO_SEGAR_MS = 60_000;
+/** SendWia sedang bermasalah: saldo terakhir masih ditampilkan selama ini, sesudahnya "belum terbaca". */
+const SALDO_BASI_MS = 10 * 60_000;
+const SALDO_COBA_LAGI_MS = 3_000;
+const SALDO_TUNGGU_MS = 6_000;
+
+/**
+ * Saldo SendWia (Rp), disimpan 60 dtk. Kegagalan TIDAK disimpan selama itu: dicoba lagi pada permintaan berikutnya, dan
+ * sebabnya masuk log. SendWia lambat = halaman tidak ikut menunggu lama; hasilnya dipakai begitu datang.
+ */
 export async function saldoSw(apiKey: string): Promise<number | null> {
-  const ada = m.saldo.get(apiKey);
-  if (ada && Date.now() - ada.pada < 60_000) return ada.nilai;
-  const r = await sendwia<{ data?: { spendable?: number; amount?: number } }>(apiKey, "GET", "/balance").catch(() => null);
-  const n = Number(r?.data?.spendable ?? r?.data?.amount);
-  const nilai = r && Number.isFinite(n) ? n : null;
-  m.saldo.set(apiKey, { pada: Date.now(), nilai });
-  return nilai;
+  let a = m.saldo.get(apiKey);
+  if (!a) m.saldo.set(apiKey, (a = { pada: 0, nilai: null, gagalPada: 0, proses: null }));
+  const c = a;
+  const terakhir = () => (c.nilai !== null && Date.now() - c.pada < SALDO_BASI_MS ? c.nilai : null);
+  if (c.nilai !== null && Date.now() - c.pada < SALDO_SEGAR_MS) return c.nilai;
+  if (Date.now() - c.gagalPada < SALDO_COBA_LAGI_MS) return terakhir();
+  c.proses ??= sendwia<{ data?: { spendable?: number | null; amount?: number | null } }>(apiKey, "GET", "/balance")
+    .then((r) => {
+      const n = r?.data?.spendable ?? r?.data?.amount;
+      if (n == null || !Number.isFinite(Number(n))) throw new Error("jawaban tanpa angka saldo");
+      c.nilai = Number(n);
+      c.pada = Date.now();
+    })
+    .catch((e) => {
+      c.gagalPada = Date.now();
+      console.warn("[sendwia] saldo tidak terbaca:", e instanceof GalatSendwia ? `${e.kode}: ${e.message}` : e instanceof Error ? e.message : e);
+    })
+    .finally(() => {
+      c.proses = null;
+    });
+  let jam: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([c.proses, new Promise<void>((r) => (jam = setTimeout(r, SALDO_TUNGGU_MS)))]);
+  clearTimeout(jam);
+  return terakhir();
 }
 
 // ---------- Pemakaian per bulan ----------
