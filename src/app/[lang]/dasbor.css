@@ -114,7 +114,7 @@
   }
   :root:has([data-dasbor]:not([style*="display: none"], [style*="display: none"] *)) textarea.field { padding: 13px 15.5px; }
   :root:has([data-dasbor]:not([style*="display: none"], [style*="display: none"] *)) .field::placeholder { color: #7a685b; }
-  :root:has([data-dasbor]:not([style*="display: none"], [style*="display: none"] *)) .field:focus { box-shadow: inset 0 0 0 2px #0a7a58, 0 0 0 4px #e0f5eb; }
+  :root:has([data-dasbor]:not([style*="display: none"], [style*="display: none"] *)) .field:is(:focus, [aria-expanded="true"]) { box-shadow: inset 0 0 0 2px #0a7a58, 0 0 0 4px #e0f5eb; }
   :root:has([data-dasbor]:not([style*="display: none"], [style*="display: none"] *)) .label { margin-bottom: 7px; font-size: 14px; line-height: 1.35; font-weight: 600; }
   :root:has([data-dasbor]:not([style*="display: none"], [style*="display: none"] *)) .hint { font-size: 14px; line-height: 1.45; }
 }

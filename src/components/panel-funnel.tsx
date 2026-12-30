@@ -6,6 +6,7 @@ import { Bot, CircleHelp, FileSpreadsheet, FileText, Loader2, Pencil, X } from "
 import type { KontakFunnel } from "@/lib/funnel";
 import { KETERANGAN_TAHAP, MAKS_NAMA_TAHAP, PERIODE_FUNNEL, type PeriodeFunnel, type RekapFunnel, TAHAP_BAWAAN, persenDari, sampaiTahap } from "@/lib/funnel-def";
 import { angka, formatNomor, tanggal } from "@/lib/format";
+import { PilihOpsi } from "./pilih-opsi";
 import { useBahasa } from "./bahasa";
 import { LencanaMinat } from "./conversation-history";
 import { TUR_FUNNEL } from "./isi-tur";
@@ -248,20 +249,15 @@ export function PanelFunnel({ numberId, nama: namaAwal, aktif, awal }: { numberI
                         {t(`Masuk ${tanggal(k.pada[0]!, "id")}`, `Joined ${tanggal(k.pada[0]!, b)}`)}
                       </p>
                     </div>
-                    <label className="flex shrink-0 items-center gap-3 max-sm:w-full max-sm:pl-[60px]">
+                    <div className="flex shrink-0 items-center gap-3 max-sm:w-full max-sm:pl-[60px]">
                       <span className="t-im inline-flex items-center gap-1.5 text-faint" title={k.otomatis ? t("Dinilai AI otomatis", "Set automatically by the AI") : t("Dikoreksi manual", "Corrected manually")}>
                         {k.otomatis ? <Bot className="size-4" aria-hidden /> : <Pencil className="size-4" aria-hidden />}
                         {k.otomatis ? t("otomatis", "auto") : t("manual", "manual")}
                       </span>
-                      <span className="sr-only">{t(`Tahap ${k.nama ?? ""}`, `Stage of ${k.nama ?? ""}`)}</span>
-                      <select value={k.tahap} onChange={(e) => void koreksi(k, Number(e.target.value))} className="field w-48 max-sm:min-w-0 max-sm:flex-1">
-                        {nama.map((n, i) => (
-                          <option key={i} value={i + 1}>
-                            {i + 1}. {n}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                      <div className="w-52 max-sm:min-w-0 max-sm:flex-1">
+                        <PilihOpsi analitik="Tahap funnel" label={t(`Tahap ${namaKontak}`, `Stage of ${namaKontak}`)} nilai={String(k.tahap)} onUbah={(v) => Number(v) !== k.tahap && void koreksi(k, Number(v))} opsi={nama.map((n, i) => ({ id: String(i + 1), label: `${i + 1}. ${n}` }))} />
+                      </div>
+                    </div>
                   </li>
                 );
               })}

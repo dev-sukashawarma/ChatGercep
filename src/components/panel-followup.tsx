@@ -19,6 +19,7 @@ import {
   type SetelanUsaha,
   type StatusUsaha,
 } from "@/lib/followup-def";
+import { PilihOpsi } from "./pilih-opsi";
 import { useBahasa } from "./bahasa";
 import { Cincin, KartuGrafik } from "./kartu-grafik";
 import Link from "./link";
@@ -293,6 +294,7 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
   const [ulang, setUlang] = useState(awal.ulangAktif);
   const [jeda, setJeda] = useState({ jedaPanasJam: awal.jedaPanasJam, jedaHangatJam: awal.jedaHangatJam, tahap2Jam: awal.tahap2Jam, tahap3Jam: awal.tahap3Jam });
   const [siklus, setSiklus] = useState(awal.siklusUlangHari);
+  const [jamKirim, setJamKirim] = useState({ mulai: awal.jamMulai, selesai: awal.jamSelesai });
   const [berubah, setBerubah] = useState(false);
   const ritme = ritmeDari(jeda);
   const ubah = () => setBerubah(true);
@@ -340,25 +342,33 @@ function FormFollowup({ numberId, awal, boleh }: { numberId: number; awal: Setel
           <label htmlFor="fu-jam-mulai" className="label">
             {t("Jam kirim mulai", "Send from")}
           </label>
-          <select id="fu-jam-mulai" name="jam_mulai" defaultValue={awal.jamMulai} className="field tabular-nums">
-            {Array.from({ length: 24 }, (_, i) => (
-              <option key={i} value={i}>
-                {jam(i)} WIB
-              </option>
-            ))}
-          </select>
+          <PilihOpsi
+            id="fu-jam-mulai"
+            name="jam_mulai"
+            label={t("Jam kirim mulai", "Send from")}
+            nilai={String(jamKirim.mulai)}
+            onUbah={(v) => {
+              setJamKirim((j) => ({ ...j, mulai: Number(v) }));
+              ubah();
+            }}
+            opsi={Array.from({ length: 24 }, (_, i) => ({ id: String(i), label: `${jam(i)} WIB` }))}
+          />
         </div>
         <div>
           <label htmlFor="fu-jam-selesai" className="label">
             {t("Sampai", "Until")}
           </label>
-          <select id="fu-jam-selesai" name="jam_selesai" defaultValue={awal.jamSelesai} className="field tabular-nums">
-            {Array.from({ length: 24 }, (_, i) => (
-              <option key={i + 1} value={i + 1}>
-                {jam(i + 1)} WIB
-              </option>
-            ))}
-          </select>
+          <PilihOpsi
+            id="fu-jam-selesai"
+            name="jam_selesai"
+            label={t("Sampai", "Until")}
+            nilai={String(jamKirim.selesai)}
+            onUbah={(v) => {
+              setJamKirim((j) => ({ ...j, selesai: Number(v) }));
+              ubah();
+            }}
+            opsi={Array.from({ length: 24 }, (_, i) => ({ id: String(i + 1), label: `${jam(i + 1)} WIB` }))}
+          />
         </div>
         <div className="col-span-2 sm:col-span-1">
           <label htmlFor="fu-batas" className="label">

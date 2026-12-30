@@ -1,9 +1,10 @@
 "use client";
 
-import { type ComponentProps, type ReactNode, useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ChevronDown, CircleAlert, ListRows, Loader2, LokasiIsi, MapPin, Search, Store, Target } from "@/components/ikon";
+import { ArrowRight, CircleAlert, ListRows, Loader2, LokasiIsi, MapPin, Search, Store, Target } from "@/components/ikon";
+import { PilihOpsi } from "@/components/pilih-opsi";
 import { kecamatanAction, leadsBatalCariAction, leadsCariAction } from "@/app/actions-leads";
 import { JENIS_USAHA, KOTA_SEMUA, PILIHAN_MAKS } from "@/lib/leads/def";
 import type { Pencarian } from "@/lib/leads/leads";
@@ -12,23 +13,11 @@ import { PanelLangkah, bayangKartu } from "./panel";
 const angka = (n: number) => n.toLocaleString("id-ID");
 const tempat = (p: Pencarian) => (p.kota ? `${p.kecamatan ? `${p.kecamatan}, ` : ""}${p.kota}` : `${KOTA_SEMUA} kota terbesar`);
 
-/** Satu ruas kotak pencarian: seluruh bidangnya adalah <select>, nama dan ikonnya menumpang di atas. */
-function Ruas({ id, label, ikon, children, ...props }: { id: string; label: string; ikon: ReactNode; children: ReactNode } & ComponentProps<"select">) {
-  return (
-    <div className="relative min-w-0 border-line @max-md:border-b-[1.5px] @md:@max-4xl:border-b-[1.5px] @md:@max-4xl:odd:border-r-[1.5px] @4xl:not-first:before:absolute @4xl:not-first:before:inset-y-[18px] @4xl:not-first:before:left-0 @4xl:not-first:before:w-[1.5px] @4xl:not-first:before:bg-line">
-      <span aria-hidden className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-accent [&>svg]:size-5">
-        {ikon}
-      </span>
-      <label htmlFor={id} className="t-im pointer-events-none absolute top-[13px] left-12 text-muted">
-        {label}
-      </label>
-      <select id={id} {...props} className="t-ln h-[70px] w-full cursor-pointer appearance-none truncate rounded-xl bg-transparent pt-[24px] pr-9 pb-1.5 pl-12 text-fg -outline-offset-2 disabled:cursor-not-allowed disabled:text-faint">
-        {children}
-      </select>
-      <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted" />
-    </div>
-  );
-}
+/** Garis pemisah antar-ruas di dalam satu kotak: bawah (HP), silang (2 kolom), atau tegak (satu baris). */
+const RUAS =
+  "relative min-w-0 border-line @max-md:border-b-[1.5px] @md:@max-4xl:border-b-[1.5px] @md:@max-4xl:odd:border-r-[1.5px] @4xl:not-first:before:absolute @4xl:not-first:before:inset-y-[18px] @4xl:not-first:before:left-0 @4xl:not-first:before:w-[1.5px] @4xl:not-first:before:bg-line";
+const OPSI_JENIS = [...JENIS_USAHA.map((j) => ({ id: j.kode, label: j.label })), { id: "lain", label: "Lainnya, tulis sendiri" }];
+const OPSI_MAKS = PILIHAN_MAKS.map((n) => ({ id: String(n), label: String(n) }));
 
 export function FormCari({ kota, riwayat, pakai, batas, siap }: { kota: string[]; riwayat: Pencarian[]; pakai: number; batas: number; siap: boolean }) {
   const router = useRouter();
@@ -40,6 +29,7 @@ export function FormCari({ kota, riwayat, pakai, batas, siap }: { kota: string[]
   const [maks, setMaks] = useState<number>(60);
   const [galat, setGalat] = useState("");
   const [sibuk, mulai] = useTransition();
+  const opsiKota = useMemo(() => [{ id: "", label: `${KOTA_SEMUA} kota terbesar`, sub: "Cari di semuanya sekaligus" }, ...kota.map((k) => ({ id: k, label: k }))], [kota]);
   const jalan = riwayat.some((r) => r.status === "antre" || r.status === "jalan");
 
   // Selama ada pencarian berjalan, halaman disegarkan tiap 3 detik; berhenti sendiri begitu selesai.
@@ -87,42 +77,36 @@ export function FormCari({ kota, riwayat, pakai, batas, siap }: { kota: string[]
       >
         <div className={`rounded-2xl bg-surface ${bayangKartu}`}>
           <div className="grid items-center @md:grid-cols-2 @4xl:grid-cols-[1.45fr_1.15fr_1.35fr_0.75fr_auto]">
-            <Ruas id="leads-jenis" label="Jenis usaha" ikon={<Store />} value={jenis} onChange={(e) => setJenis(e.target.value)}>
-              {JENIS_USAHA.map((j) => (
-                <option key={j.kode} value={j.kode}>
-                  {j.label}
-                </option>
-              ))}
-              <option value="lain">Lainnya, tulis sendiri</option>
-            </Ruas>
-            <Ruas
-              id="leads-kota"
-              label="Kota"
-              ikon={<MapPin />}
-              value={pilihKota}
-              onChange={(e) => {
-                setPilihKota(e.target.value);
-                setKecamatan("");
-              }}
-            >
-              <option value="">{KOTA_SEMUA} kota terbesar</option>
-              {kota.map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </Ruas>
-            <Ruas id="leads-kecamatan" label="Kecamatan" ikon={<Target />} value={kecamatan} disabled={!daftarKec.length} onChange={(e) => setKecamatan(e.target.value)}>
-              <option value="">{daftarKec.length ? "Semua kecamatan" : "Tidak tersedia"}</option>
-              {daftarKec.map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </Ruas>
-            <Ruas id="leads-maks" label="Jumlah" ikon={<ListRows />} value={maks} onChange={(e) => setMaks(Number(e.target.value))}>
-              {PILIHAN_MAKS.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </Ruas>
+            <div className={RUAS}>
+              <PilihOpsi id="leads-jenis" label="Jenis usaha" ikon={<Store />} nilai={jenis} onUbah={setJenis} opsi={OPSI_JENIS} />
+            </div>
+            <div className={RUAS}>
+              <PilihOpsi
+                id="leads-kota"
+                label="Kota"
+                ikon={<MapPin />}
+                nilai={pilihKota}
+                onUbah={(v) => {
+                  setPilihKota(v);
+                  setKecamatan("");
+                }}
+                opsi={opsiKota}
+              />
+            </div>
+            <div className={RUAS}>
+              <PilihOpsi
+                id="leads-kecamatan"
+                label="Kecamatan"
+                ikon={<Target />}
+                nilai={kecamatan}
+                disabled={!daftarKec.length}
+                onUbah={setKecamatan}
+                opsi={[{ id: "", label: daftarKec.length ? "Semua kecamatan" : "Tidak tersedia" }, ...daftarKec.map((k) => ({ id: k, label: k }))]}
+              />
+            </div>
+            <div className={RUAS}>
+              <PilihOpsi id="leads-maks" label="Jumlah" ikon={<ListRows />} nilai={String(maks)} onUbah={(v) => setMaks(Number(v))} opsi={OPSI_MAKS} />
+            </div>
             <div className="p-2.5 @md:@max-4xl:col-span-2 @4xl:py-0 @4xl:pr-3 @4xl:pl-1">
               <button type="submit" disabled={sibuk || !siap} className="btn btn-primary w-full">
                 {sibuk ? <Loader2 className="animate-spin" aria-hidden /> : <Search aria-hidden />} Cari di Maps

@@ -1,5 +1,6 @@
 "use client";
 
+import { PilihOpsi } from "@/components/pilih-opsi";
 import { JudulBagian } from "@/components/pola";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -210,13 +211,13 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, saldo, halangan }: {
               <label htmlFor={`leads-${k}`} className="label">
                 {label}
               </label>
-              <select id={`leads-${k}`} value={s[k]} onChange={(e) => setS({ ...s, [k]: Number(e.target.value) })} className="field tabular-nums">
-                {JAM.map((j) => (
-                  <option key={j} value={j} disabled={k === "jamMulai" ? j >= s.jamAkhir : j <= s.jamMulai}>
-                    {String(j).padStart(2, "0")}.00
-                  </option>
-                ))}
-              </select>
+              <PilihOpsi
+                id={`leads-${k}`}
+                label={label}
+                nilai={String(s[k])}
+                onUbah={(v) => setS({ ...s, [k]: Number(v) })}
+                opsi={JAM.map((j) => ({ id: String(j), label: `${String(j).padStart(2, "0")}.00`, mati: k === "jamMulai" ? j >= s.jamAkhir : j <= s.jamMulai }))}
+              />
             </div>
           ))}
         </div>
