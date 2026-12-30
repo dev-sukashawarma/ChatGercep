@@ -40,6 +40,10 @@ export async function pengumumanFiturBaru(userId: number, kini = sekarang()): Pr
       if (!r) continue;
       return { f, tujuan: jalurFiturBaru(f, r.number_id) };
     }
+    if (f.tujuan === "nomor-belajar" && nomor[0]) {
+      const [r] = await sql<{ number_id: number }[]>`SELECT number_id FROM pelajaran_inti WHERE number_id IN ${sql(nomor.map((n) => n.id))} AND status = 1 LIMIT 1`;
+      return { f, tujuan: jalurFiturBaru(f, r?.number_id ?? nomor[0].id) };
+    }
     if ((f.tujuan === "beranda" || f.tujuan === "nomor-statistik") && nomor[0]) return { f, tujuan: jalurFiturBaru(f, nomor[0].id) };
     if (f.tujuan === "nomor-qr" && nomorQr) return { f, tujuan: jalurFiturBaru(f, nomorQr.id) };
     if (f.tujuan === "nomor-katalog" && nomor[0]) {

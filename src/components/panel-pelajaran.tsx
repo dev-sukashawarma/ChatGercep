@@ -56,7 +56,7 @@ export function PanelPelajaran({
 
   return (
     <div className="space-y-5">
-      <section className="kartu-bagian flex items-start justify-between gap-4">
+      <section data-tur="belajar-saklar" className="kartu-bagian flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 className="t-k">{t("Belajar dari balasan manusia", "Learn from human replies")}</h2>
           <p className="t-ik mt-1 text-muted">

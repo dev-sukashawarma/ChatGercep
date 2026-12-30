@@ -3,7 +3,7 @@ import { db, sekarang } from "./db";
 import type { GayaAdmin } from "./gaya-admin-def";
 import { embed, embedBanyak } from "./ml/embed";
 import { calonPelajaran } from "./pelajaran";
-import { type AlasanTolak, alasanSaring, cocok, kataPenting } from "./rangkum-def";
+import { type AlasanTolak, alasanSaring, bolehMentah, cocok, kataPenting } from "./rangkum-def";
 
 /**
  * Acuan balasan admin untuk nomor "belajar pintar" (belajar-pintar.ts), dipakai susunSistem menggantikan konteksPelajaran:
@@ -67,8 +67,9 @@ export async function konteksPintar(d: { numberId: number; nomorChat: number; ku
     Promise.all(ids.map(intiNomor)).then((x) => palingCocok(pesan, x.flat(), (i) => i.tanya, MAKS_INTI)),
     calonPelajaran(d.numberId, d.cari, d.dokumenToko, d.nomorChat, CALON_MENTAH),
   ]);
+  const ketat = mentah.length > 0 && (await import("./followup").then((m) => m.nomorCsChatGercep()).then((cs) => cs.has(d.nomorChat), () => true));
   const sudah = new Set(inti.flatMap((i) => i.sumber));
-  const pilih = await palingCocok(pesan, mentah.filter((p) => !sudah.has(p.id) && !alasanSaring(p)), (p) => p.pertanyaan, MAKS_MENTAH);
+  const pilih = await palingCocok(pesan, mentah.filter((p) => !sudah.has(p.id) && bolehMentah(p, ketat)), (p) => p.pertanyaan, MAKS_MENTAH);
   const isi: string[] = [];
   const dipakai: number[] = [];
   let panjang = 0;
@@ -98,6 +99,17 @@ export async function matikanInti(numberId: number, id: number): Promise<boolean
   return r.count > 0;
 }
 
+export const MAKS_JAWAB = 800;
+/** Pemilik menulis ulang jawabannya (mis. sudah usang). Teks yang tersimpan, atau null bila tidak ada / terlalu pendek. */
+export async function ubahInti(numberId: number, id: number, teks: string): Promise<string | null> {
+  const jawab = teks.replace(/[\u0000<>]/g, " ").replace(/[^\S\n]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, MAKS_JAWAB);
+  if (jawab.length < 3) return null;
+  const sql = await db();
+  const r = await sql`UPDATE pelajaran_inti SET jawab = ${jawab}, diubah = true, diperbarui = ${sekarang()} WHERE id = ${id} AND number_id = ${numberId} AND status = ${STATUS_INTI.aktif}`;
+  segarkanInti(numberId);
+  return r.count ? jawab : null;
+}
+
 // ---------- Bukti belajar untuk pemilik ----------
 
 export interface ItemInti {
@@ -107,6 +119,8 @@ export interface ItemInti {
   sumber: number;
   dipakai_n: number;
   dipakai_pada: number | null;
+  /** Jawabannya sudah ditulis ulang pemilik. */
+  diubah: boolean;
 }
 export interface BuktiBelajar {
   aktif: ItemInti[];
@@ -124,7 +138,7 @@ const TAMPIL_DITOLAK = 20;
 export async function buktiBelajar(numberId: number): Promise<BuktiBelajar> {
   const sql = await db();
   const [aktif, ditolak, pelajaran, [r], [n], [pakai]] = await Promise.all([
-    sql<ItemInti[]>`SELECT id, tanya, jawab, cardinality(sumber) AS sumber, dipakai_n, dipakai_pada FROM pelajaran_inti WHERE number_id = ${numberId} AND status = ${STATUS_INTI.aktif} ORDER BY dipakai_n DESC, id DESC`,
+    sql<ItemInti[]>`SELECT id, tanya, jawab, cardinality(sumber) AS sumber, dipakai_n, dipakai_pada, diubah FROM pelajaran_inti WHERE number_id = ${numberId} AND status = ${STATUS_INTI.aktif} ORDER BY dipakai_n DESC, id DESC`,
     sql<BuktiBelajar["ditolak"]>`SELECT id, tanya, jawab, alasan FROM pelajaran_inti WHERE number_id = ${numberId} AND status = ${STATUS_INTI.ditolak} ORDER BY id DESC LIMIT ${TAMPIL_DITOLAK}`,
     sql<{ pertanyaan: string; jawaban: string }[]>`SELECT pertanyaan, jawaban FROM pelajaran WHERE number_id = ${numberId}`,
     sql<{ pada: number }[]>`SELECT pada FROM pelajaran_rangkum WHERE number_id = ${numberId}`,

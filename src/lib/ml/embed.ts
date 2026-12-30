@@ -15,7 +15,7 @@ import { embedBatchViaRust, embedViaRust, rustSehat, urlRustCore } from "../rust
 
 export const DIMENSI = 384;
 const MAKS_TOKEN = 128;
-const MAKS_CACHE = 1_000;
+const MAKS_CACHE = 5_000; // ±8 MB; tanya-jawab hasil belajar semua nomor tidak saling mengusir
 
 /** e5 memakai awalan berbeda untuk pesan (query) dan isi dokumen (passage) supaya keduanya bisa dicocokkan. */
 export type JenisTeks = "query" | "passage";

@@ -212,6 +212,25 @@ export const TUR_TAMPILAN: IsiTur = (t) => [
   },
 ];
 
+/** Tur sorotan "AI belajar dari balasan Anda" (pengumuman "belajar-pintar"), diputar di Ajari AI > Belajar dari Anda. */
+export const TUR_BELAJAR: IsiTur = (t) => [
+  {
+    sasaran: "belajar-saklar",
+    judul: t("1. Balas seperti biasa", "1. Just reply as usual"),
+    isi: <p>{t("Tidak ada yang perlu diatur. Setiap kali Anda membalas pelanggan sendiri, AI memperhatikan dan belajar. Tidak mau? Matikan saklar ini.", "Nothing to set up. Every time you reply to a customer yourself, the AI pays attention and learns. Prefer not to? Turn this switch off.")}</p>,
+  },
+  {
+    sasaran: "belajar-paham",
+    judul: t("2. Lihat yang dipahami AI", "2. See what the AI understood"),
+    isi: <p>{t("Tiap malam balasan Anda dirangkum menjadi tanya-jawab. Ada yang kurang pas atau sudah berubah? Tekan Ubah, atau Jangan dipakai.", "Every night your replies become Q&As. Something off or out of date? Press Edit, or Don't use.")}</p>,
+  },
+  {
+    sasaran: "belajar-gaya",
+    judul: t("3. Terdengar seperti Anda", "3. Sounds like you"),
+    isi: <p>{t("AI juga meniru cara Anda mengetik ke pelanggan, setelah ada minimal 5 balasan.", "The AI also picks up how you write to customers, once there are at least 5 replies.")}</p>,
+  },
+];
+
 /** Tur Ringkasan admin (bahasa Indonesia saja, seperti panel admin). */
 export const TUR_ADMIN: IsiTur = () => [
   {

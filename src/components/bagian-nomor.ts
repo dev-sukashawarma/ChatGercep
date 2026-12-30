@@ -36,6 +36,7 @@ export const TUR_BAGIAN: Partial<Record<IdBagian, string[]>> = {
   katalog: ["katalog-pintar-materi", "salin-katalog", "salin-katalog-satu"],
   sapaan: ["katalog-pintar-sapaan", "katalog-pintar-telegram"],
   pengaturan: ["pengaturan"],
+  belajar: ["belajar-saklar", "belajar-paham", "belajar-gaya"],
   "uji-bot": ["uji"],
   koneksi: ["koneksi", "saklar-bot"],
 };

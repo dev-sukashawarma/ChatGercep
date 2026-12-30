@@ -24,9 +24,9 @@ export interface FiturBaru {
   /**
    * Halaman tujuan. `nomor-qr` = tab Pengaturan nomor pertama yang tersambung lewat scan QR (pengguna tanpa nomor itu
    * dilewati); `nomor-katalog` = tab Katalog nomor pertama; `nomor-statistik` = angka di menu Pelanggan
-   * nomor pertama; `beranda` = Beranda (hanya akun yang sudah punya nomor).
+   * nomor pertama; `nomor-belajar` = Belajar dari Anda di nomor yang sudah punya hasil belajar; `beranda` = Beranda (hanya akun yang sudah punya nomor).
    */
-  tujuan: "nomor-qr" | "nomor-katalog" | "nomor-funnel" | "nomor-statistik" | "beranda";
+  tujuan: "nomor-qr" | "nomor-katalog" | "nomor-funnel" | "nomor-statistik" | "nomor-belajar" | "beranda";
   /**
    * Hanya untuk akun yang memenuhi syarat ini (mis. diizinkan staf). Fitur bersyarat juga diumumkan ke akun yang dibuat
    * sesudah rilis, karena aksesnya baru diberikan belakangan.
@@ -35,6 +35,18 @@ export interface FiturBaru {
 }
 
 export const FITUR_BARU: readonly FiturBaru[] = [
+  {
+    kode: "belajar-pintar",
+    rilis: Math.floor(Date.UTC(2026, 11, 30, 4, 0) / 1000), // 30 Des 2026 11.00 WIB
+    berlakuHari: 60,
+    judul: { id: "Baru: AI belajar dari balasan Anda sendiri", en: "New: the AI learns from your own replies" },
+    isi: {
+      id: "Setiap kali Anda membalas pelanggan dari HP, AI merangkum jawabannya dan meniru cara Anda mengetik. Lihat apa saja yang sudah dipahaminya, lalu ubah atau hentikan yang kurang pas.",
+      en: "Whenever you reply to a customer from your phone, the AI condenses your answer and picks up your writing style. See what it has understood, then edit or stop anything that isn't right.",
+    },
+    tur: "belajar",
+    tujuan: "nomor-belajar",
+  },
   {
     kode: "tampilan-baru",
     rilis: Math.floor(Date.UTC(2026, 11, 29, 8, 35) / 1000), // 29 Des 2026 15.35 WIB
@@ -115,4 +127,4 @@ export const FITUR_BARU: readonly FiturBaru[] = [
 export const KUNCI_LIHAT = (kode: string) => `baru:${kode}`;
 
 /** Jalur halaman tujuan (tanpa awalan bahasa); `?tur=` memutar turnya begitu halaman tampil. */
-export const jalurFiturBaru = (f: FiturBaru, numberId: number) => f.tujuan === "beranda" ? `/dashboard?tur=${encodeURIComponent(f.tur)}` : `/nomor/${numberId}?tur=${encodeURIComponent(f.tur)}#${f.tujuan === "nomor-katalog" ? "katalog" : f.tujuan === "nomor-funnel" ? "funnel" : f.tujuan === "nomor-statistik" ? "pelanggan" : "pengaturan"}`;
+export const jalurFiturBaru = (f: FiturBaru, numberId: number) => f.tujuan === "beranda" ? `/dashboard?tur=${encodeURIComponent(f.tur)}` : `/nomor/${numberId}?tur=${encodeURIComponent(f.tur)}#${f.tujuan === "nomor-katalog" ? "katalog" : f.tujuan === "nomor-funnel" ? "funnel" : f.tujuan === "nomor-statistik" ? "pelanggan" : f.tujuan === "nomor-belajar" ? "belajar" : "pengaturan"}`;

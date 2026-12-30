@@ -12,7 +12,7 @@ const tmp = path.join(os.tmpdir(), `wa-uji-belajar-${process.pid}`);
 rmSync(tmp, { recursive: true, force: true });
 mkdirSync(tmp, { recursive: true });
 const pg = await mulaiPg({ dir: path.join(tmp, "pg"), sementara: true });
-Object.assign(process.env, { DATABASE_URL: pg.url, DATA_DIR: path.join(tmp, "kosong"), AUTH_SECRET: "r".repeat(48), AI_PENYEDIA: "openai", AI_API_KEY: "uji", AI_MODEL: "model-uji", AI_API_URL: "http://ai.uji/v1", BELAJAR_PINTAR: "" });
+Object.assign(process.env, { DATABASE_URL: pg.url, DATA_DIR: path.join(tmp, "kosong"), AUTH_SECRET: "r".repeat(48), AI_PENYEDIA: "openai", AI_API_KEY: "uji", AI_MODEL: "model-uji", AI_API_URL: "http://ai.uji/v1", BELAJAR_PINTAR: "percobaan" });
 const lib = (f) => import(pathToFileURL(path.join(process.cwd(), f)).href);
 const { db, setSetting } = await lib("src/lib/db.ts");
 const D = await lib("src/lib/rangkum-def.ts");
@@ -90,8 +90,18 @@ const rangkuman = (isi) => JSON.stringify({ inti: Object.entries(butir).filter((
 const putusan = (isi) => JSON.stringify({ putusan: Object.fromEntries([...isi.matchAll(/\[(\d+)\]\nTANYA: (.+)/g)].map(([, n, t]) => [n, /telepon/.test(t) ? "bertentangan" : "sah"])) });
 const normal = (jenis, isi) => (jenis === "rangkum" ? rangkuman(isi) : jenis === "periksa" ? putusan(isi) : "{}");
 
-await cek("masa percobaan: hanya nomor CS ChatGerCep; nomor lain tidak memanggil AI", async () => {
-  assert.deepEqual([await belajarPintar(cs.id), await belajarPintar(lain.id)], [true, false]);
+await cek("bawaan: menyala untuk semua nomor di chatgercep.com, tidak di mesin self-host; mode percobaan & mati", async () => {
+  const coba = async (mode, mesin) => {
+    process.env.BELAJAR_PINTAR = mode;
+    if (mesin) process.env.MODE = "mesin";
+    const h = [await belajarPintar(cs.id), await belajarPintar(lain.id)];
+    delete process.env.MODE;
+    process.env.BELAJAR_PINTAR = "percobaan";
+    return h;
+  };
+  assert.deepEqual([await coba(""), await coba("", true), await coba("semua", true), await coba("mati"), await coba("percobaan")], [[true, true], [false, false], [true, true], [false, false], [true, false]]);
+});
+await cek("mode percobaan: nomor di luar CS ChatGerCep tidak memanggil AI", async () => {
   for (let i = 0; i < 4; i++) await ajar(lain.id, `pertanyaan nomor ${i} soal ukuran baju`, `Ukuran nomor ${i} tersedia lengkap ya kak`);
   assert.equal(await R.rangkumNomor(lain.id, true), null);
   assert.equal(minta.length, 0);
@@ -140,10 +150,41 @@ await cek("pertanyaan semakna dengan kata lain menemukan jawabannya; yang tidak 
   assert.ok(!/telepon juga dijawab otomatis/.test((await cari(cs.id, "bisa jawab telepon ga kak")).sistem));
   assert.ok(!/sudah kami aktifkan/.test((await cari(cs.id, "akun saya kok belum aktif kak")).sistem));
 });
+await cek("nomor usaha biasa: rekening, harga, dan tautan dari balasan admin tetap jadi acuan; kode voucher, sandi, dan kabar pesanan tidak", async () => {
+  process.env.BELAJAR_PINTAR = "";
+  const s = async (nomor, pesan) => (await cari(nomor, pesan)).sistem;
+  for (const n of [lain.id, cs.id]) {
+    await ajar(n, "bayarnya transfer ke rekening mana kak", "Transfer ke BCA 0955193763 atas nama Toko ya kak");
+    await ajar(n, "dapat kode voucher potongan harga dimana", "Ini kode voucher HEMAT77 khusus kakak ya");
+    await ajar(n, "paket pesanan saya sampai mana kak", "Besok sampai ya kak, kurir sudah jalan");
+  }
+  assert.match(await s(lain.id, "mau transfer, nomor rekeningnya berapa min?"), /0955193763/);
+  assert.doesNotMatch(await s(lain.id, "minta kode voucher potongan harga dong"), /HEMAT77/);
+  assert.doesNotMatch(await s(lain.id, "paket pesanan saya sampai mana"), /kurir sudah jalan/);
+  assert.doesNotMatch(await s(cs.id, "mau transfer, nomor rekeningnya berapa min?"), /0955193763/);
+  await sql`DELETE FROM pelajaran WHERE jawaban ~ '0955193763|HEMAT77|kurir sudah jalan'`;
+  process.env.BELAJAR_PINTAR = "percobaan";
+});
 await cek("nomor lain tetap memakai cara lama", async () => {
   const s = await cari(lain.id, "ukuran baju yang tersedia apa saja kak");
   assert.ok(s.pelajaran >= 1);
   assert.deepEqual(s.inti, []);
+});
+await cek("jawaban diubah pemilik: langsung dipakai, tidak ditimpa rangkuman berikutnya maupun rangkum ulang dari awal", async () => {
+  const [x] = await sql`SELECT id FROM pelajaran_inti WHERE tanya LIKE '%nomor WhatsApp yang sudah ada%' AND status = 1`;
+  assert.deepEqual([await I.ubahInti(lain.id, x.id, "punya orang"), await I.ubahInti(cs.id, x.id, "  ")], [null, null]);
+  assert.equal(await I.ubahInti(cs.id, x.id, "  Bisa.\n<b>Buka menu Pengaturan</b>, lalu scan QR.  "), "Bisa.\n b Buka menu Pengaturan /b , lalu scan QR.");
+  await I.ubahInti(cs.id, x.id, "Bisa. Buka menu Pengaturan, lalu scan QR.");
+  const jawab = async () => (await sql`SELECT jawab, diubah FROM pelajaran_inti WHERE id = ${x.id}`)[0];
+  assert.match((await cari(cs.id, "bisa pakai nomor wa saya yang sekarang?")).sistem, /Buka menu Pengaturan, lalu scan QR/);
+  await sql`UPDATE pelajaran SET terakhir_pada = ${kini + 2} WHERE id = ${id.lama}`;
+  await R.rangkumNomor(cs.id, true);
+  assert.deepEqual({ ...(await jawab()) }, { jawab: "Bisa. Buka menu Pengaturan, lalu scan QR.", diubah: true });
+  await sql`UPDATE pelajaran_rangkum SET versi = 1`;
+  assert.equal((await R.rangkumNomor(cs.id)).bahan, 4);
+  assert.deepEqual({ ...(await jawab()) }, { jawab: "Bisa. Buka menu Pengaturan, lalu scan QR.", diubah: true });
+  const b = await I.buktiBelajar(cs.id);
+  assert.deepEqual([b.aktif.length, b.aktif.filter((a) => a.diubah).length], [3, 1]);
 });
 await cek("dipakai tercatat; dimatikan pemilik = tidak jadi acuan dan tidak dibuat lagi", async () => {
   const [x] = await sql`SELECT id FROM pelajaran_inti WHERE tanya LIKE '%24 jam%'`;
@@ -168,6 +209,18 @@ await cek("balasan asal dihapus pemilik: rangkumannya ikut hilang; belajar dimat
   await N.setBelajar(cs.id, true);
   await P.hapusPelajaran(cs.id);
   assert.equal((await sql`SELECT 1 FROM pelajaran_inti WHERE number_id = ${cs.id}`).length, 0);
+});
+await cek("nomor dengan banyak balasan: rangkuman pertama dari yang terbaru, paling banyak 120 semalam, tidak ada yang diulang", async () => {
+  process.env.BELAJAR_PINTAR = "";
+  await sql`DELETE FROM pelajaran WHERE number_id = ${lain.id}`;
+  await sql`INSERT INTO pelajaran(number_id, sidik, pertanyaan, jawaban, terakhir_pada) SELECT ${lain.id}, 'z' || i, 'pertanyaan pelanggan soal barang ' || i, 'Barang jenis ' || i || ' bisa dipesan lewat toko ya kak', ${kini - 9000} + i FROM generate_series(1, 300) i`;
+  minta.length = 0;
+  jawabAi = (jenis) => (jenis === "rangkum" ? '{"inti":[]}' : "{}");
+  assert.equal((await R.rangkumNomor(lain.id)).bahan, 120);
+  const isi = minta.filter((m) => m.jenis === "rangkum").map((m) => m.isi).join("\n");
+  assert.ok(isi.includes("Barang jenis 300 ") && isi.includes("Barang jenis 181 ") && !isi.includes("Barang jenis 180 "));
+  assert.equal((await R.rangkumNomor(lain.id)).bahan, 0);
+  process.env.BELAJAR_PINTAR = "percobaan";
 });
 await cek("kecepatan: 150 tanya-jawab dan 500 balasan", async () => {
   await sql`INSERT INTO pelajaran(number_id, sidik, pertanyaan, jawaban, terakhir_pada) SELECT ${cs.id}, 'b' || i, 'pertanyaan pelanggan soal fitur nomor ' || i, 'Fitur nomor ' || i || ' bisa dipakai langsung dari menu ya kak', ${kini} + i FROM generate_series(1, 500) i`;

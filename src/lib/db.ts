@@ -1645,6 +1645,8 @@ const KOLOM_PASTI: readonly { tabel: string; kolom?: string; indeks?: string; sq
     `,
   },
   { tabel: "pelajaran_rangkum", kolom: "versi", sql: "ALTER TABLE pelajaran_rangkum ADD COLUMN IF NOT EXISTS versi integer NOT NULL DEFAULT 1" },
+  // Jawaban yang ditulis ulang pemilik: tidak pernah ditimpa rangkuman berikutnya.
+  { tabel: "pelajaran_inti", kolom: "diubah", sql: "ALTER TABLE pelajaran_inti ADD COLUMN IF NOT EXISTS diubah boolean NOT NULL DEFAULT false" },
 ];
 
 interface Keadaan {

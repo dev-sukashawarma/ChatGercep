@@ -2,7 +2,7 @@ import "server-only";
 import { tanyaAi } from "./ai";
 import { belajarPintar } from "./belajar-pintar";
 import { db, sekarang, transaksi } from "./db";
-import { belajarGaya } from "./gaya-admin";
+import { antreBelajar } from "./gaya-admin";
 import { konteksPengetahuan } from "./knowledge";
 import { aiUntukAkun } from "./langganan";
 import { fiturBoleh } from "./mesin/lisensi";
@@ -36,15 +36,19 @@ export async function rangkumNomor(numberId: number, paksa = false): Promise<Has
   const nomor = await nomorById(numberId);
   if (!nomor?.belajar || !fiturBoleh("belajar") || !(await belajarPintar(numberId))) return null;
   // Gaya dulu: di situ chat dipilah pelanggan / internal, dan chat internal tidak boleh ikut dirangkum.
-  await belajarGaya(numberId).catch((e) => console.warn(`[belajar] gaya nomor ${numberId} gagal:`, e instanceof Error ? e.message : e));
+  await antreBelajar(numberId);
   const sql = await db();
   // Cara merangkum berubah (VERSI_RANGKUM): mulai dari awal, hasil lama diganti begitu rangkuman barunya ada.
   const [lalu] = await sql<{ sampai: number; sampai_id: number }[]>`SELECT sampai, sampai_id FROM pelajaran_rangkum WHERE number_id = ${numberId} AND versi = ${VERSI_RANGKUM}`;
-  const baru = await sql<(BahanPelajaran & { terakhir_pada: number })[]>`
+  const maks = PER_KELOMPOK * MAKS_KELOMPOK;
+  // Pertama kali: mulai dari balasan terbaru (yang lama sering sudah basi), selebihnya dilanjutkan urut waktu.
+  const baru = await sql<(BahanPelajaran & { terakhir_pada: number })[]>`SELECT * FROM (
     SELECT p.id, p.pertanyaan, p.jawaban, p.terakhir_pada FROM pelajaran p LEFT JOIN percakapan c ON c.id = p.percakapan_id
      WHERE p.number_id = ${numberId} AND (p.terakhir_pada, p.id) > (${lalu?.sampai ?? 0}, ${lalu?.sampai_id ?? 0}) AND c.pihak IS DISTINCT FROM 2
-     ORDER BY p.terakhir_pada, p.id LIMIT ${PER_KELOMPOK * MAKS_KELOMPOK * 3}`;
-  const layak = baru.filter((p) => !alasanSaring(p)).slice(0, PER_KELOMPOK * MAKS_KELOMPOK);
+     ORDER BY p.terakhir_pada ${lalu ? sql`ASC` : sql`DESC`}, p.id ${lalu ? sql`ASC` : sql`DESC`} LIMIT ${maks * 3}) x ORDER BY terakhir_pada, id`;
+  const lolos = baru.filter((p) => !alasanSaring(p));
+  const layak = lalu ? lolos.slice(0, maks) : lolos.slice(-maks);
+  const habis = !lalu || lolos.length <= maks;
   const catat = (akhir: { terakhir_pada: number; id: number } | undefined) => sql`
     INSERT INTO pelajaran_rangkum(number_id, pada, sampai, sampai_id, versi) VALUES (${numberId}, ${sekarang()}, ${akhir?.terakhir_pada ?? lalu?.sampai ?? 0}, ${akhir?.id ?? lalu?.sampai_id ?? 0}, ${VERSI_RANGKUM})
     ON CONFLICT (number_id) DO UPDATE SET pada = EXCLUDED.pada, sampai = EXCLUDED.sampai, sampai_id = EXCLUDED.sampai_id, versi = EXCLUDED.versi`;
@@ -74,7 +78,7 @@ export async function rangkumNomor(numberId: number, paksa = false): Promise<Has
       tolak.push(...p.tolak);
     }
     await simpan(numberId, sah, tolak, !lalu && i === 0);
-    await catat(i + PER_KELOMPOK >= layak.length && layak.length < PER_KELOMPOK * MAKS_KELOMPOK ? baru.at(-1) : bagian.at(-1));
+    await catat(i + PER_KELOMPOK >= layak.length && habis ? baru.at(-1) : bagian.at(-1));
     hasil.bahan += bagian.length;
     hasil.jadi += sah.length;
     hasil.ditolak += tolak.length;
@@ -83,12 +87,12 @@ export async function rangkumNomor(numberId: number, paksa = false): Promise<Has
   return hasil;
 }
 
-/** Pertanyaan yang maksudnya sama menggantikan yang lama; yang pernah dimatikan pemilik tidak dihidupkan lagi. */
+/** Pertanyaan yang maksudnya sama menggantikan yang lama; yang diubah atau dimatikan pemilik tidak pernah ditimpa. */
 async function simpan(numberId: number, sah: CalonInti[], tolak: TolakInti[], dariAwal: boolean): Promise<void> {
   const kini = sekarang();
   const sql = await db();
-  if (dariAwal) await sql`DELETE FROM pelajaran_inti WHERE number_id = ${numberId} AND status <> ${STATUS_INTI.dimatikan}`;
-  const ada = [...(await sql<{ id: number; tanya: string; status: number }[]>`SELECT id, tanya, status FROM pelajaran_inti WHERE number_id = ${numberId}`)];
+  if (dariAwal) await sql`DELETE FROM pelajaran_inti WHERE number_id = ${numberId} AND status <> ${STATUS_INTI.dimatikan} AND NOT diubah`;
+  const ada = [...(await sql<{ id: number; tanya: string; status: number; diubah: boolean }[]>`SELECT id, tanya, status, diubah FROM pelajaran_inti WHERE number_id = ${numberId}`)];
   const [vAda, vBaru] = await Promise.all([embedBanyak(ada.map((a) => a.tanya), "query"), embedBanyak([...sah, ...tolak].map((c) => c.tanya), "query")]);
   const kembar = (tanya: string, v: Float32Array | null) =>
     ada.find((a, i) => {
@@ -103,7 +107,8 @@ async function simpan(numberId: number, sah: CalonInti[], tolak: TolakInti[], da
     for (const [i, c] of sah.entries()) {
       const k = kembar(c.tanya, vBaru[i]);
       if (k?.status === STATUS_INTI.dimatikan) continue;
-      if (k)
+      if (k?.diubah) await tx`UPDATE pelajaran_inti SET sumber = ARRAY(SELECT DISTINCT x FROM unnest(sumber || ${c.sumber}::int[]) x) WHERE id = ${k.id}`;
+      else if (k)
         await tx`UPDATE pelajaran_inti SET tanya = ${c.tanya}, jawab = ${c.jawab}, status = ${STATUS_INTI.aktif}, alasan = NULL, diperbarui = ${kini},
                         sumber = ARRAY(SELECT DISTINCT x FROM unnest(sumber || ${c.sumber}::int[]) x) WHERE id = ${k.id}`;
       else await tx`INSERT INTO pelajaran_inti(number_id, tanya, jawab, status, sumber, dibuat, diperbarui) VALUES (${numberId}, ${c.tanya}, ${c.jawab}, ${STATUS_INTI.aktif}, ${c.sumber}::int[], ${kini}, ${kini})`;
@@ -112,7 +117,7 @@ async function simpan(numberId: number, sah: CalonInti[], tolak: TolakInti[], da
       if (!kembar(c.tanya, vBaru[sah.length + i]))
         await tx`INSERT INTO pelajaran_inti(number_id, tanya, jawab, status, alasan, sumber, dibuat, diperbarui) VALUES (${numberId}, ${c.tanya}, ${c.jawab}, ${STATUS_INTI.ditolak}, ${c.alasan}, ${c.sumber}::int[], ${kini}, ${kini})`;
     // Tetap ramping: yang paling jarang dipakai dan paling lama dibuang dulu.
-    await tx`DELETE FROM pelajaran_inti WHERE id IN (SELECT id FROM pelajaran_inti WHERE number_id = ${numberId} AND status = ${STATUS_INTI.aktif} ORDER BY dipakai_n DESC, diperbarui DESC, id DESC OFFSET ${MAKS_AKTIF})`;
+    await tx`DELETE FROM pelajaran_inti WHERE id IN (SELECT id FROM pelajaran_inti WHERE number_id = ${numberId} AND status = ${STATUS_INTI.aktif} ORDER BY diubah DESC, dipakai_n DESC, diperbarui DESC, id DESC OFFSET ${MAKS_AKTIF})`;
     await tx`DELETE FROM pelajaran_inti WHERE id IN (SELECT id FROM pelajaran_inti WHERE number_id = ${numberId} AND status = ${STATUS_INTI.ditolak} ORDER BY id DESC OFFSET ${MAKS_DITOLAK})`;
   });
   segarkanInti(numberId);

@@ -497,6 +497,25 @@ await cek("tampilan baru: hanya akun lama yang punya nomor, ke Beranda dengan tu
   assert.notEqual((await FB.pengumumanFiturBaru(u.id, kini))?.f.kode, "tampilan-baru", "sudah dilihat");
 });
 
+await cek("fitur baru belajar pintar: ke Belajar dari Anda di nomor yang sudah punya hasil belajar, kalau belum ke nomor pertama", async () => {
+  const FB = await lib("src/lib/fitur-baru.ts");
+  const { FITUR_BARU } = await lib("src/lib/fitur-baru-def.ts");
+  const f = FITUR_BARU.find((x) => x.kode === "belajar-pintar");
+  const kini = f.rilis + 3600;
+  const u = await P.buatAkun({ email: "fb-belajar@uji.test", nama: "Belajar", password: "rahasia-fb-0001" });
+  await sql`UPDATE users SET created_at = ${f.rilis - 86400} WHERE id = ${u.id}`;
+  await P.tandaiTurSelesai(u.id, "dashboard");
+  const satu = await tambahNomor("belajar 1", u.id);
+  const dua = await tambahNomor("belajar 2", u.id);
+  globalThis.__waNomor.janji = null;
+  assert.equal((await FB.pengumumanFiturBaru(u.id, kini))?.tujuan, `/nomor/${satu.id}?tur=belajar#belajar`);
+  await sql`INSERT INTO pelajaran_inti(number_id, tanya, jawab, status, dibuat, diperbarui) VALUES (${dua.id}, 'Apakah bisa COD?', 'Bisa COD.', 1, ${kini}, ${kini})`;
+  const p = await FB.pengumumanFiturBaru(u.id, kini);
+  assert.deepEqual([p?.f.kode, p?.tujuan], ["belajar-pintar", `/nomor/${dua.id}?tur=belajar#belajar`]);
+  await P.tandaiTurSelesai(u.id, "belajar");
+  assert.notEqual((await FB.pengumumanFiturBaru(u.id, kini))?.f.kode, "belajar-pintar", "turnya sudah diputar");
+});
+
 await cek("fitur baru periode statistik: akun lama dengan nomor apa pun (juga resmi) diarahkan ke kartu statistik nomor pertama", async () => {
   const FB = await lib("src/lib/fitur-baru.ts");
   const { FITUR_BARU } = await lib("src/lib/fitur-baru-def.ts");

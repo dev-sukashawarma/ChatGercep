@@ -1,13 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { ChevronDown } from "@/components/ikon";
-import { matikanIntiAction } from "@/app/actions";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useSearchParams } from "next/navigation";
+import { ChevronDown, Loader2 } from "@/components/ikon";
+import { matikanIntiAction, ubahIntiAction } from "@/app/actions";
 import { angka, waktuSingkatWib } from "@/lib/format";
 import type { BuktiBelajar, ItemInti } from "@/lib/pelajaran-inti";
 import type { AlasanTolak } from "@/lib/rangkum-def";
 import { useBahasa } from "./bahasa";
+import { TUR_BELAJAR } from "./isi-tur";
 import { JudulBagian, KotakInfo } from "./pola";
+import { useTurOpsional } from "./tur";
 import { TombolKonfirmasi } from "./ui";
 
 /** Yang langsung terlihat; sisanya dilipat. */
@@ -28,6 +31,19 @@ export function PanelBuktiBelajar({ numberId, bukti, kini }: { numberId: number;
   const [hilang, setHilang] = useState<ReadonlySet<number>>(new Set());
   const aktif = bukti.aktif.filter((x) => !hilang.has(x.id));
   const buang = (id: number) => setHilang((h) => new Set(h).add(id));
+  const tur = useTurOpsional();
+  const turDiminta = useSearchParams().get("tur") === "belajar";
+  // Datang dari pengumuman "Fitur baru" (?tur=belajar): putar panduannya, lalu buang parameternya.
+  useEffect(() => {
+    if (!turDiminta || !tur) return;
+    const id = setTimeout(() => {
+      tur.mulai("belajar", TUR_BELAJAR(t));
+      const u = new URL(location.href);
+      u.searchParams.delete("tur");
+      history.replaceState(history.state, "", u);
+    }, 900);
+    return () => clearTimeout(id);
+  }, [turDiminta, tur, t]);
   return (
     <>
       <section>
@@ -35,15 +51,17 @@ export function PanelBuktiBelajar({ numberId, bukti, kini }: { numberId: number;
           judul={t("Yang sudah dipahami AI", "What the AI has learned")}
           teks={t("Tiap malam, balasan Anda dirangkum menjadi tanya-jawab, diperiksa, lalu dipakai menjawab pelanggan lain.", "Every night your replies are condensed into Q&As, checked, then used to answer other customers.")}
         />
-        <KotakInfo
-          kolom={4}
-          data={[
-            { label: t("Tanya-jawab dipakai", "Q&As in use"), nilai: angka(aktif.length, b), nada: aktif.length ? "hijau" : "biasa" },
-            { label: t("Jadi acuan balasan", "Used in replies"), nilai: t(`${angka(bukti.dipakai, b)} kali`, `${angka(bukti.dipakai, b)}×`) },
-            { label: t("Balasan layak ditiru", "Replies worth reusing"), nilai: t(`${angka(bukti.layak, b)} dari ${angka(bukti.semua, b)}`, `${angka(bukti.layak, b)} of ${angka(bukti.semua, b)}`) },
-            { label: t("Terakhir belajar", "Last learned"), nilai: bukti.terakhir ? waktuSingkatWib(bukti.terakhir, kini, b) : t("Belum", "Not yet") },
-          ]}
-        />
+        <div data-tur="belajar-paham">
+          <KotakInfo
+            kolom={4}
+            data={[
+              { label: t("Tanya-jawab dipakai", "Q&As in use"), nilai: angka(aktif.length, b), nada: aktif.length ? "hijau" : "biasa" },
+              { label: t("Jadi acuan balasan", "Used in replies"), nilai: t(`${angka(bukti.dipakai, b)} kali`, `${angka(bukti.dipakai, b)}×`) },
+              { label: t("Balasan layak ditiru", "Replies worth reusing"), nilai: t(`${angka(bukti.layak, b)} dari ${angka(bukti.semua, b)}`, `${angka(bukti.layak, b)} of ${angka(bukti.semua, b)}`) },
+              { label: t("Terakhir belajar", "Last learned"), nilai: bukti.terakhir ? waktuSingkatWib(bukti.terakhir, kini, b) : t("Belum", "Not yet") },
+            ]}
+          />
+        </div>
         {aktif.length ? (
           <div className="mt-4">
             <Daftar isi={aktif.slice(0, TAMPIL_AWAL)} numberId={numberId} kini={kini} onHapus={buang} />
@@ -75,7 +93,7 @@ export function PanelBuktiBelajar({ numberId, bukti, kini }: { numberId: number;
         )}
       </section>
 
-      <section>
+      <section data-tur="belajar-gaya">
         <JudulBagian judul={t("Gaya mengetik Anda", "Your writing style")} teks={t("Dipelajari dari balasan Anda sendiri, supaya balasan AI terdengar seperti Anda.", "Learned from your own replies, so the AI sounds like you.")} />
         {bukti.gaya ? (
           <div data-analitik-privat className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -126,21 +144,57 @@ function Daftar({ isi, numberId, kini, onHapus }: { isi: ItemInti[]; numberId: n
 
 function Butir({ x, numberId, kini, onHapus }: { x: ItemInti; numberId: number; kini: number; onHapus: () => void }) {
   const { b, t } = useBahasa();
-  const [, mulai] = useTransition();
+  const [tunggu, mulai] = useTransition();
+  const [jawab, setJawab] = useState({ teks: x.jawab, diubah: x.diubah });
+  const [draf, setDraf] = useState<string | null>(null);
+  const [galat, setGalat] = useState("");
+  const isian = useRef<HTMLTextAreaElement>(null);
+  const terbuka = draf !== null;
+  useEffect(() => {
+    if (terbuka) isian.current?.focus();
+  }, [terbuka]);
+  const simpan = () =>
+    mulai(async () => {
+      const h = await ubahIntiAction(numberId, x.id, draf ?? "");
+      if (!h.ok || !h.jawab) return setGalat(h.pesan ?? t("Gagal menyimpan.", "Couldn't save."));
+      setJawab({ teks: h.jawab, diubah: true });
+      setDraf(null);
+    });
+  if (draf !== null)
+    return (
+      <li className="space-y-3 border-b border-line py-4">
+        <label htmlFor={`inti-${x.id}`} className="t-ln block [overflow-wrap:anywhere]">{x.tanya}</label>
+        <textarea ref={isian} id={`inti-${x.id}`} value={draf} onChange={(e) => (setDraf(e.target.value), setGalat(""))} rows={4} maxLength={800} className="field" />
+        {galat && <p role="alert" className="t-ik text-danger">{galat}</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn btn-primary btn-kecil" disabled={tunggu || draf.trim().length < 3} onClick={simpan}>
+            {tunggu && <Loader2 className="animate-spin" aria-hidden />}
+            {t("Simpan", "Save")}
+          </button>
+          <button type="button" className="btn btn-ghost btn-kecil" disabled={tunggu} onClick={() => (setDraf(null), setGalat(""))}>
+            {t("Batal", "Cancel")}
+          </button>
+          <p className="t-im text-muted">{t("Berlaku mulai chat berikutnya, dan AI tidak akan menggantinya lagi.", "Applies from the next chat on, and the AI won't replace it.")}</p>
+        </div>
+      </li>
+    );
   return (
     <li className="flex flex-col gap-3 border-b border-line py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
       <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
         <p className="t-ln">{x.tanya}</p>
-        <p className="t-in whitespace-pre-wrap">{x.jawab}</p>
+        <p className="t-in whitespace-pre-wrap">{jawab.teks}</p>
         <p className="t-im text-muted">
-          {t(`Dari ${angka(x.sumber)} balasan Anda`, `From ${angka(x.sumber, b)} of your replies`)}
+          {jawab.diubah ? t("Sudah Anda ubah", "Edited by you") : t(`Dari ${angka(x.sumber)} balasan Anda`, `From ${angka(x.sumber, b)} of your replies`)}
           {" · "}
           {x.dipakai_n && x.dipakai_pada
             ? t(`jadi acuan ${angka(x.dipakai_n)}×, terakhir ${waktuSingkatWib(x.dipakai_pada, kini)}`, `used ${angka(x.dipakai_n, b)}×, last ${waktuSingkatWib(x.dipakai_pada, kini, b)}`)
             : t("belum pernah jadi acuan", "not used yet")}
         </p>
       </div>
-      <div className="shrink-0">
+      <div className="flex shrink-0 flex-wrap items-start gap-2">
+        <button type="button" className="btn btn-ghost btn-kecil" aria-label={`${t("Ubah", "Edit")}: ${x.tanya}`} data-analitik="Ubah hasil belajar" onClick={() => setDraf(jawab.teks)}>
+          {t("Ubah", "Edit")}
+        </button>
         <TombolKonfirmasi
           label={t("Jangan dipakai", "Don't use")}
           tanya={t("Berhenti memakai jawaban ini?", "Stop using this answer?")}

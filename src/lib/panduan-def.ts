@@ -3,7 +3,8 @@
  * (katalog gambar per kategori + kartu knowledge di sinkron-cg.ts). Murni data, tanpa I/O.
  *
  * Gambar: public/panduan/<gambar>.webp (web; desktop juga punya <gambar>-900.webp untuk layar kecil) dan
- * public/panduan/wa/<gambar>.jpg (dikirim bot ke WhatsApp). Sumber PNG-nya ada di panduan-pengguna/gambar.
+ * public/panduan/wa/<gambar>.jpg (dikirim bot ke WhatsApp). Dibuat ulang dengan
+ * docs/serah-terima-skrip/gambar-panduan.mjs setiap tampilan dashboard berubah.
  */
 
 import { AWALAN_PANDUAN } from "./katalog-def";
@@ -65,7 +66,7 @@ export const PANDUAN: KategoriPanduan[] = [
         id: "Tulis nama bebas untuk nomor ini (misalnya CS Toko). Centang kotak persetujuan, lalu klik Buat & tampilkan QR.",
         en: "Give the number any name (e.g. Store CS). Tick the checkbox, then click Create & show QR.",
       }),
-      D("04-scan-qr", 1581, { id: "Kode QR muncul", en: "The QR code appears" }, {
+      D("04-scan-qr", 1054, { id: "Kode QR muncul", en: "The QR code appears" }, {
         id: "Biarkan halaman ini tetap terbuka di laptop. Kode QR berganti sendiri setiap beberapa detik, itu normal.",
         en: "Keep this page open on your computer. The QR code refreshes every few seconds; that's normal.",
       }),
@@ -73,7 +74,7 @@ export const PANDUAN: KategoriPanduan[] = [
         id: "Di HP yang nomornya mau disambungkan: buka WhatsApp, ketuk titik tiga, pilih Perangkat tertaut, ketuk Tautkan perangkat, lalu arahkan kamera ke kode QR di laptop. iPhone: Pengaturan > Perangkat tertaut.",
         en: "On the phone with that number: open WhatsApp, tap the three dots, choose Linked devices, tap Link a device, then point the camera at the QR code. iPhone: Settings > Linked devices.",
       }),
-      D("08-terhubung", 1171, { id: "Berhasil tersambung", en: "Connected" }, {
+      D("08-terhubung", 937, { id: "Berhasil tersambung", en: "Connected" }, {
         id: "Dalam beberapa detik tulisan berubah menjadi hijau Terhubung dan nomor Anda tampil. HP tetap bisa dipakai seperti biasa.",
         en: "Within seconds the status turns green: Connected, and your number shows up. You can keep using your phone as usual.",
       }),
@@ -121,7 +122,7 @@ export const PANDUAN: KategoriPanduan[] = [
         id: "Tulis apa yang dijual, harga, jam buka, alamat, cara pesan, dan cara bayar. Tidak perlu rapi. Lalu klik Rapikan dengan AI.",
         en: "Write what you sell, prices, opening hours, address, how to order, and how to pay. It doesn't need to be neat. Then click Tidy up with AI.",
       }),
-      D("11-periksa-lalu-simpan", 1288, { id: "Periksa, lalu simpan", en: "Check it, then save" }, {
+      D("11-periksa-lalu-simpan", 937, { id: "Periksa, lalu simpan", en: "Check it, then save" }, {
         id: "AI merapikan tulisan Anda. Pastikan harga dan jam buka sudah benar (boleh diubah langsung), lalu klik Simpan ke Informasi Usaha.",
         en: "The AI tidies up your text. Make sure prices and hours are right (you can edit directly), then click Save to Business Info.",
       }),
@@ -150,14 +151,14 @@ export const PANDUAN: KategoriPanduan[] = [
   {
     id: "bayar",
     judul: { id: "Bayar langganan", en: "Pay for a plan" },
-    ringkas: { id: "Pilih paket, bayar lewat GoPay atau transfer bank, paket langsung aktif.", en: "Pick a plan, pay by GoPay or bank transfer, and it activates instantly." },
+    ringkas: { id: "Pilih paket, bayar lewat QRIS, GoPay, atau transfer bank, paket langsung aktif.", en: "Pick a plan, pay by QRIS, GoPay, or bank transfer, and it activates instantly." },
     kataKunci: "cara bayar, cara langganan, beli paket, pilih paket, pembayaran, transfer, virtual account, va, gopay, bayar pakai apa, aktifkan paket, perpanjang",
     langkah: [
       D("17-pilih-paket", 937, { id: "Pilih paket", en: "Pick a plan" }, {
         id: "Klik menu Langganan. Pilih paket yang sesuai, lalu klik Pilih paket.",
         en: "Click Subscription in the menu. Choose a plan, then click Choose plan.",
       }),
-      D("18-pilih-metode-bayar", 937, { id: "Pilih cara bayar", en: "Choose how to pay" }, {
+      D("18-pilih-metode-bayar", 1171, { id: "Pilih cara bayar", en: "Choose how to pay" }, {
         id: "Pilih cara bayar yang Anda punya, lalu klik tombol hijau Bayar.",
         en: "Choose a payment method you have, then click the green Pay button.",
       }),

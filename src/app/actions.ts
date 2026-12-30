@@ -66,7 +66,7 @@ import { geserProduk, hapusProduk, katalogBoleh, setTersedia } from "@/lib/katal
 import { BATAS_JEDA_DETIK, BATAS_TUNGGU_BACA_DETIK, BATAS_TUNGGU_DETIK, type Nomor, hapusNomor, mulaiPercobaanTersambung, nomorMilik, rapikanNomorWa, semuaNomor, setAbaikanKontak, setBelajar, setBotAktif, setSaringProspek, setSaringSpam, tambahNomor, ubahNomor } from "@/lib/numbers";
 import { cekPassword, verifyPassword } from "@/lib/password";
 import { type ItemPelajaran, daftarPelajaran, hapusPelajaran } from "@/lib/pelajaran";
-import { matikanInti } from "@/lib/pelajaran-inti";
+import { matikanInti, ubahInti } from "@/lib/pelajaran-inti";
 import { FITUR_BARU, KUNCI_LIHAT } from "@/lib/fitur-baru-def";
 import { type Kontak, type RingkasanKontak, daftarKontak, kontakBasi, ringkasanKontak, setTetapBalas, tarikUlangKontak } from "@/lib/kontak";
 import {
@@ -984,6 +984,18 @@ export async function matikanIntiAction(numberId: number, id: number): Promise<H
   return { ok: true };
 }
 
+/** Tulis ulang jawaban hasil rangkuman (mis. sudah usang); AI tidak menimpanya lagi. */
+export async function ubahIntiAction(numberId: number, id: number, jawab: string): Promise<Hasil & { jawab?: string }> {
+  { const kunci = await fiturTerkunci("pelajaran"); if (kunci) return kunci; }
+  const user = await requireUser();
+  const { t } = await teksPermintaan();
+  if (!(await nomorUntuk(user, numberId))) return nomorTidakAda(t);
+  const baru = Number.isInteger(id) && typeof jawab === "string" ? await ubahInti(numberId, id, jawab) : null;
+  if (baru === null) return { ok: false, pesan: t("Jawaban belum diisi.", "The answer is empty.") };
+  catatFitur(user.id, "belajar.ubah_inti");
+  return { ok: true, jawab: baru };
+}
+
 export async function pratinjauAction(id: number, numberId: number): Promise<string | null> {
   if (!fiturBoleh("knowledge")) return null;
   const user = await requireUser();
@@ -1334,7 +1346,7 @@ export async function adminAiAction(_lalu: Hasil | null, form: FormData): Promis
 
 // ---------- Tur panduan ----------
 
-const TUR_SAH = new Set(["dashboard", "nomor", "admin", "kontak", "katalog-pintar", "salin-katalog", "funnel", "periode", "tampilan", "admin-rincian"]);
+const TUR_SAH = new Set(["dashboard", "nomor", "admin", "kontak", "katalog-pintar", "salin-katalog", "funnel", "periode", "tampilan", "belajar", "admin-rincian"]);
 
 /** Pengumuman fitur baru sudah dilihat (dibuka atau ditutup): tidak ditampilkan lagi di perangkat mana pun. */
 export async function tandaiFiturBaruAction(kode: string): Promise<void> {

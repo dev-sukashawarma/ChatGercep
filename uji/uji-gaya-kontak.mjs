@@ -175,12 +175,14 @@ await cek("pesan sistem nomor resmi: gaya & balasan admin ikut lewat otak nomor 
   await N.setBelajar(resmi.id, true);
 });
 
-await cek("chatgercep.com (tanpa MODE=mesin / GAYA_ADMIN): tidak belajar dan tidak memakai gaya, tanpa memanggil AI", async () => {
+await cek("mode percobaan, nomor di luar CS ChatGerCep (tanpa MODE=mesin / GAYA_ADMIN): tidak belajar dan tidak memakai gaya, tanpa memanggil AI", async () => {
   delete process.env.GAYA_ADMIN;
+  process.env.BELAJAR_PINTAR = "percobaan";
   const n = minta.length;
   assert.equal(await G.belajarGaya(resmi.id, true), null);
   assert.equal(await G.gayaUntuk(resmi.id, cs.id), null);
   assert.equal(minta.length, n);
+  delete process.env.BELAJAR_PINTAR;
   process.env.GAYA_ADMIN = "aktif";
 });
 

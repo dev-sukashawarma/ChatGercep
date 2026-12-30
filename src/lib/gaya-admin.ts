@@ -28,8 +28,8 @@ import { skala } from "./skala-waktu";
  */
 
 /**
- * Menyala di mesin self-host (MODE=mesin). Di chatgercep.com hanya untuk nomor "belajar pintar" (belajar-pintar.ts), karena
- * belajar memanggil AI untuk tiap nomor; GAYA_ADMIN=aktif menyalakannya untuk semua nomor.
+ * Menyala di mesin self-host (MODE=mesin) dan di nomor "belajar pintar" (belajar-pintar.ts); GAYA_ADMIN=aktif
+ * menyalakannya untuk semua nomor.
  */
 const gayaNyala = async (numberId: number): Promise<boolean> => modeMesin() || process.env.GAYA_ADMIN === "aktif" || belajarPintar(numberId);
 
@@ -155,7 +155,7 @@ async function simpan(numberId: number, gaya: GayaAdmin): Promise<GayaAdmin> {
 }
 
 /** Bergiliran antar-nomor; kegagalan dicatat dan dicoba lagi saat ada balasan admin berikutnya. */
-function antreBelajar(numberId: number): Promise<unknown> {
+export function antreBelajar(numberId: number): Promise<unknown> {
   return (st.antre = st.antre.then(() => belajarGaya(numberId)).catch((e) => console.warn(`[gaya] nomor ${numberId} gagal belajar:`, e instanceof Error ? e.message : e)));
 }
 /** Admin baru saja membalas: belajar sebentar lagi, setelah rentetan balasannya selesai. */
