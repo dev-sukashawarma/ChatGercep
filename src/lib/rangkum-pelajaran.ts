@@ -9,7 +9,7 @@ import { fiturBoleh } from "./mesin/lisensi";
 import { embedBanyak } from "./ml/embed";
 import { nomorById, semuaNomor } from "./numbers";
 import { STATUS_INTI, segarkanInti } from "./pelajaran-inti";
-import { ARTI_SAMA, type BahanPelajaran, type CalonInti, PER_KELOMPOK, SISTEM_PERIKSA, SISTEM_RANGKUM, type TolakInti, alasanSaring, susunBahan, susunPeriksa, uraiPutusan, uraiRangkuman } from "./rangkum-def";
+import { ARTI_SAMA, type BahanPelajaran, type CalonInti, PER_KELOMPOK, SISTEM_PERIKSA, SISTEM_RANGKUM, type TolakInti, VERSI_RANGKUM, alasanSaring, susunBahan, susunPeriksa, uraiPutusan, uraiRangkuman } from "./rangkum-def";
 import { skala } from "./skala-waktu";
 
 /**
@@ -38,15 +38,16 @@ export async function rangkumNomor(numberId: number, paksa = false): Promise<Has
   // Gaya dulu: di situ chat dipilah pelanggan / internal, dan chat internal tidak boleh ikut dirangkum.
   await belajarGaya(numberId).catch((e) => console.warn(`[belajar] gaya nomor ${numberId} gagal:`, e instanceof Error ? e.message : e));
   const sql = await db();
-  const [lalu] = await sql<{ sampai: number; sampai_id: number }[]>`SELECT sampai, sampai_id FROM pelajaran_rangkum WHERE number_id = ${numberId}`;
+  // Cara merangkum berubah (VERSI_RANGKUM): mulai dari awal, hasil lama diganti begitu rangkuman barunya ada.
+  const [lalu] = await sql<{ sampai: number; sampai_id: number }[]>`SELECT sampai, sampai_id FROM pelajaran_rangkum WHERE number_id = ${numberId} AND versi = ${VERSI_RANGKUM}`;
   const baru = await sql<(BahanPelajaran & { terakhir_pada: number })[]>`
     SELECT p.id, p.pertanyaan, p.jawaban, p.terakhir_pada FROM pelajaran p LEFT JOIN percakapan c ON c.id = p.percakapan_id
      WHERE p.number_id = ${numberId} AND (p.terakhir_pada, p.id) > (${lalu?.sampai ?? 0}, ${lalu?.sampai_id ?? 0}) AND c.pihak IS DISTINCT FROM 2
      ORDER BY p.terakhir_pada, p.id LIMIT ${PER_KELOMPOK * MAKS_KELOMPOK * 3}`;
   const layak = baru.filter((p) => !alasanSaring(p)).slice(0, PER_KELOMPOK * MAKS_KELOMPOK);
   const catat = (akhir: { terakhir_pada: number; id: number } | undefined) => sql`
-    INSERT INTO pelajaran_rangkum(number_id, pada, sampai, sampai_id) VALUES (${numberId}, ${sekarang()}, ${akhir?.terakhir_pada ?? lalu?.sampai ?? 0}, ${akhir?.id ?? lalu?.sampai_id ?? 0})
-    ON CONFLICT (number_id) DO UPDATE SET pada = EXCLUDED.pada, sampai = EXCLUDED.sampai, sampai_id = EXCLUDED.sampai_id`;
+    INSERT INTO pelajaran_rangkum(number_id, pada, sampai, sampai_id, versi) VALUES (${numberId}, ${sekarang()}, ${akhir?.terakhir_pada ?? lalu?.sampai ?? 0}, ${akhir?.id ?? lalu?.sampai_id ?? 0}, ${VERSI_RANGKUM})
+    ON CONFLICT (number_id) DO UPDATE SET pada = EXCLUDED.pada, sampai = EXCLUDED.sampai, sampai_id = EXCLUDED.sampai_id, versi = EXCLUDED.versi`;
   if (layak.length < (paksa ? 1 : MIN_BARU)) {
     await catat(undefined);
     return { bahan: layak.length, jadi: 0, ditolak: 0 };
@@ -72,7 +73,7 @@ export async function rangkumNomor(numberId: number, paksa = false): Promise<Has
       sah = p.sah;
       tolak.push(...p.tolak);
     }
-    await simpan(numberId, sah, tolak);
+    await simpan(numberId, sah, tolak, !lalu && i === 0);
     await catat(i + PER_KELOMPOK >= layak.length && layak.length < PER_KELOMPOK * MAKS_KELOMPOK ? baru.at(-1) : bagian.at(-1));
     hasil.bahan += bagian.length;
     hasil.jadi += sah.length;
@@ -83,9 +84,10 @@ export async function rangkumNomor(numberId: number, paksa = false): Promise<Has
 }
 
 /** Pertanyaan yang maksudnya sama menggantikan yang lama; yang pernah dimatikan pemilik tidak dihidupkan lagi. */
-async function simpan(numberId: number, sah: CalonInti[], tolak: TolakInti[]): Promise<void> {
+async function simpan(numberId: number, sah: CalonInti[], tolak: TolakInti[], dariAwal: boolean): Promise<void> {
   const kini = sekarang();
   const sql = await db();
+  if (dariAwal) await sql`DELETE FROM pelajaran_inti WHERE number_id = ${numberId} AND status <> ${STATUS_INTI.dimatikan}`;
   const ada = [...(await sql<{ id: number; tanya: string; status: number }[]>`SELECT id, tanya, status FROM pelajaran_inti WHERE number_id = ${numberId}`)];
   const [vAda, vBaru] = await Promise.all([embedBanyak(ada.map((a) => a.tanya), "query"), embedBanyak([...sah, ...tolak].map((c) => c.tanya), "query")]);
   const kembar = (tanya: string, v: Float32Array | null) =>
@@ -108,7 +110,7 @@ async function simpan(numberId: number, sah: CalonInti[], tolak: TolakInti[]): P
     }
     for (const [i, c] of tolak.entries())
       if (!kembar(c.tanya, vBaru[sah.length + i]))
-        await tx`INSERT INTO pelajaran_inti(number_id, tanya, jawab, status, alasan, dibuat, diperbarui) VALUES (${numberId}, ${c.tanya}, ${c.jawab}, ${STATUS_INTI.ditolak}, ${c.alasan}, ${kini}, ${kini})`;
+        await tx`INSERT INTO pelajaran_inti(number_id, tanya, jawab, status, alasan, sumber, dibuat, diperbarui) VALUES (${numberId}, ${c.tanya}, ${c.jawab}, ${STATUS_INTI.ditolak}, ${c.alasan}, ${c.sumber}::int[], ${kini}, ${kini})`;
     // Tetap ramping: yang paling jarang dipakai dan paling lama dibuang dulu.
     await tx`DELETE FROM pelajaran_inti WHERE id IN (SELECT id FROM pelajaran_inti WHERE number_id = ${numberId} AND status = ${STATUS_INTI.aktif} ORDER BY dipakai_n DESC, diperbarui DESC, id DESC OFFSET ${MAKS_AKTIF})`;
     await tx`DELETE FROM pelajaran_inti WHERE id IN (SELECT id FROM pelajaran_inti WHERE number_id = ${numberId} AND status = ${STATUS_INTI.ditolak} ORDER BY id DESC OFFSET ${MAKS_DITOLAK})`;
@@ -125,7 +127,7 @@ async function rangkumSemua(perdana: boolean): Promise<void> {
   st.jalan = true;
   try {
     const sql = await db();
-    const pernah = new Set((await sql<{ id: number }[]>`SELECT number_id AS id FROM pelajaran_rangkum`).map((x) => x.id));
+    const pernah = new Set((await sql<{ id: number }[]>`SELECT number_id AS id FROM pelajaran_rangkum WHERE versi = ${VERSI_RANGKUM}`).map((x) => x.id));
     for (const n of await semuaNomor())
       if (n.belajar && (!perdana || !pernah.has(n.id)) && (await belajarPintar(n.id)))
         await rangkumNomor(n.id).catch((e) => console.warn(`[belajar] nomor ${n.id} gagal dirangkum:`, e instanceof Error ? e.message : e));

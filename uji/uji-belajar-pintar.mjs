@@ -110,6 +110,21 @@ await cek("dirangkum: yang sah dipakai, yang bertentangan dengan Informasi Usaha
   assert.ok(!/aktifkan|kabar baiknya/.test(bahan));
   assert.deepEqual([...(await sql`SELECT status, COUNT(*)::int n FROM pelajaran_inti GROUP BY 1 ORDER BY 1`)].map((x) => [x.status, x.n]), [[1, 3], [2, 1]]);
 });
+await cek("cara merangkum berubah: dirangkum ulang dari awal tanpa dobel; hasil lama tetap ada bila AI gagal", async () => {
+  await sql`UPDATE pelajaran_rangkum SET versi = 1`;
+  jawabAi = () => "rusak";
+  await assert.rejects(R.rangkumNomor(cs.id), /tidak terbaca/);
+  assert.equal((await I.buktiBelajar(cs.id)).aktif.length, 3);
+  jawabAi = normal;
+  assert.deepEqual(await R.rangkumNomor(cs.id), { bahan: 4, jadi: 3, ditolak: 1 });
+  const b = await I.buktiBelajar(cs.id);
+  assert.deepEqual([b.aktif.length, b.ditolak.length], [3, 1]);
+});
+await cek("kutipan yang salah ketiknya dirapikan AI tetap sah, yang karangan tetap ditolak", () => {
+  const bahan = new Map([[1, { id: 1, pertanyaan: "bot diam ga kalau saya balas", jawaban: "bot diam ketika kakak balas manual kak jeda waktunya bisa di atur sama kaka di dashboard" }]]);
+  const h = (kutipan) => D.uraiRangkuman(JSON.stringify({ inti: [{ tanya: "Apakah bot diam setelah dibalas manual?", jawab: "Ya, jedanya bisa diatur di dashboard.", sumber: [1], kutipan }] }), bahan).calon.length;
+  assert.deepEqual([h("jeda waktunya bisa diatur kakak di dashboard"), h("bot akan mati selama tujuh hari penuh")], [1, 0]);
+});
 await cek("malam berikutnya tanpa balasan baru: tidak ada panggilan AI", async () => {
   minta.length = 0;
   assert.equal((await R.rangkumNomor(cs.id)).bahan, 0);

@@ -1644,6 +1644,7 @@ const KOLOM_PASTI: readonly { tabel: string; kolom?: string; indeks?: string; sq
       );
     `,
   },
+  { tabel: "pelajaran_rangkum", kolom: "versi", sql: "ALTER TABLE pelajaran_rangkum ADD COLUMN IF NOT EXISTS versi integer NOT NULL DEFAULT 1" },
 ];
 
 interface Keadaan {

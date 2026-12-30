@@ -160,7 +160,7 @@ export async function hapusPelajaran(numberId: number, id?: number): Promise<num
       : await sql`DELETE FROM pelajaran WHERE id = ${id} AND number_id = ${numberId}`;
   // Rangkuman yang seluruh asalnya dihapus ikut hilang: pemilik tidak mau isinya ditiru.
   if (id === undefined) await sql`DELETE FROM pelajaran_inti WHERE number_id = ${numberId}`;
-  else if (r.count) await sql`DELETE FROM pelajaran_inti WHERE number_id = ${numberId} AND status = 1 AND sumber <@ ${[id]}::int[]`;
+  else if (r.count) await sql`DELETE FROM pelajaran_inti WHERE number_id = ${numberId} AND status <> 3 AND cardinality(sumber) > 0 AND sumber <@ ${[id]}::int[]`;
   (await import("./pelajaran-inti")).segarkanInti(numberId);
   return r.count;
 }
