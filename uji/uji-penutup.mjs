@@ -10,7 +10,7 @@ const KIRIM = "Paketnya Rp199.000 kak. Mau aku kirim linknya?";
 let n = 0;
 const cek = (harap, balasan, daftar) => { for (const t of daftar) { assert.equal(diam(t, balasan), harap, `${JSON.stringify(t)} setelah ${JSON.stringify(balasan)}`); n++; } };
 
-cek(true, NANTI, ["Baik", "Ok", "okee", "Okeyy kak", "oke kak makasih ya", "makasihh", "Siap kak", "ok sip", "ok kak siap", "okok kak makasih sbelumnyaa", "iyaa kak", "iya", "👍", "🙏🙏", "[Stiker]", "Makasih\n[Stiker]", "baiklah", "Alhamdulillah makasih kak", "terima kasih banyak infonya min", "wkwkwk", "Baik ka, nnti saya info lagi ya", "oke nanti saya kabari lagi kak", "ok sip  terima kasih", '↩ "ditunggu ya kak"\nBaik']);
+cek(true, NANTI, ["Baik", "Ok", "oke dir", "makasih dir", "siap kak dira", "okee", "Okeyy kak", "oke kak makasih ya", "makasihh", "Siap kak", "ok sip", "ok kak siap", "okok kak makasih sbelumnyaa", "iyaa kak", "iya", "👍", "🙏🙏", "[Stiker]", "Makasih\n[Stiker]", "baiklah", "Alhamdulillah makasih kak", "terima kasih banyak infonya min", "wkwkwk", "Baik ka, nnti saya info lagi ya", "oke nanti saya kabari lagi kak", "ok sip  terima kasih", '↩ "ditunggu ya kak"\nBaik']);
 cek(true, "haha santai aja kakk, yang penting udah dibersihkan yaa biar makin segar mukanya😊", ["Ok"]);
 cek(true, "yang ini aku belum bisa jawab pasti, Kak. Nanti tim kami yang jelasin langsung di sini ya 🙏", ["Baik"]);
 cek(true, BASA, ["nggak kak", "engga makasih", "ok makasih", "Baik", "tidak ada".replace(" ada", ""), "udah cukup kak"]);
@@ -26,7 +26,7 @@ cek(false, BASA, ["iya", "ada kak"]);
 cek(false, "Ketik *YA* untuk lanjut", ["ya", "ok"]);
 cek(false, "kalau mau aku kirimin linknya yaa", ["ok", "iya kak"]);
 // Masih ada yang perlu dijawab.
-cek(false, NANTI, ["belum kak", "ga bisa kak", "oke, berapa ongkirnya?", "ok saya pesan 2", "makasih, linknya mana", "Nnti kalo mau order saya info ko ka", "udah bener itu kok", "oke lanjut", "ok gas", "siap bayar", "baik kak barangnya bocor", "[Foto]", "oke tapi kok lama ya", "wait", "halo kak", "ok nanti dikirim kapan", "iya kak tapi belum sampai", ""]);
+cek(false, NANTI, ["belum kak", "ga bisa kak", "oke, berapa ongkirnya?", "ok saya pesan 2", "makasih, linknya mana", "Nnti kalo mau order saya info ko ka", "udah bener itu kok", "oke lanjut", "ok gas", "siap bayar", "baik kak barangnya bocor", "[Foto]", "oke tapi kok lama ya", "wait", "halo kak", "Kak dira aku mau order ya", "dir", "ok nanti dikirim kapan", "iya kak tapi belum sampai", ""]);
 
 const o = (...x) => obrolanSelesai(x.reverse().map(([peran, teks]) => ({ peran, teks })));
 assert.equal(o([1, NANTI], [0, "Baik"]), true);

@@ -13,8 +13,8 @@ const PAHAM = himpun(
 const TERIMA_KASIH = himpun("makasih makasi mkasih mksh mksih mksi maksih makaseh maaci macih trims trimakasih terimakasih terimakasi trimksh terima kasih thanks thank thankyou thanx thx tks you tq ty tengkyu tenkyu nuhun hatur matur suwun");
 const IYA = himpun("iya iyah iyo iy ya yah y yup yoi nggih nggeh inggih");
 const TIDAK = himpun("tidak ngga nggak enggak engga gak ga gk g tdk nda ndak belum blm nanti dulu aja itu");
-/** Pemanis: tidak menentukan apa-apa. */
-const PEMANIS = himpun("kak ka kk kakak min mimin admin mas mba mbak mbk pak bu ibu bapak bang gan sis bro dek ya deh dong kok lah nih sih banyak bnyk semangat sukses selalu sama sebelumnya sebelomnya sblmnya sbelumnya infonya info responnya bantuannya atas untuk buat juga lagi pun banget bgt sekali");
+/** Pemanis: tidak menentukan apa-apa. "Dir"/"Dira" = nama CS Clorismen yang dipakai pelanggan menyapa. */
+const PEMANIS = himpun("kak ka kk kakak min mimin admin mas mba mbak mbk pak bu ibu bapak bang gan sis bro dek dir dira ya deh dong kok lah nih sih banyak bnyk semangat sukses selalu sama sebelumnya sebelomnya sblmnya sbelumnya infonya info responnya bantuannya atas untuk buat juga lagi pun banget bgt sekali");
 
 /** Huruf kecil tanpa tanda baca dan emoji, huruf berulang dirapatkan: "Okeeyy kakkk!" -> "okey kak". */
 const kata = (t: string): string[] =>

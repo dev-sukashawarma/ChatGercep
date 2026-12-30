@@ -1396,7 +1396,7 @@ await cek("ucapan penutup yang dinilai 'selesai': tidak dibalas dan tidak memoto
   await kirimTunggu(P, "harga paket B berapa kak", k0 + 1);
   const n0 = hermes.panggilan.length;
   santai(P);
-  tiba(sA, pesan(P, "okee dira makasih ya"));
+  tiba(sA, pesan(P, "okee rani makasih ya"));
   await tunggu(() => hermes.panggilan.length === n0 + 1, 6000);
   await tidur(400);
   assert.equal(sA.terkirim.length, k0 + 1);
@@ -1435,7 +1435,7 @@ await cek("model ringan menilai 'selesai' tetapi tetap menulis balasan: tidak di
   const n0 = hermes.panggilan.length;
   hermes.jawab = () => "okeeyy masama ka\n<nilai>selesai</nilai>";
   santai(P);
-  tiba(sA, pesan(P, "okee dira makasih ya"));
+  tiba(sA, pesan(P, "okee rani makasih ya"));
   await tunggu(() => hermes.panggilan.length === n0 + 1, 6000);
   await tidur(500);
   assert.equal(sA.terkirim.length, k0);
