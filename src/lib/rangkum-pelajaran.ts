@@ -92,9 +92,12 @@ async function simpan(numberId: number, sah: CalonInti[], tolak: TolakInti[], da
   const kini = sekarang();
   const sql = await db();
   if (dariAwal) await sql`DELETE FROM pelajaran_inti WHERE number_id = ${numberId} AND status <> ${STATUS_INTI.dimatikan} AND NOT diubah`;
-  const ada = [...(await sql<{ id: number; tanya: string; status: number; diubah: boolean }[]>`SELECT id, tanya, status, diubah FROM pelajaran_inti WHERE number_id = ${numberId}`)];
+  const ada = [...(await sql<{ id: number; tanya: string; status: number; diubah: boolean; sumber: number[] }[]>`SELECT id, tanya, status, diubah, sumber FROM pelajaran_inti WHERE number_id = ${numberId}`)];
   const [vAda, vBaru] = await Promise.all([embedBanyak(ada.map((a) => a.tanya), "query"), embedBanyak([...sah, ...tolak].map((c) => c.tanya), "query")]);
-  const kembar = (tanya: string, v: Float32Array | null) =>
+  // Dibuat dari balasan yang sama dengan jawaban yang sudah diubah / dimatikan pemilik = hal yang sama, walau pertanyaannya ditulis lain.
+  const diputuskan = ada.filter((a) => a.diubah || a.status === STATUS_INTI.dimatikan);
+  const kembar = ({ tanya, sumber }: { tanya: string; sumber: number[] }, v: Float32Array | null) =>
+    diputuskan.find((a) => sumber.length > 0 && sumber.filter((s) => a.sumber.includes(s)).length * 2 >= sumber.length) ??
     ada.find((a, i) => {
       if (a.tanya.toLowerCase() === tanya.toLowerCase()) return true;
       const w = vAda[i];
@@ -105,7 +108,7 @@ async function simpan(numberId: number, sah: CalonInti[], tolak: TolakInti[], da
     });
   await transaksi(async (tx) => {
     for (const [i, c] of sah.entries()) {
-      const k = kembar(c.tanya, vBaru[i]);
+      const k = kembar(c, vBaru[i]);
       if (k?.status === STATUS_INTI.dimatikan) continue;
       if (k?.diubah) await tx`UPDATE pelajaran_inti SET sumber = ARRAY(SELECT DISTINCT x FROM unnest(sumber || ${c.sumber}::int[]) x) WHERE id = ${k.id}`;
       else if (k)
@@ -114,7 +117,7 @@ async function simpan(numberId: number, sah: CalonInti[], tolak: TolakInti[], da
       else await tx`INSERT INTO pelajaran_inti(number_id, tanya, jawab, status, sumber, dibuat, diperbarui) VALUES (${numberId}, ${c.tanya}, ${c.jawab}, ${STATUS_INTI.aktif}, ${c.sumber}::int[], ${kini}, ${kini})`;
     }
     for (const [i, c] of tolak.entries())
-      if (!kembar(c.tanya, vBaru[sah.length + i]))
+      if (!kembar(c, vBaru[sah.length + i]))
         await tx`INSERT INTO pelajaran_inti(number_id, tanya, jawab, status, alasan, sumber, dibuat, diperbarui) VALUES (${numberId}, ${c.tanya}, ${c.jawab}, ${STATUS_INTI.ditolak}, ${c.alasan}, ${c.sumber}::int[], ${kini}, ${kini})`;
     // Tetap ramping: yang paling jarang dipakai dan paling lama dibuang dulu.
     await tx`DELETE FROM pelajaran_inti WHERE id IN (SELECT id FROM pelajaran_inti WHERE number_id = ${numberId} AND status = ${STATUS_INTI.aktif} ORDER BY diubah DESC, dipakai_n DESC, diperbarui DESC, id DESC OFFSET ${MAKS_AKTIF})`;

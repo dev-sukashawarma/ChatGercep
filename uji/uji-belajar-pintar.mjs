@@ -195,6 +195,13 @@ await cek("jawaban diubah pemilik: langsung dipakai, tidak ditimpa rangkuman ber
   await sql`UPDATE pelajaran_rangkum SET versi = 1`;
   assert.equal((await R.rangkumNomor(cs.id)).bahan, 4);
   assert.deepEqual({ ...(await jawab()) }, { jawab: "Bisa. Buka menu Pengaturan, lalu scan QR.", diubah: true });
+  // AI menulis pertanyaannya dengan kalimat lain dari balasan yang sama: tetap tidak muncul lagi di samping jawaban pemilik.
+  const semula = butir.lama;
+  butir.lama = ["Bagaimana prosedur memindahkan kontak lama ke layanan ini?", "Scan QR seperti WhatsApp Web.", "pakai nomor yang sudah ada"];
+  await sql`UPDATE pelajaran_rangkum SET versi = 1`;
+  await R.rangkumNomor(cs.id);
+  butir.lama = semula;
+  assert.equal((await sql`SELECT 1 FROM pelajaran_inti WHERE tanya LIKE '%prosedur memindahkan%'`).length, 0);
   const b = await I.buktiBelajar(cs.id);
   assert.deepEqual([b.aktif.length, b.aktif.filter((a) => a.diubah).length], [3, 1]);
 });
