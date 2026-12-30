@@ -75,7 +75,19 @@ await cek("nomor CS aplikasi: calon pelanggan yang membahas fitur, login, dan tr
   const rekan = chat(2, [0, "besok saya izin cuti ya, laptop saya taruh di kantor"], [2, "oke siap"]);
   const tanya = async (sistem) => (assert.match(sistem, /layanan pelanggan sebuah aplikasi/), JSON.stringify({ chat: { C1: { bukti: "saya mau trial dulu", jenis: "pelanggan" } } }));
   assert.deepEqual([G.tandaKerja(calon) >= 2, G.tandaKerja(calon, true)], [true, 0]);
-  assert.deepEqual([...(await G.pilahChat([calon, rekan], tanya, true))].sort(), [[1, 1], [2, 2]]);
+  assert.deepEqual([...(await G.pilahChat([calon, rekan], tanya, "aplikasi"))].sort(), [[1, 1], [2, 2]]);
+});
+
+await cek("nomor usaha biasa: kata kerja di bidangnya (gaji, kantor, pengajuan) bukan tanda internal; internal wajib berbukti, yang ragu tanpa cap", async () => {
+  const G = await lib("src/lib/gaya-admin-def.ts");
+  const chat = (id, ...b) => ({ id, nama: null, baris: b.map(([peran, teks], i) => ({ id: id * 10 + i, peran, teks })) });
+  const kpr = chat(1, [0, "gaji saya 5 juta, kantor di Bandung, bisa pengajuan KPR?"], [2, "bisa kak, kirim slip gajinya"]);
+  const rekan = chat(2, [0, "besok saya izin cuti ya pak"], [2, "oke"]);
+  const karangan = chat(3, [0, "ini masih ada?"], [2, "masih"]);
+  const ragu = chat(4, [0, "oke siap"], [2, "siap"]);
+  const bisu = chat(5, [2, "halo kak"]);
+  const tanya = async (sistem) => (assert.match(sistem, /Jenis usahanya bisa apa saja/), JSON.stringify({ chat: { C1: { bukti: "bisa pengajuan KPR", jenis: "pelanggan" }, C2: { bukti: "saya izin cuti ya pak", jenis: "internal" }, C3: { bukti: "saya karyawan di sini", jenis: "internal" }, C4: { bukti: "", jenis: "ragu" } } }));
+  assert.deepEqual([...(await G.pilahChat([kpr, rekan, karangan, ragu, bisu], tanya, "usaha"))].sort(), [[1, 1], [2, 2]]);
 });
 
 const id = {};

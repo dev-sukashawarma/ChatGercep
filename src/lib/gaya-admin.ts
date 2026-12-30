@@ -33,6 +33,9 @@ import { skala } from "./skala-waktu";
  */
 const gayaNyala = async (numberId: number): Promise<boolean> => modeMesin() || process.env.GAYA_ADMIN === "aktif" || belajarPintar(numberId);
 
+/** Mesin toko online self-host memakai pemilah "toko" (gaya-admin-def.ts); nomor di chatgercep.com bisa usaha apa saja. */
+const mesinToko = (): boolean => modeMesin() || process.env.GAYA_ADMIN === "aktif";
+
 const MAKS_CHAT = 40;
 const BARIS_PER_CHAT = 16;
 const DIPAKAI = 5;
@@ -117,6 +120,8 @@ export async function belajarGaya(numberId: number, paksa = false): Promise<Gaya
     if (lama && sekarang() - lama.pada < (lama.contoh.length < 12 ? JEDA_AWAL_DTK : JEDA_DTK)) return null;
   }
   const sql = await db();
+  // Cara memilah berubah (VERSI_GAYA): di chatgercep.com cap internal yang lama dinilai ulang dari awal.
+  if (!lama && !mesinToko()) await sql`UPDATE percakapan SET pihak = NULL WHERE number_id = ${numberId} AND pihak = 2`;
   const baris = await sql<Baris[]>`
     SELECT p.id, p.nama, p.telepon, p.kunci, p.pihak, m.id AS mid, m.peran, m.teks
       FROM (SELECT id, nama, telepon, kunci, pihak FROM percakapan WHERE number_id = ${numberId} AND manusia_n > 0 ORDER BY terakhir_pada DESC, id DESC LIMIT ${MAKS_CHAT}) p
@@ -136,14 +141,14 @@ export async function belajarGaya(numberId: number, paksa = false): Promise<Gaya
   const h = await belajarDari(bahan, internal, async (sistem, pesan) => {
     const j = await tanyaAi({ sessionId: `gaya-${numberId}-${Date.now()}-${++ke}`, sistem, pesan, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes, maksToken: 2_500, tanpaSoul: true, timeoutMs: 90_000 });
     return j.teks;
-  }, (await (await import("./followup")).nomorCsChatGercep()).has(numberId));
+  }, mesinToko() ? "toko" : (await (await import("./followup")).nomorCsChatGercep()).has(numberId) ? "aplikasi" : "usaha");
   if (h.pihak.size)
     await sql`UPDATE percakapan p SET pihak = t.p FROM unnest(${[...h.pihak.keys()]}::int[], ${[...h.pihak.values()]}::smallint[]) AS t(id, p) WHERE p.id = t.id AND p.pihak IS DISTINCT FROM t.p`;
   if (!h.contoh.length) return simpan(numberId, kosong);
   const { contoh } = h;
   const hasil = await simpan(numberId, { versi: VERSI_GAYA, pada: sekarang(), total: n, bahan: h.bahan, arahan: h.arahan, kata: h.kata, angka: h.angka, contoh });
   void embedBanyak(contoh.map(kunciContoh), "query").catch(() => {}); // balasan pertama tidak menunggu
-  console.info(`[gaya] nomor ${numberId}: ${contoh.length} contoh dari ${chat.size} chat (${[...h.pihak.values()].filter((p) => p === 1).length} pelanggan, selebihnya internal)`);
+  console.info(`[gaya] nomor ${numberId}: ${contoh.length} contoh dari ${chat.size} chat (${[...h.pihak.values()].filter((p) => p === 1).length} pelanggan, ${[...h.pihak.values()].filter((p) => p === 2).length} internal baru)`);
   return hasil;
 }
 
