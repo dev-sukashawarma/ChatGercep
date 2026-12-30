@@ -9,7 +9,7 @@ import { tarifModel } from "./tarif";
 import { type JenisAbaikan, ambilAbaikan, buangTagAbaikan } from "./spam";
 import { buangTagTeruskan } from "./teruskan";
 import { type KirimProduk, ambilKirimProduk } from "./katalog-def";
-import { type Belanja, gantiKodeTautan, periksaBelanja, rapikanBeranda, tautanProduk } from "./tautan-produk";
+import { type Belanja, buangKodeInternal, gantiKodeTautan, periksaBelanja, rapikanBeranda, tautanProduk } from "./tautan-produk";
 import { type Label, type Minat, ambilNilai, bakukanTag, buangTandaSistem } from "./prospek-def";
 
 export { bakukanTag, buangTandaSistem };
@@ -463,7 +463,8 @@ export async function tanyaAiTerjaga(
   // Tag kirim katalog dan sisa tanda sistem yang bocor dibuang dari teks pelanggan.
   const pisah = (t: string) => {
     const k = ambilKirimProduk(t);
-    return { teks: buangTandaSistem(k.teks), produk: opsi.katalog ? k.produk : null };
+    const bersih = buangTandaSistem(k.teks);
+    return { teks: opsi.katalog ? buangKodeInternal(bersih, belanja?.produk ?? []) : bersih, produk: opsi.katalog ? k.produk : null };
   };
   const d1 = pisah(j1.teks);
   const p1 = periksa(j1.teks);

@@ -78,6 +78,19 @@ await cek("kode -> alamat asli, juga bila ditulis tidak rapi; kode asing dibuang
   for (const rusak of ["[LINK_P1]", "{{LINK_P}}", "{{LINK_PRODUK_1}}", "{LINK P1}"]) assert.ok(!/LINK/.test(t.gantiKodeTautan(`Cek ${rusak} ya`, K)), rusak);
 });
 
+await cek("kejadian asli 2026-12-30: kode link dibungkus aneh tetap jadi link, kode produk tidak sampai ke pelanggan", () => {
+  assert.equal(t.gantiKodeTautan("*Paket Komplit* Rp 199.000 ({%LINK_P1%}) yaa kak 😍", K), `*Paket Komplit* Rp 199.000 (${web}/produk/paket-komplit) yaa kak 😍`);
+  for (const bentuk of ["{% LINK_P1 %}", "LINK_P1", "<LINK_P1>", "%LINK_P1%", "`LINK_P1`", "{{{LINK_P1}}}"]) assert.equal(t.gantiKodeTautan(`Ini ${bentuk} ya`, K), `Ini ${web}/produk/paket-komplit ya`, bentuk);
+  assert.equal(t.gantiKodeTautan("Mau aku kirim link P3K-nya? Blinking LED", K), "Mau aku kirim link P3K-nya? Blinking LED");
+  const P = [...K, p(125, "Kinclong Moisturizer", 79000, "moist"), p(12, "Kursi P12 Lipat", 90000, "kursi")];
+  const b = (x) => t.buangKodeInternal(x, P);
+  assert.equal(b("baru pakai moisturizernya yaa *P125*"), "baru pakai moisturizernya yaa");
+  assert.equal(b("harganya Rp89.000 https://toko.test/a-1-pcs {{}}"), "harganya Rp89.000 https://toko.test/a-1-pcs");
+  assert.equal(b("Moisturizer [P125] (P125) dan P125, ya"), "Moisturizer dan, ya");
+  assert.equal(b("Serum [P4] cocok"), "Serum cocok"); assert.equal(b("*Serum [P4]* cocok"), "*Serum* cocok");
+  for (const utuh of ["Kursi P12 ready kak", "Kotak P3K", "ukuran P1 ya", "https://toko.test/P125", "SKU-P125", "resi JP125", "P999 bukan kode kita", "beli 2.\n\nMakasih (ya)"]) assert.equal(b(utuh), utuh, utuh);
+});
+
 await cek("produk yang dibahas: tawaran terakhir, varian lewat harga, link, dan pesan pelanggan sendiri", () => {
   assert.deepEqual(id(t.produkDibahas(K, "mana link produk nya mau saya beli", [tawaran, "berminyak"])), [1]);
   assert.deepEqual(id(t.produkDibahas(K, "oke", [`[22 Des 15.19] Kamu (AI): ${tawaran.replace(/\n+/g, " / ")}`])), [1]);
@@ -105,6 +118,14 @@ await cek("kejadian asli 2026-12-22: harga pindah ke paket lain -> ditulis ulang
   assert.equal(diminta.length, 2);
   assert.match(diminta[1].messages[0].content, /tidak nyambung dengan produk yang sedang dibahas.*Rp199\.000.*\{\{LINK_P1\}\}/s);
   assert.equal(j.teks, `Siap Kak, ini link Clean Skin Series + E-Book Rp199.000: ${web}/produk/paket-komplit`);
+});
+
+await cek("lewat AI: kode bocor dibersihkan, tag kirim foto dengan kode yang sama tetap terbaca", async () => {
+  draf.push("Pagi sama malam Kak, lanjut serumnya {%LINK_P4%} *[P4]* {{}}\n<kirim_produk>P4</kirim_produk>");
+  const j = await tanya("sabunnya dipakai kapan", []);
+  assert.equal(diminta.length, 1);
+  assert.equal(j.teks, `Pagi sama malam Kak, lanjut serumnya ${web}/produk/serum-1`);
+  assert.deepEqual(j.kirimProduk?.produk, [4]);
 });
 
 await cek("hanya beranda -> diganti link produk tanpa memanggil AI lagi", async () => {

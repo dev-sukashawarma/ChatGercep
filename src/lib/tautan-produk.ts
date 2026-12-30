@@ -32,19 +32,42 @@ export function tautanProduk(p: Pick<ProdukLink, "deskripsi">): string | null {
 export const tanpaTautan = (deskripsi: string): string => deskripsi.replace(POLA_LINK, "").replace(/^[\s.|/·-]+/, "").trim();
 
 export const kodeTautan = (id: number): string => `{{LINK_P${id}}}`;
-/** Longgar: model kadang menulis satu kurung, kurung siku, spasi, tanpa huruf P, atau beberapa kode sekaligus. */
-const POLA_KODE = /\{{1,2}\s*LINK([^{}\n]*)\}{1,2}|\[\s*LINK[\s_-]*(P?\d+)\s*\]/gi;
+/** Longgar: model kadang menulis satu kurung, kurung siku, `{%LINK_P1%}`, tanpa kurung, tanpa huruf P, atau beberapa kode sekaligus. */
+const POLA_KODE = /\{+[^\p{L}\p{N}{}\n]*LINK([^{}\n]*)\}+|\[\s*LINK[\s_-]*(P?\d+)\s*\]|[<%`]*\bLINK[_-]P(\d+)\b[>%`]*/giu;
 
 /** Ganti kode link dengan alamat aslinya. Kode yang tidak dikenal dibuang (tidak pernah sampai ke pelanggan). */
 export function gantiKodeTautan(teks: string, produk: ProdukLink[]): string {
-  if (!/[{[]\s*LINK/i.test(teks)) return teks;
+  if (!/LINK[\s_-]*P?\d|[{[][^\p{L}\p{N}\n]*LINK/iu.test(teks)) return teks;
   const per = new Map(produk.map((p) => [p.id, tautanProduk(p)]));
   return teks
     // Format tautan markdown "[beli di sini]({{LINK_P1}})" tidak terbaca di WhatsApp: sisakan teks + alamatnya.
     .replace(/\[([^\]\n]+)\]\(\s*(\{{1,2}\s*LINK[^)]*?\}{1,2})\s*\)/gi, "$1: $2")
-    .replace(POLA_KODE, (_, a?: string, b?: string) => [...(a ?? b ?? "").matchAll(/\d+/g)].map((m) => per.get(Number(m[0]))).filter(Boolean).join(" dan "))
+    .replace(POLA_KODE, (_, a?: string, b?: string, c?: string) => [...(a ?? b ?? c ?? "").matchAll(/\d+/g)].map((m) => per.get(Number(m[0]))).filter(Boolean).join(" dan "))
     .replace(/[^\S\n]{2,}/g, " ")
     .replace(/[^\S\n]+([.,!?\n]|$)/g, "$1");
+}
+
+/**
+ * Buang kode internal yang ikut tertulis di jawaban: kurung kosong "{{}}", "{%...%}", dan kode produk ("*P125*", "[P12]").
+ * Dipanggil SETELAH tag kirim produk diambil, karena tag itu memakai kode yang sama. Hanya kode produk yang memang ada di
+ * katalog, dan tidak bila nama produknya sendiri memuat tulisan itu ("Kursi P12").
+ */
+export function buangKodeInternal(teks: string, produk: Pick<ProdukLink, "id" | "nama">[]): string {
+  const nama = produk.map((p) => p.nama).join(" ");
+  const kode = new Set(produk.map((p) => String(p.id)).filter((id) => !new RegExp(`\\bP${id}\\b`).test(nama)));
+  const buang = (utuh: string, id: string): string => (kode.has(id) ? "" : utuh);
+  const hasil = teks
+    .replace(/\{\{[^{}\n]{0,40}\}\}|\{%[^{}\n]{0,40}%\}/g, "")
+    .replace(/[^\S\n]*(?:\*\[P(\d{1,9})\]\*|\[P(\d{1,9})\]|\(P(\d{1,9})\)|\*P(\d{1,9})\*|_P(\d{1,9})_|`P(\d{1,9})`)/g, (u, ...x) => buang(u, x.slice(0, 6).find(Boolean)))
+    // Tanpa kurung hanya kode dua angka ke atas; bagian dari alamat, kode lain, atau ukuran tidak disentuh.
+    .replace(/(?<![\w/.#-])P(\d{2,9})(?![\w/-]|[.,]\d)/g, buang);
+  if (hasil === teks) return teks;
+  return hasil
+    .replace(/\([\s,]*\)|\[[\s,]*\]/g, "")
+    .replace(/[^\S\n]{2,}/g, " ")
+    .replace(/[^\S\n]+([.,!?\n]|$)/g, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 // ---------- Produk yang sedang dibahas ----------
