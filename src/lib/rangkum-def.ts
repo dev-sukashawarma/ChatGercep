@@ -53,7 +53,7 @@ export function bolehMentah(p: Pick<BahanPelajaran, "pertanyaan" | "jawaban">, k
 }
 
 /** Dinaikkan bila cara merangkum atau memeriksanya berubah: semua balasan dirangkum ulang dan yang dulu ditolak dinilai lagi. */
-export const VERSI_RANGKUM = 2;
+export const VERSI_RANGKUM = 3;
 export const PER_KELOMPOK = 20;
 
 export const SISTEM_RANGKUM = `Kamu merangkum balasan admin sebuah usaha menjadi tanya-jawab umum yang bisa dipakai menjawab pelanggan lain.
