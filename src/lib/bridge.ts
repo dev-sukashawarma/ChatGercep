@@ -375,9 +375,10 @@ function ambilGiliran(kunci: string, a: Antrean): number {
     simpanChat(kunci, a.chat);
     return 1;
   }
-  a.chat = { ...b, last_at: t };
+  // Negatif = chat baru digabung (satukan-chat.ts): mulai sesi baru, yang oleh pemanggil diberi isi chat terakhir.
+  a.chat = { ...b, sesi_ke: Math.abs(b.sesi_ke), last_at: t };
   simpanChat(kunci, a.chat);
-  return b.sesi_ke;
+  return a.chat.sesi_ke;
 }
 
 /**

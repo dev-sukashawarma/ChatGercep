@@ -24,7 +24,7 @@ export const inisial = (nama: string): string =>
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((x) => x.replace(/^[^\p{L}\p{N}]+/u, "").charAt(0))
+    .map((x) => [...x.normalize("NFKC").replace(/^[^\p{L}\p{N}]+/u, "")][0] ?? "") // huruf hias ("𝕁𝕦𝕒𝕝") tidak terbelah jadi tanda tanya
     .join("")
     .toUpperCase() || "#";
 

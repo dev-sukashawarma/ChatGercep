@@ -37,13 +37,14 @@ async function tunggu(fn, ms = 8000, apa = "") {
 }
 
 // ---------- Hermes tiruan ----------
-const hermes = { panggilan: 0 };
+const hermes = { panggilan: 0, akhir: null };
 const srvAi = http.createServer((req, res) => {
   let b = "";
   req.on("data", (c) => (b += c));
   req.on("end", () => {
     if (req.url.endsWith("/models")) return res.end("{}");
     hermes.panggilan++;
+    hermes.akhir = { sesi: req.headers["x-hermes-session-id"], isi: b };
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({ choices: [{ message: { content: "Halo kak, pengiriman dilakukan tiap pagi." } }] }));
   });
@@ -155,6 +156,13 @@ await sql`UPDATE numbers SET wa_id = ${QR} WHERE id = ${nQr.id}`;
 globalThis.__waNomor.janji = null;
 await resmi.muatResmi();
 
+// Chat dari masa scan QR: orangnya dikenali lewat LID, nomor HP-nya sudah diketahui.
+const { createHash } = await import("node:crypto");
+const kunciDari = (alamat) => createHash("sha256").update(`${n0.sesi}|${alamat}`).digest("hex").slice(0, 32);
+const { catatPesan } = await lib("src/lib/percakapan.ts");
+const LAMA = "628555000009";
+await catatPesan({ numberId: n0.id, kunci: kunciDari("777@lid"), peran: 0, teks: "Serum untuk kulit sensitif ada?", waktu: kini() - 9000, telepon: LAMA, nama: "Sari", alamat: "777@lid" });
+
 await cek("pasang: key salah ditolak, nomor Official dipilih, webhook SendWia terdaftar ke mesin, kredensial terenkripsi", async () => {
   await assert.rejects(resmi.pasangResmiSendwia(n0.id, { api_key: "sw_salah", setelan: {} }), /swk_/);
   await assert.rejects(resmi.pasangResmiSendwia(n0.id, { api_key: "swk_live_salah_0123456789", setelan: {} }), /API key SendWia ditolak/);
@@ -178,6 +186,54 @@ await cek("pasang: key salah ditolak, nomor Official dipilih, webhook SendWia te
   const st = await resmi.statusResmi(n0.id);
   assert.equal(st.penyedia, "sendwia");
   assert.equal(st.verify_token, null);
+});
+
+await cek("pindah dari QR: chat lama ikut pindah saat nomor dipasang, jadi tidak ada chat kedua", async () => {
+  const b = await sql`SELECT kunci, alamat, nama FROM percakapan WHERE number_id = ${n0.id}`;
+  assert.deepEqual([...b], [{ kunci: kunciDari(`${LAMA}@s.whatsapp.net`), alamat: `${LAMA}@s.whatsapp.net`, nama: "Sari" }]);
+});
+
+await cek("chat yang telanjur dobel digabung: pesan urut, penghitung, jeda, stop, funnel, tautan akun; AI ingat obrolan lama", async () => {
+  const { satukanChat } = await lib("src/lib/satukan-chat.ts");
+  const [T, L, P] = ["628555000010", kunciDari("888@lid"), kunciDari("628555000010@s.whatsapp.net")];
+  const t = kini() - 5000;
+  const catat = (kunci, peran, teks, waktu, alamat, nama) => catatPesan({ numberId: n0.id, kunci, peran, teks, waktu, telepon: T, nama, alamat });
+  await catat(L, 0, "Kak, toner mawar masih ada?", t, "888@lid", "Dewi");
+  await catat(L, 1, "Masih ada, kak.", t + 5, "888@lid");
+  await catat(P, 1, "Halo Dewi, jadi ambil tonernya?", t + 900, `${T}@s.whatsapp.net`);
+  await sql`UPDATE percakapan SET minat = 2, minat_pada = ${t}, prospek = 1 WHERE kunci = ${L}`;
+  await sql`INSERT INTO chat_state(kunci, sesi_ke, last_at, jeda_sampai, prospek) VALUES (${L}, 3, ${t}, ${t + 60}, 1), (${P}, 1, ${t + 900}, 0, 0)`;
+  await sql`INSERT INTO followup_stop(kunci, dibuat) VALUES (${L}, ${t})`;
+  await sql`INSERT INTO funnel(kunci, number_id, telepon, tahap, tahap1_pada, diubah) VALUES (${L}, ${n0.id}, ${T}, 3, ${t}, ${t}), (${P}, ${n0.id}, ${T}, 1, ${t + 900}, ${t + 900})`;
+  await sql`UPDATE users SET cs_kunci = ${L} WHERE id = ${pemilik}`;
+  // Tanpa nomor HP, dan orang yang sama di nomor lain: tidak disentuh.
+  await catatPesan({ numberId: n0.id, kunci: "tanpa-hp", peran: 0, teks: "halo", telepon: null, alamat: "999@lid" });
+  await catatPesan({ numberId: nQr.id, kunci: "nomor-lain", peran: 0, teks: "halo", telepon: T, alamat: "888@lid" });
+  assert.equal(await satukanChat(n0.id, n0.sesi), 1);
+  assert.equal(await satukanChat(n0.id, n0.sesi), 0, "aman diulang");
+  const b = await sql`SELECT * FROM percakapan WHERE number_id = ${n0.id} AND telepon = ${T}`;
+  assert.equal(b.length, 1);
+  assert.deepEqual([b[0].kunci, b[0].nama, b[0].masuk_n, b[0].bot_n, b[0].cuplikan, b[0].minat, b[0].prospek, Number(b[0].terakhir_pada)], [P, "Dewi", 1, 2, "Halo Dewi, jadi ambil tonernya?", 2, 1, t + 900]);
+  assert.deepEqual((await sql`SELECT teks FROM pesan_chat WHERE percakapan_id = ${b[0].id} ORDER BY id`).map((x) => x.teks), ["Kak, toner mawar masih ada?", "Masih ada, kak.", "Halo Dewi, jadi ambil tonernya?"]);
+  assert.deepEqual((await sql`SELECT kunci, tahap FROM funnel WHERE telepon = ${T}`).map((x) => [x.kunci, x.tahap]), [[P, 3]]);
+  assert.deepEqual((await sql`SELECT kunci FROM followup_stop`).map((x) => x.kunci), [P]);
+  assert.equal((await sql`SELECT cs_kunci FROM users WHERE id = ${pemilik}`)[0].cs_kunci, P);
+  assert.deepEqual((await sql`SELECT kunci, sesi_ke, prospek FROM chat_state WHERE kunci IN (${L}, ${P})`).map((x) => [x.kunci, x.sesi_ke, x.prospek]), [[P, -4, 1]]);
+  assert.equal((await sql`SELECT COUNT(*)::int AS n FROM percakapan WHERE kunci IN ('tanpa-hp', 'nomor-lain')`)[0].n, 2);
+  await sql`DELETE FROM percakapan WHERE kunci IN ('tanpa-hp', 'nomor-lain')`;
+  await sql`UPDATE users SET cs_kunci = NULL WHERE id = ${pemilik}`;
+
+  const n = hermes.panggilan;
+  await masuk(T, "Jadi kak, yang tadi");
+  await tunggu(() => hermes.panggilan > n, 8000, "AI menjawab chat gabungan");
+  assert.match(hermes.akhir.isi, /toner mawar/, "obrolan masa QR ikut dibaca AI");
+  await tunggu(() => kirimanKe(T).length, 8000, "jawaban terkirim");
+  await bridge.tulisTuntas();
+  assert.equal((await sql`SELECT COUNT(*)::int AS n FROM percakapan WHERE number_id = ${n0.id} AND telepon = ${T}`)[0].n, 1);
+  assert.equal((await sql`SELECT sesi_ke FROM chat_state WHERE kunci = ${P}`)[0].sesi_ke, 4);
+  // Jatah balasan gratis dihitung uji berikutnya dari nol.
+  await sql`DELETE FROM pakai_resmi WHERE number_id = ${n0.id}`;
+  globalThis.__waResmiSw.pakai.delete(n0.id);
 });
 
 await cek("template: variabel bebas -> {{varN}}, contoh berurutan, tombol & footer; isi yang sudah diajukan tidak bisa diubah", async () => {
@@ -418,6 +474,25 @@ await cek("SENDWIA_NOMOR: kunci ditolak SendWia = QR tetap dipakai, dicoba lagi,
   assert.equal(log.length, 1, "kabar yang sama tidak diulang");
   assert.ok(!log[0].includes("swk_"));
   assert.equal((await nomorById(n.id)).jalur, "baileys");
+});
+
+await cek("menyatukan 5.000 chat (100.000 pesan) cepat, dan tanpa pekerjaan nyaris gratis", async () => {
+  const { satukanChat } = await lib("src/lib/satukan-chat.ts");
+  const n = await tambahNomor("Ramai", pemilik).catch(async () => (await sql`INSERT INTO numbers(sesi, label, created_at) VALUES ('ramai', 'Ramai', ${kini()}) RETURNING id, sesi`)[0]);
+  await sql`INSERT INTO percakapan(number_id, kunci, telepon, alamat, masuk_n, terakhir_pada) SELECT ${n.id}, 'r' || i, '62877' || lpad((i / 2)::text, 7, '0'), i || '@lid', 20, ${kini()} FROM generate_series(1, 5000) i`;
+  await sql`INSERT INTO pesan_chat(percakapan_id, peran, teks, waktu) SELECT p.id, 0, 'pesan', ${kini()} FROM percakapan p, generate_series(1, 20) WHERE p.number_id = ${n.id}`;
+  await sql`INSERT INTO chat_state(kunci, last_at) SELECT kunci, 1 FROM percakapan WHERE number_id = ${n.id}`;
+  await sql`ANALYZE percakapan, pesan_chat, chat_state`;
+  let t0 = performance.now();
+  assert.equal(await satukanChat(n.id, n.sesi), 5000);
+  const penuh = performance.now() - t0;
+  t0 = performance.now();
+  assert.equal(await satukanChat(n.id, n.sesi), 0);
+  const kosong = performance.now() - t0;
+  console.log(`        digabung ${penuh.toFixed(0)} ms, tanpa pekerjaan ${kosong.toFixed(0)} ms`);
+  const [r] = await sql`SELECT COUNT(*)::int AS n, SUM(masuk_n)::int AS m FROM percakapan WHERE number_id = ${n.id}`;
+  assert.deepEqual([r.n, r.m], [2501, 100000]);
+  assert.ok(penuh < 8000 && kosong < 200);
 });
 
 await bridge.tulisTuntas();

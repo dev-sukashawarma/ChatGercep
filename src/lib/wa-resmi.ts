@@ -319,6 +319,16 @@ async function muatTahap(numberId?: number): Promise<void> {
   }
 }
 
+/** Chat dari masa scan QR disatukan dengan chat WhatsApp resminya. Gagal = nomor tetap melayani, dicoba lagi saat server mulai. */
+async function satukan(n: { id: number; sesi: string }): Promise<void> {
+  try {
+    const jumlah = await (await import("./satukan-chat")).satukanChat(n.id, n.sesi);
+    if (jumlah) console.info(`[wa-resmi] nomor ${n.id}: ${jumlah} chat dari masa scan QR disatukan`);
+  } catch (e) {
+    console.error(`[wa-resmi] menyatukan chat nomor ${n.id}:`, e instanceof Error ? e.message : e);
+  }
+}
+
 /** Muat semua nomor resmi ke memori (sekali; dipanggil saat server mulai dan oleh route webhook bila belum). */
 export function muatResmi(): Promise<void> {
   return (st.dimuat ??= (async () => {
@@ -336,6 +346,7 @@ export function muatResmi(): Promise<void> {
     for (const b of baris) {
       const n = perId.get(b.number_id);
       if (!n) continue;
+      await satukan(n); // sebelum pesan pertamanya diproses
       try {
         simpanDiMemori(jadiKred(b, n));
       } catch (e) {
@@ -738,6 +749,7 @@ export async function pasangResmi(numberId: number, m: MasukanKredensial): Promi
   if (n.jalur !== "resmi") {
     await logout(n.sesi).catch(() => {});
     await setJalur(numberId, "resmi");
+    await satukan(n);
   }
   if (nomorTampil) {
     await sql`UPDATE numbers SET wa_id = NULL WHERE wa_id = ${nomorTampil} AND id <> ${numberId}`;
@@ -1405,6 +1417,7 @@ export async function pasangResmiSendwia(numberId: number, masukan: MasukanSendw
   if (n.jalur !== "resmi") {
     await logout(n.sesi).catch(() => {});
     await setJalur(numberId, "resmi");
+    await satukan(n);
   }
   await sql`UPDATE numbers SET wa_id = NULL WHERE wa_id = ${a.nomor} AND id <> ${numberId}`;
   await sql`UPDATE numbers SET wa_id = ${a.nomor}, nama_wa = COALESCE(${a.nama}, nama_wa), last_connected_at = ${t} WHERE id = ${numberId}`;
