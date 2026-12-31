@@ -214,8 +214,17 @@ function PeringatanLayanan() {
   );
 }
 
+/** Portal Developer API, di atas Langganan (sidebar dan lembar "Lainnya" di HP) supaya akun yang baru diberi akses langsung melihatnya. */
+function MenuDeveloper({ jalur }: { jalur: string }) {
+  return (
+    <ItemMenu href="/developer" aktif={jalur === "/developer" || jalur.startsWith("/developer/")} ikon={<Code2 aria-hidden />}>
+      Developer API
+    </ItemMenu>
+  );
+}
+
 /** Isi menu akun: notifikasi, akun, dan halaman yang jarang dibuka. */
-function IsiMenuAkun({ pengguna, admin, developer, tutup }: { pengguna: PropsNav["pengguna"]; admin: boolean; developer: boolean; tutup?: () => void }) {
+function IsiMenuAkun({ pengguna, admin, tutup }: { pengguna: PropsNav["pengguna"]; admin: boolean; tutup?: () => void }) {
   const { t } = useBahasa();
   const jalur = useJalur();
   const notif = useWaStatus().data?.notif ?? 0;
@@ -234,11 +243,6 @@ function IsiMenuAkun({ pengguna, admin, developer, tutup }: { pengguna: PropsNav
       <ItemMenu href="/afiliasi" aktif={jalur === "/afiliasi"} ikon={<Share2 aria-hidden />}>
         {t("Afiliasi", "Affiliate")}
       </ItemMenu>
-      {developer && (
-        <ItemMenu href="/developer" aktif={jalur.startsWith("/developer")} ikon={<Code2 aria-hidden />}>
-          Developer API
-        </ItemMenu>
-      )}
       {admin && (
         <ItemMenu href="/admin" aktif={false} ikon={<ShieldCheck aria-hidden />}>
           {t("Panel admin", "Admin panel")}
@@ -256,7 +260,7 @@ function IsiMenuAkun({ pengguna, admin, developer, tutup }: { pengguna: PropsNav
   );
 }
 
-function BarisAkun({ pengguna, admin, developer }: { pengguna: PropsNav["pengguna"]; admin: boolean; developer: boolean }) {
+function BarisAkun({ pengguna, admin }: { pengguna: PropsNav["pengguna"]; admin: boolean }) {
   const { t } = useBahasa();
   const [buka, setBuka] = useState(false);
   const tutup = useCallback(() => setBuka(false), []);
@@ -266,7 +270,7 @@ function BarisAkun({ pengguna, admin, developer }: { pengguna: PropsNav["penggun
     <div ref={ref} className="relative">
       {buka && (
         <div className="absolute inset-x-0 bottom-full z-20 mb-1.5 animate-masuk rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
-          <IsiMenuAkun pengguna={pengguna} admin={admin} developer={developer} tutup={tutup} />
+          <IsiMenuAkun pengguna={pengguna} admin={admin} tutup={tutup} />
         </div>
       )}
       <button
@@ -336,6 +340,7 @@ export function NavUtama({ nomor, pilihan, admin, pengguna, developer = false }:
       </div>
       <div className="mt-auto space-y-0.5">
         <PeringatanLayanan />
+        {developer && <MenuDeveloper jalur={jalur} />}
         <ItemMenu href="/langganan" aktif={jalur === "/langganan" || jalur.startsWith("/langganan/")} ikon={<CreditCard aria-hidden />} isi={<KartuIsi aria-hidden />} data-tur="nav-langganan">
           {t("Langganan", "Subscription")}
         </ItemMenu>
@@ -351,7 +356,7 @@ export function NavUtama({ nomor, pilihan, admin, pengguna, developer = false }:
           </TombolTur>
         </span>
         <div className="pt-2 pendek:pt-0.5">
-          <BarisAkun pengguna={pengguna} admin={admin} developer={developer} />
+          <BarisAkun pengguna={pengguna} admin={admin} />
         </div>
       </div>
     </div>
@@ -445,6 +450,7 @@ export function NavBawah({ nomor, pilihan, admin, pengguna, developer = false }:
             </ItemMenu>
           </>
         )}
+        {developer && <MenuDeveloper jalur={jalur} />}
         <ItemMenu href="/langganan" aktif={jalur.startsWith("/langganan")} ikon={<CreditCard aria-hidden />}>
           {t("Langganan", "Subscription")}
         </ItemMenu>
@@ -458,7 +464,7 @@ export function NavBawah({ nomor, pilihan, admin, pengguna, developer = false }:
           <div data-analitik-privat className="flex items-center gap-3 px-3">
             <IsiAkun nama={pengguna.nama} ket={pengguna.paket} />
           </div>
-          <IsiMenuAkun pengguna={pengguna} admin={admin} developer={developer} />
+          <IsiMenuAkun pengguna={pengguna} admin={admin} />
         </div>
       </TabLembar>
     </BilahBawah>
