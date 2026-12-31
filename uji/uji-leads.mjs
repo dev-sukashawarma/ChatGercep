@@ -232,7 +232,7 @@ await cek("pembuka terkirim dengan nama usaha, peluang, dan harga dari database"
   assert.equal(await L.ubahLeads("antre", [a.id], TANPA), 1);
   boleh();
   assert.equal(await L.putaranKirim(10), true);
-  const k = sw.kiriman.at(-1);
+  const k = pembuka().at(-1);
   assert.equal(k.to, "6281200000001");
   const b = await lead("6281200000001");
   assert.equal(b.templat, D.pilihPembuka({ ...b, id: b.id }, D.KODE_LEADS));
@@ -255,6 +255,24 @@ await cek("\"mau\" dijawab AI di chat yang sama dengan konteks tawarannya", asyn
   const l = await tunggu(async () => ((x) => x.status === "dibalas" && x)(await lead("6281200000001")), "status dibalas");
   assert.equal(l.balasan, "mau");
   assert.deepEqual((await L.hasilTemplat())[l.templat], { kirim: 1, balas: 1 });
+});
+await cek("chat lead: teks persis yang terkirim sekali saja, balasannya, lalu jawaban AI", async () => {
+  const { chatLead } = await lib("src/lib/leads/chat.ts");
+  const l = await lead("6281200000001");
+  const c = await tunggu(async () => ((x) => x.pesan.length >= 3 && x)(await chatLead(l.id)), "chat tercatat");
+  assert.deepEqual(c.pesan.map((p) => p.peran), ["pembuka", 0, 1]);
+  const v = sw.kiriman.find((k) => k.to === l.telepon).components[0].parameters.map((p) => p.text);
+  let i = 0;
+  const isi = D.TEMPLAT_LEADS[l.templat].isi.replace(/\{\{\w+\}\}/g, () => v[i++]);
+  assert.equal(c.pesan[0].teks, `${isi}\n\n[Lihat cara kerjanya]\n\n${D.FOOTER_LEADS}`);
+  assert.deepEqual([c.pesan[0].ack, c.pesan[1].teks, c.pesan[2].teks], [2, "mau", "Siap, aku tunjukkan contohnya ya."]);
+  // Chat orang yang sama di nomor pengguna lain tidak ikut terbaca.
+  const [lain] = await sql`INSERT INTO numbers(sesi, label, created_at) VALUES ('orang-lain', 'Nomor pengguna', ${sekarang()}) RETURNING id`;
+  const [p] = await sql`INSERT INTO percakapan(number_id, kunci, telepon, terakhir_pada) VALUES (${lain.id}, 'privat', ${l.telepon}, ${sekarang()}) RETURNING id`;
+  await sql`INSERT INTO pesan_chat(percakapan_id, peran, teks, waktu) VALUES (${p.id}, 0, 'rahasia pengguna lain', ${sekarang()})`;
+  assert.ok(!JSON.stringify(await chatLead(l.id)).includes("rahasia"));
+  await sql`DELETE FROM numbers WHERE id = ${lain.id}`;
+  assert.equal(await chatLead(999_999), null);
 });
 await cek("tautan pribadi: kunjungan, form daftar, akun, dan bayar tercatat ke lead yang benar", async () => {
   const [K, T, A] = await Promise.all([lib("src/lib/leads/kunjungan.ts"), lib("src/lib/leads/tautan.ts"), lib("src/lib/analitik.ts")]);
@@ -313,7 +331,7 @@ await cek("pengguna ChatGerCep & orang yang pernah chat dilewati", async () => {
   for (const x of [p, q, r]) await L.ubahLeads("antre", [x.id], TANPA);
   boleh();
   assert.equal(await L.putaranKirim(10), true);
-  assert.equal(sw.kiriman.at(-1).to, r.telepon);
+  assert.equal(pembuka().at(-1).to, r.telepon);
   assert.match((await lead(p.telepon)).galat, /Sudah pengguna/);
   assert.match((await lead(q.telepon)).galat, /Pernah chat/);
 });
@@ -387,7 +405,7 @@ await cek("pengingat: sekali saja, hanya ke yang sudah menerima dan belum membal
   assert.equal(await L.putaranKirim(10), false);
   await L.simpanSetelanLeads({ ...NYALA, pengingat: true });
   assert.equal(await L.putaranKirim(10), true);
-  assert.equal(sw.kiriman.at(-1).template_id, sw.templat.find((x) => x.meta_name.includes("pengingat")).id);
+  assert.equal(pembuka().at(-1).template_id, sw.templat.find((x) => x.meta_name.includes("pengingat")).id);
   await sql`UPDATE leads SET kirim_pada = ${sekarang() - 4 * 86400}, ack = 4 WHERE id = ${x.id}`;
   boleh();
   assert.equal(await L.putaranKirim(10), false);
@@ -576,6 +594,9 @@ await cek("daftar, saringan, dan calon berikutnya memakai indeks", async () => {
   await ukur("saring dibalas", () => L.daftarLeads({ ...TANPA, status: "dibalas" }), 25);
   await ukur("cari teks tanpa hasil (terburuk)", () => L.daftarLeads({ ...TANPA, cari: "tidakada" }), 150);
   await ukur("ringkasan", () => L.ringkasanLeads(), 60);
+  const { chatLead } = await lib("src/lib/leads/chat.ts");
+  const [{ id: idChat }] = await sql`SELECT id FROM leads WHERE telepon = '6281200000001'`;
+  await ukur("buka chat lead", () => chatLead(idChat), 25);
   await ukur("status otomatis", () => O.statusOtomatis(), 25);
   await L.simpanSetelanLeads({ aktif: false, otomatis: true });
   await ukur("putaran kirim tanpa lead otomatis (antrean manual 7.500)", () => (boleh(), L.putaranKirim(10)), 40);

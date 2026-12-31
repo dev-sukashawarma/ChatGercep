@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { catatFitur } from "@/lib/analitik";
 import { terlaluSering } from "@/lib/batas";
 import { PERKIRAAN_BIAYA, type SetelanLeads, statusLeadSah } from "@/lib/leads/def";
+import type { ChatLead } from "@/lib/leads/chat";
 import type { MasukanCari, Saringan } from "@/lib/leads/leads";
 import { modeMesin } from "@/lib/mode";
 import { PenggunaError, catatLog } from "@/lib/pengguna";
@@ -83,6 +84,13 @@ export async function leadsSetelanAction(s: SetelanLeads): Promise<HasilLeads> {
     catatFitur(staf.id, "admin.leads_setelan");
     return { pesan: b.aktif ? "Tersimpan. Pengiriman menyala." : "Tersimpan. Pengiriman mati." };
   });
+}
+
+/** Isi chat satu lead (lib/leads/chat.ts), diambil saat dialognya dibuka dan selama terbuka. */
+export async function leadChatAction(id: number): Promise<ChatLead | null> {
+  await requireStaf();
+  if (modeMesin() || !Number.isInteger(id) || id <= 0) return null;
+  return (await import("@/lib/leads/chat")).chatLead(id);
 }
 
 /** Pencarian & penawaran otomatis harian (lib/leads/otomatis.ts). */

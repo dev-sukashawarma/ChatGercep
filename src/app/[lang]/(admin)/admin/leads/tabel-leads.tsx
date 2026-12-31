@@ -8,6 +8,7 @@ import { type HasilLeads, leadsUbahAction } from "@/app/actions-leads";
 import { formatNomor, waktuSingkatWib } from "@/lib/format";
 import { INFO_STATUS, type Lead, PERKIRAAN_BIAYA, TEMPLAT_LEADS, tautanMaps } from "@/lib/leads/def";
 import type { Saringan } from "@/lib/leads/leads";
+import { TombolChat } from "./chat-lead";
 import { bayangKartu } from "./panel";
 
 const WARNA = {
@@ -83,6 +84,7 @@ function KartuLead({ l, dipilih, boleh, ubah }: { l: Lead; dipilih: boolean; bol
           Buka landing page {angka(l.kunjungN)}x, terakhir {waktuSingkatWib(l.kunjungTerakhir)}
         </p>
       )}
+      {l.kirimPada !== null && l.status !== "lewati" && <TombolChat id={l.id} nama={l.nama} className="mt-auto -mb-1 self-start" />}
     </Bungkus>
   );
 }

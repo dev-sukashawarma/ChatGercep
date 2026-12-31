@@ -5,6 +5,7 @@ import { BintangIsi, CircleAlert, ExternalLink, Loader2, MapPin, Store } from "@
 import { PilihOpsi } from "@/components/pilih-opsi";
 import { type HasilLeads, leadsOtomatisAction } from "@/app/actions-leads";
 import { INFO_STATUS, PERKIRAAN_BIAYA, PILIHAN_OTOMATIS, tanpaWebsite, tautanMaps } from "@/lib/leads/def";
+import { TombolChat } from "./chat-lead";
 import type { LeadHariIni, StatusOtomatis } from "@/lib/leads/otomatis";
 
 const angka = (n: number) => n.toLocaleString("id-ID");
@@ -105,6 +106,7 @@ function Usaha({ l }: { l: LeadHariIni }) {
         </span>
         {tanpaWebsite(l.website) && <span>Belum punya website</span>}
       </p>
+      {l.status !== "antre" && l.status !== "mengirim" && <TombolChat id={l.id} nama={l.nama} className="-mt-1 -mb-1.5 self-start" />}
     </li>
   );
 }
