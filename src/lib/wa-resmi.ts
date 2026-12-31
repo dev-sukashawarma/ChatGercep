@@ -649,6 +649,7 @@ async function terapkanTemplat(daftar: IsiWebhook["templat"]): Promise<void> {
        WHERE number_id = ANY(${ids}) AND nama = ${u.nama} AND (${u.bahasa}::text IS NULL OR bahasa = ${u.bahasa})
        RETURNING number_id, kode_tahap`;
     for (const b of baris) {
+      if (u.status === "APPROVED" && u.bahasa) await pakaiPengganti(b.number_id, u.nama, u.bahasa);
       await muatTahap(b.number_id);
       const k = kred.find((x) => x.numberId === b.number_id);
       pancarkan({ jenis: "templat.status", numberId: b.number_id, nama: u.nama, status: u.status, alasan: u.alasan });
@@ -944,7 +945,7 @@ export async function daftarTemplat(numberId: number): Promise<BarisTemplat[]> {
   const sql = await db();
   const b = await sql<BarisTemplat[]>`
     SELECT nama, bahasa, kategori, kode_tahap, isi, status, alasan, diperbarui, ekstra FROM templat_wa
-     WHERE number_id = ${numberId} ORDER BY kode_tahap NULLS LAST, nama, bahasa LIMIT 200`;
+     WHERE number_id = ${numberId} ORDER BY kode_tahap NULLS LAST, status = 'APPROVED', nama, bahasa LIMIT 200`;
   return [...b];
 }
 
@@ -954,6 +955,15 @@ const kredNomor = async (numberId: number): Promise<Kred> => {
   if (!k) throw new WaError("Pasang jalur WhatsApp resmi di nomor ini dulu.", "Set up the official WhatsApp channel on this number first.");
   return k;
 };
+
+/** Template ini baru disetujui Meta: template lama di tahap follow-up yang sama dilepas. */
+async function pakaiPengganti(numberId: number, nama: string, bahasa: string): Promise<void> {
+  const sql = await db();
+  await sql`
+    UPDATE templat_wa l SET kode_tahap = NULL FROM templat_wa b
+     WHERE b.number_id = ${numberId} AND b.nama = ${nama} AND b.bahasa = ${bahasa} AND b.status = 'APPROVED'
+       AND l.number_id = b.number_id AND l.kode_tahap = b.kode_tahap AND (l.nama, l.bahasa) <> (b.nama, b.bahasa)`;
+}
 
 /** Simpan (dan ajukan ke Meta) template. Isi divalidasi; template yang sudah ada diganti lalu diajukan ulang. */
 export interface MasukanTemplat {
@@ -977,8 +987,9 @@ export async function simpanTemplat(numberId: number, t: MasukanTemplat): Promis
   const kode = t.kode_tahap && TEMPLAT_BAWAAN.some((x) => x.kode === t.kode_tahap) ? (t.kode_tahap as KodeTahap) : null;
   const bahasa = /^[a-z]{2}(_[A-Z]{2})?$/.test(t.bahasa ?? "id") ? (t.bahasa ?? "id") : "id";
   const sql = await db();
-  // Kode tahap unik per nomor: template lain dengan kode yang sama dilepas dari tahap itu.
-  if (kode) await sql`UPDATE templat_wa SET kode_tahap = NULL WHERE number_id = ${numberId} AND kode_tahap = ${kode} AND NOT (nama = ${nama} AND bahasa = ${bahasa})`;
+  // Satu tahap satu template: yang lain dilepas, kecuali yang sudah disetujui. Itu tetap mengirim sampai penggantinya
+  // disetujui (pakaiPengganti), jadi follow-up tidak berhenti selama menunggu Meta.
+  if (kode) await sql`UPDATE templat_wa SET kode_tahap = NULL WHERE number_id = ${numberId} AND kode_tahap = ${kode} AND status <> 'APPROVED' AND NOT (nama = ${nama} AND bahasa = ${bahasa})`;
   if (k.penyedia === "sendwia") return simpanTemplatSw(k, { ...t, nama, isi, bahasa, kode });
   const vars = variabelTemplat(isi);
   const contoh: Record<string, string> = { nama: "Rina", usaha: k.namaTampil || k.label || "Toko Kami" };
@@ -1013,6 +1024,7 @@ export async function simpanTemplat(numberId: number, t: MasukanTemplat): Promis
     ON CONFLICT (number_id, nama, bahasa) DO UPDATE SET kode_tahap = EXCLUDED.kode_tahap, isi = EXCLUDED.isi, status = EXCLUDED.status,
       alasan = EXCLUDED.alasan, meta_id = COALESCE(EXCLUDED.meta_id, templat_wa.meta_id), diperbarui = EXCLUDED.diperbarui
     RETURNING nama, bahasa, kategori, kode_tahap, isi, status, alasan, diperbarui, ekstra`;
+  if (status === "APPROVED") await pakaiPengganti(numberId, nama, bahasa);
   await muatTahap(numberId);
   return b;
 }
@@ -1042,11 +1054,15 @@ export async function sinkronTemplat(numberId: number): Promise<BarisTemplat[]> 
   );
   const sql = await db();
   const t = sekarang();
+  const lama = new Map((await daftarTemplat(numberId)).map((x) => [`${x.nama}|${x.bahasa}`, x.status]));
+  const baruSetuju: [string, string][] = [];
   for (const x of j.data ?? []) {
+    if (x.status.toUpperCase() === "APPROVED" && (lama.get(`${x.name}|${x.language}`) ?? "APPROVED") !== "APPROVED") baruSetuju.push([x.name, x.language]);
     const alasan = x.rejected_reason && x.rejected_reason !== "NONE" ? x.rejected_reason : null;
     await sql`UPDATE templat_wa SET status = ${x.status.toUpperCase()}, alasan = ${alasan}, meta_id = COALESCE(${x.id ?? null}, meta_id), diperbarui = ${t}
                WHERE number_id = ${numberId} AND nama = ${x.name} AND bahasa = ${x.language}`;
   }
+  for (const [nama, bahasa] of baruSetuju) await pakaiPengganti(numberId, nama, bahasa);
   await muatTahap(numberId);
   return daftarTemplat(numberId);
 }
@@ -1526,6 +1542,7 @@ async function simpanTemplatSw(k: Kred, t: MasukanTemplat & { bahasa: string; ko
     ON CONFLICT (number_id, nama, bahasa) DO UPDATE SET kode_tahap = EXCLUDED.kode_tahap, isi = EXCLUDED.isi, status = EXCLUDED.status, alasan = EXCLUDED.alasan,
       kategori = EXCLUDED.kategori, meta_id = COALESCE(EXCLUDED.meta_id, templat_wa.meta_id), diperbarui = EXCLUDED.diperbarui, ekstra = EXCLUDED.ekstra
     RETURNING nama, bahasa, kategori, kode_tahap, isi, status, alasan, diperbarui, ekstra`;
+  if (b.status.toUpperCase() === "APPROVED") await pakaiPengganti(k.numberId, t.nama, t.bahasa);
   await muatTahap(k.numberId);
   return b;
 }
@@ -1543,6 +1560,7 @@ async function segarkanTemplatSw(k: Kred, semua: boolean): Promise<number> {
     await sql`UPDATE templat_wa SET status = ${h.status}, alasan = ${h.alasan}, kategori = COALESCE(${h.kategori}, kategori), diperbarui = ${sekarang()}
                WHERE number_id = ${k.numberId} AND nama = ${r.nama} AND bahasa = ${r.bahasa}`;
     if (h.status !== r.status.toUpperCase()) {
+      if (h.status === "APPROVED") await pakaiPengganti(k.numberId, r.nama, r.bahasa);
       berubah++;
       pancarkan({ jenis: "templat.status", numberId: k.numberId, nama: r.nama, status: h.status, alasan: h.alasan });
     }

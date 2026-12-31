@@ -18,7 +18,8 @@ export async function TemplatCs({ kode }: { kode: readonly KodeCs[] }) {
   const m = await statusMesinFollowup();
   if (!m.csResmi || !m.nomor) return null;
   const { daftarTemplat } = await import("@/lib/wa-resmi");
-  const ada = new Map((await daftarTemplat(m.nomor.id)).map((t) => [t.nama, t]));
+  const daftar = await daftarTemplat(m.nomor.id);
+  const ada = new Map(daftar.map((t) => [t.nama, t]));
   return (
     <section>
       <JudulBagian
@@ -30,6 +31,7 @@ export async function TemplatCs({ kode }: { kode: readonly KodeCs[] }) {
           const t = TEMPLAT_CS[k];
           const x = ada.get(t.nama);
           const st = x ? (STATUS[x.status.toUpperCase()] ?? { teks: x.status, kelas: "bg-subtle text-muted" }) : { teks: "Belum diajukan", kelas: "bg-subtle text-muted" };
+          const lama = x?.status.toUpperCase() !== "APPROVED" && daftar.some((d) => d.kode_tahap === k && d.nama !== t.nama && d.status.toUpperCase() === "APPROVED");
           return (
             <li key={k} className="grid gap-3 border-b border-line py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-12">
               <div>
@@ -38,6 +40,7 @@ export async function TemplatCs({ kode }: { kode: readonly KodeCs[] }) {
                 <span className={`${kelasLabel} ${st.kelas}`}>{st.teks}</span>
               </p>
               <p className="t-ik mt-1 text-muted">{t.untuk}</p>
+              {lama && <p className="t-ik mt-1 text-kunyit-tua">Versi sebelumnya tetap dipakai sampai yang ini disetujui.</p>}
               {x?.alasan && <p className="t-ik mt-1 text-danger">{x.alasan}</p>}
               </div>
               <div className="t-ik max-w-lg rounded-2xl rounded-tl-md bg-accent-soft px-4 py-3">

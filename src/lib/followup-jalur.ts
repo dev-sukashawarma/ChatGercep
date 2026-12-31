@@ -4,8 +4,8 @@ import type { Nomor } from "./numbers";
 import { pancarkan } from "./peristiwa";
 import type { TemplatKirim } from "./wa";
 import { KODE_CS, TEMPLAT_CS, contohCs } from "./followup-templat";
-import { alasanKuota, daftarTemplat, nomorResmi, simpanTemplat, templatTahap } from "./wa-resmi";
-import { type KodeTahap, dalamJendela, isiVariabel, renderTemplat, templatBawaan } from "./wa-resmi-def";
+import { alasanKuota, daftarTemplat, nomorResmi, siapkanTemplatKirim, simpanTemplat, templatTahap } from "./wa-resmi";
+import { type KodeTahap, dalamJendela, isiVariabel, templatBawaan } from "./wa-resmi-def";
 
 /**
  * Bentuk pesan follow-up menurut jalur nomor (docs/plans/2026-11-18-followup-dua-jalur-wa-resmi.md §4):
@@ -81,7 +81,9 @@ export async function siapkanKiriman(
   const kuota = await alasanKuota(nomor.id);
   if (kuota) throw new TahanJalur(kuota);
   const variabel = isiVariabel(t.isi, { ...nilai, usaha: nilai.usaha ?? nomor.nama_wa ?? nomor.label });
-  return { teks: renderTemplat(t.isi, variabel), templat: { nama: t.nama, bahasa: t.bahasa, variabel, tombol: nilai.tombol ?? null } };
+  const templat = { nama: t.nama, bahasa: t.bahasa, variabel, tombol: nilai.tombol ?? null };
+  // Teks lengkap dengan tombol & footernya, supaya histori dan AI melihat persis yang diterima orangnya.
+  return { teks: (await siapkanTemplatKirim(nomor.id, templat)).teks, templat };
 }
 
 export function catatTerkirim(numberId: number, kunci: string, jenisFollowup: string, tahap: number, k: Kiriman): void {

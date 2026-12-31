@@ -29,11 +29,16 @@ const CONTOH: Record<string, string> = {
   masalah: "kuota balasan AI gratisnya sudah terpakai semua",
 };
 const footer = "Balas STOP untuk berhenti";
+/**
+ * Tombol prospek membuka halaman yang sesuai isi pesannya; utm-nya memisahkan hasil tiap pesan di Analitik. Jangan pakai
+ * #harga: bagian di atasnya dimuat menyusul, jadi di HP layarnya berhenti sebelum daftar harga.
+ */
+const web = (n: 1 | 2 | 3, teks: string, jalur = "/", bagian = "") => ({ footer, tombol: { teks, url: `https://chatgercep.com${jalur}?utm_source=whatsapp&utm_medium=followup&utm_campaign=prospek_${n}${bagian}` } });
 const bayar = { footer, tombol: { teks: "Aktifkan paket", url: `${ALAMAT_BAYAR}{{1}}`, contoh: "a1-3-fq9-contohkodebayar1" } };
 
 export const TEMPLAT_CS: Record<KodeCs, TemplatCs> = {
   prospek_1: {
-    nama: "cg_cs_prospek_1_v1",
+    nama: "cg_cs_prospek_1_v2",
     judul: "Prospek, pesan 1",
     untuk: "Sudah tanya, lalu diam.",
     isi: `Halo {{nama}}, ini CS ${MEREK}.
@@ -41,10 +46,10 @@ export const TEMPLAT_CS: Record<KodeCs, TemplatCs> = {
 Kemarin sempat tanya soal {{topik}}. Selama belum jalan, chat pelanggan yang telat dibalas bisa keburu pindah ke usaha lain. Pilihannya mulai {{paket}}, dan AI langsung aktif begitu pembayaran masuk.
 
 Balas *MAU*, kami siapkan sekarang di chat ini.`,
-    ekstra: { footer },
+    ekstra: web(1, "Lihat cara kerjanya"),
   },
   prospek_2: {
-    nama: "cg_cs_prospek_2_v1",
+    nama: "cg_cs_prospek_2_v2",
     judul: "Prospek, pesan 2",
     untuk: "Belum membalas pesan 1.",
     isi: `Halo {{nama}}, lanjut soal {{topik}} ya.
@@ -52,10 +57,10 @@ Balas *MAU*, kami siapkan sekarang di chat ini.`,
 Coba cek chat yang masuk tadi malam: berapa yang baru dibalas pagi ini? AI ${MEREK} menjawabnya saat itu juga, 24 jam, memakai informasi usaha Kakak sendiri. Tinggal terima pesanannya, mulai {{paket}}.
 
 Balas *CONTOH*, kami tunjukkan jawabannya untuk usaha Kakak.`,
-    ekstra: { footer },
+    ekstra: web(2, "Coba untuk usaha saya", "/", "#buat-bot"),
   },
   prospek_3: {
-    nama: "cg_cs_prospek_3_v1",
+    nama: "cg_cs_prospek_3_v2",
     judul: "Prospek, pesan 3 (pamit)",
     untuk: "Belum membalas pesan 2.",
     isi: `Halo {{nama}}, ini pesan terakhir dari kami soal {{topik}}.
@@ -63,7 +68,7 @@ Balas *CONTOH*, kami tunjukkan jawabannya untuk usaha Kakak.`,
 Kalau masih ragu, pembayaran pertama lewat GoPay, ShopeePay, atau QRIS dilindungi garansi uang kembali ${MASA_ID}. Jadi bisa dicoba dulu dengan chat pelanggan sungguhan.
 
 Balas *MAU* kapan saja, kami bantu sampai jalan. Setelah ini kami tidak akan mengganggu lagi.`,
-    ekstra: { footer },
+    ekstra: web(3, "Daftar sekarang", "/daftar"),
   },
   akun_1: {
     nama: "cg_cs_akun_1_v1",

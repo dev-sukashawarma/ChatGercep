@@ -171,6 +171,8 @@ await cek("disetujui: pesan 2 memakai template berisi nama, topik chat-nya, dan 
   const b = await baris(k1);
   assert.equal(b.tahap, 2);
   assert.match(b.pesan2, /^Halo Rina, lanjut soal AI untuk membalas chat toko skincare ya\./);
+  assert.match(b.pesan2, /\n\n\[Coba untuk usaha saya\]\n\nBalas STOP untuk berhenti$/);
+  assert.equal(k.components.length, 1, "tautan tombolnya tetap, jadi tidak dikirim sebagai isian");
 });
 const k2 = await chat("Dewi", "628111000002", 4 * JAM, { lid: true });
 await cek("chat lama masa QR (@lid): dikirim ke nomor teleponnya dengan template walau baru 4 jam, tercatat di chat barunya", async () => {
@@ -210,6 +212,36 @@ await cek("akun gratis yang kuotanya habis: template dengan keadaan akun, paket,
   assert.match(masalah, /kuota|trial/);
   assert.match(paket, /^paket /);
   assert.match(kirim.components.find((c) => c.type === "button").parameters[0].text, /^[0-9a-z]+-[0-9a-z]+-/);
+});
+
+await cek("tombol prospek: tautan sah ke bagian landing page yang ada, teks maks 25 huruf, sampai ke pengajuan Meta", async () => {
+  const { rapikanEkstra } = await lib("src/lib/wa-resmi-sendwia-def.ts");
+  const { readFileSync } = await import("node:fs");
+  const lp = readFileSync("src/app/[lang]/page.tsx", "utf8");
+  for (const k of ["prospek_1", "prospek_2", "prospek_3"]) {
+    const { tombol, footer } = T.TEMPLAT_CS[k].ekstra;
+    assert.deepEqual(rapikanEkstra({ tombol, footer }), { data: { tombol, footer } });
+    const u = new URL(tombol.url);
+    assert.deepEqual([u.origin, u.searchParams.get("utm_campaign")], ["https://chatgercep.com", k]);
+    if (u.hash) assert.ok(lp.includes(`id="${u.hash.slice(1)}"`), u.hash);
+    assert.deepEqual(templat(k).aju.buttons, [{ type: "URL", text: tombol.teks, url: tombol.url }]);
+  }
+});
+await cek("versi baru diajukan: yang lama tetap mengirim sampai yang baru disetujui, ditolak = tetap yang lama", async () => {
+  const kini = () => R.templatTahap(cs.id, "prospek_1").nama;
+  const lama = T.TEMPLAT_CS.prospek_1.nama;
+  const aju = (nama) => R.simpanTemplat(cs.id, { nama, isi: T.TEMPLAT_CS.prospek_1.isi, kode_tahap: "prospek_1", contoh: T.contohCs(T.TEMPLAT_CS.prospek_1), ekstra: { footer: "Balas STOP untuk berhenti" } });
+  const meta = async (nama, status) => ((sw.templat.find((t) => t.meta_name === nama).statusMeta = status), await R.sinkronTemplat(cs.id));
+  await aju("cg_uji_a");
+  assert.equal(kini(), lama);
+  await meta("cg_uji_a", "REJECTED");
+  assert.equal(kini(), lama);
+  await aju("cg_uji_b");
+  await meta("cg_uji_b", "APPROVED");
+  assert.equal(kini(), "cg_uji_b");
+  await R.sinkronTemplat(cs.id);
+  assert.equal(kini(), "cg_uji_b");
+  assert.deepEqual((await sql`SELECT nama FROM templat_wa WHERE number_id = ${cs.id} AND kode_tahap = 'prospek_1'`).map((x) => x.nama), ["cg_uji_b"]);
 });
 
 console.log(`\nSEMUA LOLOS: ${lolos} uji follow-up dari nomor CS resmi`);
