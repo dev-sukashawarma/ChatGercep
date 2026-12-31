@@ -2,6 +2,8 @@ import "server-only";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import type { FiturApi } from "../api-def";
 import { db, sekarang } from "../db";
+import type { ItemMedia } from "../media-chat-def";
+import { mediaApi } from "./media-api";
 import { modeMesin } from "../mode";
 import { nomorBySesi } from "../numbers";
 import { type Peristiwa, dengar } from "../peristiwa";
@@ -181,11 +183,25 @@ function boleh(jenis: EventWebhook): boolean {
 }
 
 /**
+ * Pendengar langsung (aliran GET /api/v1/peristiwa): event yang sama dengan webhook, tanpa antrean & tanpa coba ulang.
+ * Pendengar tidak boleh melempar galat.
+ */
+type PendengarLangsung = (jenis: EventWebhook, nomorId: number | null, data: Record<string, unknown>) => void;
+const gp = globalThis as unknown as { __waPeristiwaLangsung?: Set<PendengarLangsung> };
+const pendengarLangsung = (gp.__waPeristiwaLangsung ??= new Set());
+export function dengarLangsung(fn: PendengarLangsung): () => void {
+  pendengarLangsung.add(fn);
+  return () => void pendengarLangsung.delete(fn);
+}
+export const jumlahPendengarLangsung = (): number => pendengarLangsung.size;
+
+/**
  * Masukkan event ke antrean. Ditulis berkelompok (tiap ±1 dtk atau per 100 event) dengan satu INSERT, tidak satu
  * pernyataan per event. Tanpa tujuan / event tidak dilanggan = tidak ada apa-apa (tanpa query).
  */
 export async function antrekanEvent(jenis: EventWebhook, nomorId: number | null, data: Record<string, unknown>): Promise<void> {
   if (!modeMesin() || !boleh(jenis)) return;
+  for (const fn of pendengarLangsung) fn(jenis, nomorId, data);
   const t = await muatTujuan();
   if (!t || !t.aktif || !t.event.includes(jenis)) return;
   st.buffer.push({ jenis, nomorId, data });
@@ -331,6 +347,7 @@ const STATUS_ACK: Record<number, string> = { 0: "gagal", 1: "antre", 2: "terkiri
 /** Ada tujuan webhook aktif yang berlangganan event ini (tanpa query setelah tujuan dimuat). */
 async function berlangganan(jenis: EventWebhook): Promise<boolean> {
   if (!boleh(jenis)) return false;
+  if (pendengarLangsung.size) return true;
   const t = await muatTujuan();
   return !!t && t.aktif && t.event.includes(jenis);
 }
@@ -339,14 +356,18 @@ async function nomorIdSesi(sesi: string): Promise<number | null> {
   return (await nomorBySesi(sesi))?.id ?? null;
 }
 
+/** Id pesan di histori + medianya (isi berkas diambil lewat `url`). Hanya bila fitur percakapan dibuka. */
+const isiPesan = (p: { numberId: number; pesanId: number; media: ItemMedia[] }) =>
+  lisensiSekarang()?.fitur.includes("percakapan") ? { pesan_id: String(p.pesanId), media: p.media.map((m) => mediaApi(m, p.numberId)) } : {};
+
 async function petakan(p: Peristiwa): Promise<void> {
   switch (p.jenis) {
     case "pesan.masuk":
-      return antrekanEvent("pesan.masuk", p.numberId, { kunci: p.kunci, dari: p.telepon, nama: p.nama, teks: p.teks });
+      return antrekanEvent("pesan.masuk", p.numberId, { kunci: p.kunci, dari: p.telepon, nama: p.nama, teks: p.teks, ...isiPesan(p) });
     case "pesan.dibalas_ai":
-      return antrekanEvent("pesan.dibalas_ai", p.numberId, { kunci: p.kunci, teks: p.teks });
+      return antrekanEvent("pesan.dibalas_ai", p.numberId, { kunci: p.kunci, teks: p.teks, ...isiPesan(p) });
     case "pesan.manusia":
-      return antrekanEvent("pesan.manusia", p.numberId, { kunci: p.kunci, teks: p.teks });
+      return antrekanEvent("pesan.manusia", p.numberId, { kunci: p.kunci, teks: p.teks, ...isiPesan(p) });
     case "pesan.status":
       // Status pesan API (antrean.ts) dikirim dari sana beserta id_pesan; di sini hanya status mentah lain bila dilanggan.
       return;

@@ -239,6 +239,20 @@ export async function hapusSemuaTetapBalas(numberId: number): Promise<void> {
   st.peta.delete(numberId);
 }
 
+/**
+ * Ganti seluruh daftar pengecualian nomor ini (API). Nomor yang dulu hanya dititipkan sebagai pengecualian (tanpa nama,
+ * tidak ada di HP) ikut dihapus, bukan berubah menjadi "kontak tersimpan" yang malah tidak dibalas AI.
+ */
+export async function gantiPengecualian(numberId: number, telepon: string[]): Promise<void> {
+  const sql = await db();
+  await sql.begin(async (tx) => {
+    await tx`DELETE FROM kontak_wa WHERE number_id = ${numberId} AND tetap_balas AND NOT selalu_diam AND sumber = 'manual' AND nama IS NULL AND NOT (telepon = ANY(${telepon}))`;
+    await tx`UPDATE kontak_wa SET tetap_balas = false WHERE number_id = ${numberId} AND tetap_balas AND (telepon IS NULL OR NOT (telepon = ANY(${telepon})))`;
+  });
+  st.peta.delete(numberId);
+  await simpanKontak(numberId, telepon.map((t) => ({ telepon: t, nama: null, aturan: "balas" })));
+}
+
 /** Fitur dimatikan/dinyalakan: peta lama tidak berlaku lagi. */
 export function kontakBasi(numberId: number): void {
   st.peta.delete(numberId);

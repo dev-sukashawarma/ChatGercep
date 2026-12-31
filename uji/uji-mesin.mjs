@@ -1160,6 +1160,231 @@ await cek("event follow-up & jalur resmi: butuh fitur followup / wa.resmi selain
   assert.equal(await hitung(), n0 + 2);
 });
 
+bagian("F2. Media di chat, kontak, dan percakapan interaktif");
+const MC = await lib("src/lib/media-chat.ts");
+const HP = await lib("src/lib/percakapan.ts");
+const chatRute = {};
+for (const [k, j] of Object.entries({
+  daftar: "percakapan", pesan: "percakapan/[pid]/pesan", balas: "percakapan/[pid]/balas", reaksi: "percakapan/[pid]/reaksi", mengetik: "percakapan/[pid]/mengetik",
+  dibaca: "percakapan/[pid]/dibaca", saran: "percakapan/[pid]/saran", media: "media", isi: "media/[mid]", kontak: "kontak", periksa: "kontak/periksa", ambil: "kontak/ambil",
+}))
+  chatRute[k] = await lib(`src/app/api/v1/nomor/[id]/${j}/route.ts`);
+chatRute.peristiwa = await lib("src/app/api/v1/peristiwa/route.ts");
+const idN = String(N1.id);
+// CDN WhatsApp tiruan: isi menurut directPath, dicatat supaya terlihat kapan sebuah media benar-benar diunduh.
+const { Readable } = await import("node:stream");
+const cdn = new Map();
+const diunduh = [];
+{
+  const asli = await globalThis.__waGerbang.lib;
+  globalThis.__waGerbang.lib = Promise.resolve({
+    ...asli,
+    downloadMediaMessage: async (m, bentuk) => {
+      const isi = Object.values(m.message).find((x) => x?.directPath);
+      assert.equal(Buffer.from(isi.mediaKey).toString(), "kunci-media-32-byte-xxxxxxxxxxxx", "kunci media utuh setelah disimpan");
+      diunduh.push(isi.directPath);
+      const b = cdn.get(isi.directPath);
+      if (!b) throw new Error("410 media kedaluwarsa");
+      return bentuk === "stream" ? Readable.from([b]) : b;
+    },
+  });
+}
+const media = (jalur, isi, x = {}) => (cdn.set(jalur, isi), { directPath: jalur, mediaKey: Buffer.from("kunci-media-32-byte-xxxxxxxxxxxx"), fileLength: isi.length, ...x });
+const kirimWa = (message, { id = `MED${++urutPesan}`, dariSaya = false } = {}) => (S1.pancar("messages.upsert", { type: "notify", messages: [{ key: { remoteJid: pelanggan, id, fromMe: dariSaya }, messageTimestamp: kini(), pushName: "Budi", message }] }), id);
+const ambil = async (jalur, r, p = {}, o = {}) => json(await chatRute[r][o.metode ?? "GET"](minta(jalur, o), ctx({ id: idN, ...p })));
+let pid;
+const isiChat = async () => (await ambil(`/nomor/${idN}/percakapan/${pid}/pesan`, "pesan", { pid })).j;
+const FOTO = Buffer.from("JPEG-bukti-transfer");
+const VIDEO = Buffer.alloc(3 * 1024 * 1024, 7);
+
+await cek("fitur percakapan tertutup = 403; dibuka = daftar chat", async () => {
+  assert.equal((await ambil(`/nomor/${idN}/percakapan`, "daftar")).status, 403);
+  pusat.fitur = [...new Set([...pusat.fitur, "percakapan", "ai"])];
+  await kirimLisensi(tokenPusat(idMesin));
+  const r = await ambil(`/nomor/${idN}/percakapan`, "daftar");
+  pid = r.j.data.find((x) => x.telepon === "628222000222").id;
+  await sql`UPDATE numbers SET bot_aktif = false WHERE id = ${N1.id}`;
+  globalThis.__waNomor.janji = null;
+});
+
+await cek("foto pelanggan & suara pemilik tersimpan otomatis; video 3 MB baru diunduh saat dibuka; Range & pratinjau", async () => {
+  kirimWa({ imageMessage: media("/foto1", FOTO, { mimetype: "image/jpeg", caption: "ini buktinya", width: 900, height: 1600, jpegThumbnail: Buffer.from("MINI") }) });
+  kirimWa({ videoMessage: media("/video1", VIDEO, { mimetype: "video/mp4", seconds: 12 }) });
+  kirimWa({ audioMessage: media("/suara1", Buffer.from("OGG"), { mimetype: "audio/ogg; codecs=opus", ptt: true, seconds: 4 }) }, { dariSaya: true });
+  const d = await tunggu(async () => ((await isiChat()).data.filter((m) => m.media.length).length === 3 ? isiChat() : null), 4000, "3 pesan bermedia");
+  await MC.tungguMediaTuntas();
+  const [f, v, s] = d.data.filter((m) => m.media.length);
+  assert.deepEqual([f.peran, v.peran, s.peran], ["pelanggan", "pelanggan", "manusia"]);
+  assert.equal(f.teks, "ini buktinya\n[Foto]");
+  assert.deepEqual([f.media[0].jenis, f.media[0].lebar, f.media[0].tinggi, f.media[0].tersedia], ["foto", 900, 1600, true]);
+  assert.equal(s.media[0].jenis, "suara");
+  assert.deepEqual([...diunduh].sort(), ["/foto1", "/suara1"], "video belum diunduh");
+  const buka = async (m, q = "", kepala = {}) => chatRute.isi.GET(minta(`${m.url.replace("/api/v1", "")}${q}`, { kepala }), ctx({ id: idN, mid: m.id }));
+  const r = await buka(f.media[0]);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("content-type"), "image/jpeg");
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.deepEqual(Buffer.from(await r.arrayBuffer()), FOTO);
+  assert.equal(await (await buka(f.media[0], "?pratinjau=1")).text(), "MINI");
+  const [a, b] = await Promise.all([buka(v.media[0]), buka(v.media[0], "", { range: "bytes=10-19" })]);
+  assert.equal((await a.arrayBuffer()).byteLength, VIDEO.length);
+  assert.equal(b.status, 206);
+  assert.equal(b.headers.get("content-range"), `bytes 10-19/${VIDEO.length}`);
+  assert.equal((await b.arrayBuffer()).byteLength, 10);
+  assert.equal(diunduh.filter((x) => x === "/video1").length, 1, "dua pembuka berbagi satu unduhan");
+});
+
+await cek("berkas berbahaya selalu berupa unduhan; sekali lihat tidak disimpan; isi sama = satu berkas; media basi = 404", async () => {
+  kirimWa({ documentMessage: media("/html", Buffer.from("<script>1</script>"), { mimetype: "text/html", fileName: "nota.html" }) });
+  kirimWa({ viewOnceMessageV2: { message: { imageMessage: media("/rahasia", Buffer.from("RAHASIA"), { mimetype: "image/jpeg", viewOnce: true }) } } });
+  kirimWa({ imageMessage: media("/foto2", FOTO, { mimetype: "image/jpeg" }) });
+  const basi = media("/basi", Buffer.from("x"), { mimetype: "application/pdf", fileName: "lama.pdf" });
+  cdn.delete("/basi");
+  kirimWa({ documentMessage: basi });
+  await tunggu(async () => (await isiChat()).data.some((m) => /lama\.pdf/.test(m.teks)), 4000, "pesan terakhir");
+  await MC.tungguMediaTuntas();
+  const d = (await isiChat()).data;
+  const html = d.find((m) => /nota\.html/.test(m.teks)).media[0];
+  const r = await chatRute.isi.GET(minta(`/x`), ctx({ id: idN, mid: html.id }));
+  assert.match(r.headers.get("content-disposition"), /^attachment; filename\*=UTF-8''nota\.html$/);
+  await r.arrayBuffer();
+  assert.ok(!diunduh.includes("/rahasia"));
+  assert.equal((await sql`SELECT COUNT(DISTINCT sha)::int AS n, COUNT(*)::int AS m FROM media_chat WHERE jenis = 'foto'`)[0].n, 1);
+  assert.equal((await ambil("/x", "isi", { mid: d.find((m) => /lama\.pdf/.test(m.teks)).media[0].id })).status, 404);
+});
+
+await cek("galeri media: saring jenis & kursor; media nomor lain = 404; kirim gambar lewat API terlihat di chat", async () => {
+  const g = await ambil(`/nomor/${idN}/media?batas=2`, "media");
+  assert.equal(g.j.data.length, 2);
+  const g2 = await ambil(`/nomor/${idN}/media?batas=2&setelah=${g.j.berikutnya}`, "media");
+  assert.ok(Number(g2.j.data[0].id) < Number(g.j.data[1].id));
+  assert.ok((await ambil(`/nomor/${idN}/media?jenis=video&percakapan_id=${pid}`, "media")).j.data.every((m) => m.jenis === "video"));
+  assert.equal((await ambil(`/nomor/${idN}/media?jenis=ngawur`, "media")).status, 400);
+  const lain = await tambahNomor("Lain");
+  const r = await json(await chatRute.isi.GET(minta("/x"), ctx({ id: String(lain.id), mid: g.j.data[0].id })));
+  assert.equal(r.status, 404);
+  await rute.pesan.POST(minta("/pesan", { metode: "POST", body: { nomor_id: N1.id, ke: "628222000222", gambar: { base64: Buffer.from("PNG-API").toString("base64"), mime: "image/png", caption: "Struk" } } }));
+  const m = await tunggu(async () => (await AN.putaranAntrean(), (await isiChat()).data.find((x) => x.teks === "Struk\n[Foto]")), 6000, "gambar API di chat");
+  assert.equal(m.peran, "ai");
+  await MC.tungguMediaTuntas();
+  assert.equal(await (await chatRute.isi.GET(minta("/x"), ctx({ id: idN, mid: m.media[0].id }))).text(), "PNG-API");
+});
+
+await cek("balas: kutip pesan, suara, lokasi; tercatat sekali sebagai manusia; validasi", async () => {
+  const target = (await isiChat()).data.find((m) => m.teks.startsWith("ini buktinya"));
+  const balas = (body) => ambil(`/nomor/${idN}/percakapan/${pid}/balas`, "balas", { pid }, { metode: "POST", body });
+  const asli = S1.sendMessage;
+  const opsiKirim = [];
+  S1.sendMessage = (jid, isi, opsi) => (opsiKirim.push({ isi, opsi }), asli(jid, isi, opsi));
+  assert.equal((await balas({ teks: "Sudah masuk ya kak", balas_ke: target.id })).status, 202);
+  assert.equal((await balas({ suara: { base64: Buffer.from("OGG2").toString("base64"), mime: "audio/ogg" } })).status, 202);
+  assert.equal((await balas({ lokasi: { lat: -6.2, lng: 106.8, nama: "Toko" } })).status, 202);
+  await tunggu(async () => (await AN.putaranAntrean(), opsiKirim.length === 3), 8000, "3 balasan terkirim");
+  assert.match(opsiKirim[0].opsi.quoted.key.id, /^MED/);
+  assert.equal(opsiKirim[1].isi.ptt, true);
+  assert.equal(opsiKirim[2].isi.location.degreesLatitude, -6.2);
+  const d = (await isiChat()).data.slice(-3);
+  assert.deepEqual(d.map((m) => m.peran), ["manusia", "manusia", "manusia"]);
+  assert.match(d[0].teks, /^↩ "ini buktinya/);
+  assert.match(d[2].teks, /maps\.google\.com\/\?q=-6\.2,106\.8/);
+  for (const b of [{}, { lokasi: { lat: 200, lng: 0 } }, { suara: { base64: "xx", mime: "text/html" } }, { teks: "a", gambar: { base64: "AA==", mime: "image/png" }, lokasi: { lat: 1, lng: 1 } }, { teks: "a", balas_ke: d[0].id }]) assert.equal((await balas(b)).status, 400, JSON.stringify(b).slice(0, 80));
+  assert.equal((await balas({ teks: "a", balas_ke: "999999" })).status, 404);
+  S1.sendMessage = asli;
+});
+
+await cek("reaksi (beri, cabut, bukan emoji), centang biru, dan mengetik yang berhenti sendiri", async () => {
+  const target = (await isiChat()).data.find((m) => m.teks.startsWith("ini buktinya"));
+  const reaksi = (body) => ambil("/x", "reaksi", { pid }, { metode: "POST", body });
+  assert.equal((await reaksi({ pesan_id: target.id, emoji: "👍🏽" })).status, 200);
+  assert.deepEqual([S1.terkirim.at(-1).isi.react.text, S1.terkirim.at(-1).isi.react.key.fromMe], ["👍🏽", false]);
+  assert.equal((await reaksi({ pesan_id: target.id, emoji: "" })).status, 200);
+  assert.equal((await reaksi({ pesan_id: target.id, emoji: "halo" })).status, 400);
+  assert.equal((await reaksi({ pesan_id: "999999", emoji: "👍" })).status, 404);
+  let dibaca = [];
+  S1.readMessages = async (k) => void (dibaca = k);
+  const b = await ambil("/x", "dibaca", { pid }, { metode: "POST" });
+  assert.equal(b.j.dibaca, dibaca.length);
+  assert.ok(dibaca.length > 0 && dibaca.every((k) => !k.fromMe));
+  const status = [];
+  S1.sendPresenceUpdate = async (x) => void status.push(x);
+  assert.deepEqual((await ambil("/x", "mengetik", { pid }, { metode: "POST", body: { detik: 1 } })).j, { ditampilkan: true, detik: 1 });
+  await tunggu(() => status.includes("paused"), 3000, "berhenti mengetik");
+  assert.ok(status.includes("composing"));
+  assert.equal((await ambil("/x", "mengetik", { pid }, { metode: "POST", body: { detik: 99 } })).status, 400);
+});
+
+await cek("saran AI: butuh pesan yang menunggu; hanya draf, tidak ada yang terkirim ke WhatsApp", async () => {
+  assert.equal((await ambil("/x", "saran", { pid }, { metode: "POST" })).status, 400);
+  kirimWa({ conversation: "jam buka berapa kak?" });
+  await tunggu(async () => (await isiChat()).data.at(-1).teks.startsWith("jam buka"), 3000, "pertanyaan");
+  const n = S1.terkirim.length;
+  const r = await ambil("/x", "saran", { pid }, { metode: "POST" });
+  assert.equal(r.status, 200);
+  assert.match(r.j.saran, /09\.00/);
+  assert.equal(S1.terkirim.length, n);
+});
+
+await cek("kontak: sakelar + daftar pengecualian bebas; periksa menjelaskan sebabnya; mengganti daftar tidak membisukan yang dikeluarkan", async () => {
+  await sql`UPDATE numbers SET bot_aktif = true WHERE id = ${N1.id}`;
+  globalThis.__waNomor.janji = null;
+  const p = async (t) => { const { j } = await ambil(`/nomor/${idN}/kontak/periksa?telepon=${t}`, "periksa"); return [j.dibalas_ai, j.alasan]; };
+  await ambil("/x", "kontak", {}, { metode: "PUT", body: { data: [{ telepon: "628111", nama: "x" }, { telepon: "6281100000001", nama: "Ibu" }, { telepon: "6281100000002", nama: "Supplier" }, { telepon: "6281100000003", nama: "Mantan", aturan: "diam" }] } });
+  const banyak = Array.from({ length: 1500 }, (_, i) => `62877${String(i).padStart(8, "0")}`);
+  const r = await ambil("/x", "kontak", {}, { metode: "PATCH", body: { abaikan_kontak: true, kecuali: ["0811-0000-0002", ...banyak] } });
+  assert.deepEqual(r.j, { abaikan_kontak: true, kecuali: 1501 });
+  assert.deepEqual(await p("6281100000001"), [false, "kontak_tersimpan"]);
+  assert.deepEqual(await p("6281100000002"), [true, "aturan_balas"]);
+  assert.deepEqual(await p("6281100000003"), [false, "aturan_diam"]);
+  assert.deepEqual(await p("6285500000000"), [true, "bukan_kontak"]);
+  await ambil("/x", "kontak", {}, { metode: "PATCH", body: { kecuali: ["6281100000001"] } });
+  assert.deepEqual(await p("6281100000001"), [true, "aturan_balas"]);
+  assert.deepEqual(await p("6281100000002"), [false, "kontak_tersimpan"]);
+  assert.deepEqual(await p(banyak[0]), [true, "bukan_kontak"]);
+  const [ibu] = await sql`SELECT nama FROM kontak_wa WHERE number_id = ${N1.id} AND telepon = '6281100000001'`;
+  assert.equal(ibu.nama, "Ibu");
+  assert.equal((await ambil("/x", "kontak", {}, { metode: "PATCH", body: { kecuali: ["abc"] } })).status, 400);
+  const bot = await json(await rute.bot.PATCH(minta("/x", { metode: "PATCH", body: { abaikan_kontak: false } }), ctx({ id: idN })));
+  assert.equal(bot.j.abaikan_kontak, false);
+  assert.deepEqual(await p("6281100000002"), [true, "sakelar_mati"]);
+  assert.equal((await ambil("/x", "ambil", {}, { metode: "POST" })).status, 400);
+});
+
+await cek("aliran peristiwa (SSE): saringan jenis, media ikut, berhenti bersih saat pembaca pergi", async () => {
+  assert.equal((await json(await chatRute.peristiwa.GET(minta("/peristiwa?jenis=ngawur")))).status, 400);
+  const pemutus = new AbortController();
+  const req = new Request(`http://127.0.0.1/api/v1/peristiwa?nomor_id=${idN}&jenis=pesan.masuk`, { headers: { authorization: `Bearer ${K1.key}` }, signal: pemutus.signal });
+  const r = await chatRute.peristiwa.GET(req);
+  assert.match(r.headers.get("content-type"), /event-stream/);
+  assert.equal(WH.jumlahPendengarLangsung(), 1);
+  const baca = r.body.getReader();
+  let teks = "";
+  kirimWa({ imageMessage: media("/foto3", Buffer.from("BARU"), { mimetype: "image/jpeg" }) });
+  await tunggu(async () => ((teks += Buffer.from((await baca.read()).value ?? []).toString()), teks.includes("event: pesan.masuk")), 4000, "event di aliran");
+  const e = JSON.parse(/data: (.+)/.exec(teks)[1]);
+  assert.equal(e.data.media[0].jenis, "foto");
+  assert.equal(e.data.media[0].url, `/api/v1/nomor/${idN}/media/${e.data.media[0].id}`);
+  assert.match(e.data.pesan_id, /^\d+$/);
+  pemutus.abort();
+  assert.equal(WH.jumlahPendengarLangsung(), 0);
+});
+
+await cek("pembersihan: batas total membuang berkas terlama (bisa diambil lagi); hapus chat menghapus berkasnya", async () => {
+  await MC.tungguMediaTuntas();
+  const { readdirSync } = await import("node:fs");
+  const berkas = () => readdirSync(path.join(process.env.DATA_DIR, "media-chat"), { recursive: true }).map(String).filter((x) => /[0-9a-f]{64}$/.test(x)).length;
+  assert.ok(berkas() >= 5);
+  process.env.MEDIA_CHAT_MAKS_MB = "1";
+  const h = await MC.bersihkanMedia();
+  delete process.env.MEDIA_CHAT_MAKS_MB;
+  assert.ok(h.dibuang > 0 && h.byte <= 1024 * 1024);
+  const v = (await ambil(`/nomor/${idN}/media?jenis=video`, "media")).j.data[0];
+  assert.equal(v.tersedia, true);
+  assert.equal((await (await chatRute.isi.GET(minta("/x"), ctx({ id: idN, mid: v.id }))).arrayBuffer()).byteLength, VIDEO.length);
+  await HP.hapusPercakapan(N1.id, Number(pid));
+  assert.equal((await sql`SELECT COUNT(*)::int AS n FROM media_chat WHERE number_id = ${N1.id}`)[0].n, 0);
+  assert.equal(berkas(), 0);
+});
+
 bagian("G. Kecepatan & rencana query");
 await cek("cek autentikasi API (key + lisensi di memori) rata-rata <= 1 ms", async () => {
   const t0 = performance.now();

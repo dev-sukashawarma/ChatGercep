@@ -21,7 +21,7 @@ export function GET() {
       ...(params.length ? { parameters: params } : {}),
       ...(e.minta !== undefined ? { requestBody: { required: true, content: { "application/json": { schema: skema(e.minta), example: e.minta } } } } : {}),
       responses: {
-        [String(e.status ?? 200)]: { description: "OK", content: { "application/json": { schema: skema(e.jawab), example: e.jawab } } },
+        [String(e.status ?? 200)]: { description: "OK", content: e.bentuk ? { [e.bentuk === "aliran" ? "text/event-stream" : "*/*"]: { schema: { type: "string", ...(e.bentuk === "berkas" ? { format: "binary" } : {}) } } } : { "application/json": { schema: skema(e.jawab), example: e.jawab } } },
         default: { description: "Galat", content: { "application/json": { schema: { $ref: "#/components/schemas/Galat" } } } },
       },
     };

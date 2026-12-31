@@ -1,5 +1,7 @@
 import "server-only";
-import { type Sql, db, sekarang } from "./db";
+import { type Sql, type Tx, db, sekarang } from "./db";
+import { type MediaCatat, bersihkanMedia, catatMedia, hapusBerkasMedia, mediaPesan, simpanOtomatis } from "./media-chat";
+import type { ItemMedia } from "./media-chat-def";
 import { JEDA_MENUNGGU_DTK, UMUR_MENUNGGU_DTK } from "./menunggu";
 import { LURUH_MINAT_DTK, buangTandaSistem, tidakPerluJawab } from "./prospek-def";
 import { UMUR_HISTORI_HARI } from "./format";
@@ -60,6 +62,8 @@ export interface ItemPesan {
   peran: PeranPesan;
   teks: string;
   waktu: number;
+  /** Foto, video, suara, dokumen, atau stiker di pesan ini. */
+  media?: ItemMedia[];
 }
 
 export interface RingkasanPercakapan {
@@ -83,7 +87,8 @@ function bersihkanCuplikan(teks: string): string {
 
 /**
  * Catat satu pesan ke dalam histori percakapan dalam satu pernyataan SQL (CTE).
- * Satu perjalanan ke database memperbarui ringkasan `percakapan` sekaligus menyisipkan `pesan_chat`.
+ * Satu perjalanan ke database memperbarui ringkasan `percakapan` sekaligus menyisipkan `pesan_chat`. Pesan bermedia
+ * menambah satu INSERT `media_chat` di transaksi yang sama; isi medianya disimpan di latar.
  */
 export async function catatPesan(d: {
   numberId: number;
@@ -95,6 +100,9 @@ export async function catatPesan(d: {
   nama?: string | null;
   /** JID untuk menulis ke chat ini (follow-up CS, lihat followup.ts); null = yang tersimpan dipertahankan. */
   alamat?: string | null;
+  /** Id pesan di WhatsApp. */
+  waId?: string | null;
+  media?: MediaCatat[] | null;
 }): Promise<void> {
   const teksBersih = d.teks.replace(/\u0000/g, "").trim().slice(0, MAKS_TEKS_SIMPAN);
   if (!teksBersih) return;
@@ -108,7 +116,7 @@ export async function catatPesan(d: {
   const manusia = d.peran === 2 ? 1 : 0;
 
   const sql = await db();
-  await sql`
+  const simpan = (q: Sql | Tx) => q<{ id: number }[]>`
     WITH p AS (
       INSERT INTO percakapan (number_id, kunci, telepon, nama, alamat, cuplikan, pengirim_akhir, masuk_n, bot_n, manusia_n, terakhir_pada, masuk_pada)
       VALUES (${d.numberId}, ${d.kunci}, ${telepon}, ${nama}, ${alamat}, ${cuplikan}, ${d.peran}, ${masuk}, ${bot}, ${manusia}, ${waktu}, ${masuk ? waktu : null})
@@ -125,12 +133,23 @@ export async function catatPesan(d: {
         terakhir_pada  = GREATEST(percakapan.terakhir_pada, EXCLUDED.terakhir_pada)
       RETURNING id
     )
-    INSERT INTO pesan_chat (percakapan_id, peran, teks, waktu)
-    SELECT id, ${d.peran}, ${teksBersih}, ${waktu} FROM p`;
+    INSERT INTO pesan_chat (percakapan_id, peran, teks, waktu, wa_id)
+    SELECT id, ${d.peran}, ${teksBersih}, ${waktu}, ${d.waId?.slice(0, 200) ?? null} FROM p RETURNING id`;
+  let pesanId: number;
+  let media: ItemMedia[] = [];
+  if (d.media?.length) {
+    const daftar = d.media;
+    await sql.begin(async (tx) => {
+      [{ id: pesanId }] = await simpan(tx);
+      media = await catatMedia(tx, d.numberId, pesanId, daftar);
+    });
+    simpanOtomatis(media, daftar);
+  } else [{ id: pesanId }] = await simpan(sql);
+  const isi = { numberId: d.numberId, kunci: d.kunci, pesanId: pesanId!, teks: teksBersih, waktu, media };
   // Bus peristiwa (webhook aplikasi di mesin self-host); tanpa pendengar biayanya nol.
-  if (d.peran === 0) pancarkan({ jenis: "pesan.masuk", numberId: d.numberId, kunci: d.kunci, alamat, telepon, nama, teks: teksBersih, waktu });
-  else if (d.peran === 1) pancarkan({ jenis: "pesan.dibalas_ai", numberId: d.numberId, kunci: d.kunci, teks: teksBersih, waktu });
-  else pancarkan({ jenis: "pesan.manusia", numberId: d.numberId, kunci: d.kunci, teks: teksBersih, waktu });
+  if (d.peran === 0) pancarkan({ jenis: "pesan.masuk", ...isi, alamat, telepon, nama });
+  else if (d.peran === 1) pancarkan({ jenis: "pesan.dibalas_ai", ...isi });
+  else pancarkan({ jenis: "pesan.manusia", ...isi });
 }
 
 /** Ringkasan total untuk satu nomor; hanya memindai baris `percakapan` milik nomor itu (tanpa menyentuh `pesan_chat`). */
@@ -228,6 +247,12 @@ const rapikanItemPercakapan = (p: ItemPercakapan): ItemPercakapan =>
 
 const rapikanPesan = (p: ItemPesan): ItemPesan => (p.peran === 1 ? { ...p, teks: buangTandaSistem(p.teks) } : p);
 
+/** Pesan siap tampil beserta medianya (satu query tambahan untuk seluruh halaman). */
+async function lengkapiPesan(baris: ItemPesan[]): Promise<ItemPesan[]> {
+  const media = await mediaPesan(baris.map((b) => b.id));
+  return baris.map((b) => (media.has(b.id) ? { ...rapikanPesan(b), media: media.get(b.id) } : rapikanPesan(b)));
+}
+
 /**
  * Ambil isi pesan sebuah percakapan milik `numberId`.
  * - Tanpa `setelahId`: mengambil pesan terbaru (atau sebelum `sebelumId`) memakai Index Scan pada `pesan_chat_percakapan_idx`,
@@ -263,7 +288,7 @@ export async function ambilPesanPercakapan(
        WHERE percakapan_id = ${percakapanId} AND id > ${opsi.setelahId}
        ORDER BY id ASC
        LIMIT ${batas}`;
-    return { percakapan: rapikanItemPercakapan(percakapan), pesan: [...baru].map(rapikanPesan), adaSebelumnya: false };
+    return { percakapan: rapikanItemPercakapan(percakapan), pesan: await lengkapiPesan([...baru]), adaSebelumnya: false };
   }
 
   const sebelumId = opsi?.sebelumId && opsi.sebelumId > 0 ? opsi.sebelumId : null;
@@ -285,7 +310,7 @@ export async function ambilPesanPercakapan(
   const adaSebelumnya = baris.length > batas;
   const potong = adaSebelumnya ? baris.slice(0, batas) : [...baris];
   potong.reverse();
-  return { percakapan: rapikanItemPercakapan(percakapan), pesan: potong.map(rapikanPesan), adaSebelumnya };
+  return { percakapan: rapikanItemPercakapan(percakapan), pesan: await lengkapiPesan(potong), adaSebelumnya };
 }
 
 const RIWAYAT_BARIS = 30;
@@ -416,10 +441,14 @@ export async function pertanyaanTerakhir(kunci: string, waktuBalasan: number): P
  */
 export async function hapusPercakapan(numberId: number, percakapanId?: number): Promise<number> {
   const sql = await db();
+  const berkas = await sql<{ sha: string }[]>`
+    SELECT DISTINCT m.sha FROM media_chat m JOIN pesan_chat p ON p.id = m.pesan_id
+     WHERE m.number_id = ${numberId} AND m.sha IS NOT NULL ${percakapanId === undefined ? sql`` : sql`AND p.percakapan_id = ${percakapanId}`}`;
   const hasil =
     percakapanId === undefined
       ? await sql`DELETE FROM percakapan WHERE number_id = ${numberId}`
       : await sql`DELETE FROM percakapan WHERE id = ${percakapanId} AND number_id = ${numberId}`;
+  if (hasil.count) await hapusBerkasMedia(berkas.map((b) => b.sha)).catch((e) => console.warn("[media] gagal menghapus berkas chat:", e instanceof Error ? e.message : e));
   return hasil.count;
 }
 
@@ -479,6 +508,10 @@ export function mulaiPembersihanHistori(): void {
     void hapusHistoriKedaluwarsa()
       .then((h) => {
         if (h.percakapan || h.pesan) console.log(`[histori] dihapus (lebih dari ${UMUR_HISTORI_HARI} hari): ${h.percakapan} percakapan, ${h.pesan} pesan`);
+        return bersihkanMedia();
+      })
+      .then((m) => {
+        if (m.yatim || m.dibuang) console.log(`[media] ${m.yatim} berkas tanpa pesan dihapus, ${m.dibuang} dibuang karena batas; sisa ${Math.round(m.byte / 1024 / 1024)} MB`);
       })
       .catch((e) => console.error("[histori] gagal membersihkan:", e instanceof Error ? e.message : e));
   setTimeout(jalan, PEMBERSIHAN_AWAL_MS).unref?.();

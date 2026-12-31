@@ -139,7 +139,7 @@ export function ReferensiEndpoint() {
                       </Kode>
                     )}
                     <Kode judul={`${t("Contoh jawaban", "Example response")} · ${e.status ?? 200}`} padat>
-                      {json(e.jawab)}
+                      {e.bentuk ? String(e.jawab) : json(e.jawab)}
                     </Kode>
                   </div>
                 </div>

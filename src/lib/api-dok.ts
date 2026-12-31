@@ -14,9 +14,12 @@ export interface EndpointDok {
   /** Contoh jawaban sukses. */
   jawab: unknown;
   status?: number;
+  /** Jawabannya bukan JSON: berkas media atau aliran peristiwa. */
+  bentuk?: "berkas" | "aliran";
 }
 
-const BOT = { nomor_id: "12", bot_aktif: true, instruksi: "Jawab singkat dan ramah.", tunggu_detik: 5, tunggu_baca_detik: 45, jeda_detik: 1800, saring_spam: true, saring_prospek: false, belajar: true };
+const BOT = { nomor_id: "12", bot_aktif: true, instruksi: "Jawab singkat dan ramah.", tunggu_detik: 5, tunggu_baca_detik: 45, jeda_detik: 1800, saring_spam: true, saring_prospek: false, belajar: true, abaikan_kontak: false };
+const MEDIA = { id: "310", jenis: "foto", mime: "image/jpeg", nama: null, ukuran: 184320, detik: null, lebar: 900, tinggi: 1600, tersedia: true, url: "/api/v1/nomor/12/media/310", url_pratinjau: "/api/v1/nomor/12/media/310?pratinjau=1" };
 const PRODUK = { id: "44", nama: "Paket Hemat", harga: 25000, deskripsi: "Nasi + ayam + es teh", tersedia: true, ada_foto: true, urutan: 1, diubah: 1794200000 };
 
 const NOMOR = { id: "12", label: "CS Toko", status: "terhubung", wa_id: "6281234567890", nama_wa: "Toko Maju", bot_aktif: true, dibuat: 1794200000 };
@@ -104,22 +107,45 @@ export const ENDPOINT_DOK: EndpointDok[] = [
   { metode: "POST", jalur: "/nomor/{id}/pairing", fitur: "nomor", ringkas: { id: "Kode pairing lewat nomor HP (tanpa QR)", en: "Pairing code via phone number (no QR)" }, minta: { nomor_hp: "6281234567890" }, jawab: { kode: "ABCD-1234" } },
   { metode: "DELETE", jalur: "/nomor/{id}/sesi", fitur: "nomor", ringkas: { id: "Logout WhatsApp (satu-satunya cara memutus nomor)", en: "Log out WhatsApp (the only way to disconnect)" }, jawab: { ok: true } },
   { metode: "GET", jalur: "/nomor/{id}/percakapan", fitur: "percakapan", ringkas: { id: "Daftar chat (terbaru dulu, kursor ?setelah, ?cari, ?filter=semua|bot|manusia|lead)", en: "List chats (newest first, ?setelah cursor, ?cari, ?filter=semua|bot|manusia|lead)" }, jawab: { data: [{ id: "88", kunci: "c_9f2a...", telepon: "6289876543210", nama: "Budi", cuplikan: "Ada paket hemat?", pengirim_akhir: "pelanggan", jumlah: { masuk: 4, ai: 3, manusia: 0 }, terakhir_pada: 1794200100, bot: "aktif", jeda_sampai: 0, spam: false, minat: "hangat" }], berikutnya: "1794200100_88" } },
-  { metode: "GET", jalur: "/nomor/{id}/percakapan/{pid}/pesan", fitur: "percakapan", ringkas: { id: "Isi pesan satu chat (lama -> baru, kursor ?sebelum)", en: "Messages of one chat (oldest -> newest, ?sebelum cursor)" }, jawab: { percakapan: { id: "88", kunci: "c_9f2a...", telepon: "6289876543210", nama: "Budi", cuplikan: "Ada paket hemat?", pengirim_akhir: "pelanggan", jumlah: { masuk: 4, ai: 3, manusia: 0 }, terakhir_pada: 1794200100, bot: "aktif", jeda_sampai: 0, spam: false, minat: "hangat" }, data: [{ id: "5012", peran: "pelanggan", teks: "Ada paket hemat?", waktu: 1794200100 }], ada_sebelumnya: false } },
-  { metode: "POST", jalur: "/nomor/{id}/percakapan/{pid}/balas", fitur: "percakapan", ringkas: { id: "Balas manual sebagai manusia (dipelajari AI, bot dijeda untuk chat ini; butuh juga pesan.kirim)", en: "Reply manually as a human (bot paused for this chat; also needs pesan.kirim)" }, minta: { teks: "Siap kak, saya bantu cek ya." }, jawab: { id: "982", status: "antre" }, status: 202 },
+  { metode: "GET", jalur: "/nomor/{id}/percakapan/{pid}/pesan", fitur: "percakapan", ringkas: { id: "Isi pesan satu chat (lama -> baru, kursor ?sebelum)", en: "Messages of one chat (oldest -> newest, ?sebelum cursor)" }, jawab: { percakapan: { id: "88", kunci: "c_9f2a...", telepon: "6289876543210", nama: "Budi", cuplikan: "Ada paket hemat?", pengirim_akhir: "pelanggan", jumlah: { masuk: 4, ai: 3, manusia: 0 }, terakhir_pada: 1794200100, bot: "aktif", jeda_sampai: 0, spam: false, minat: "hangat" }, data: [{ id: "5012", peran: "pelanggan", teks: "Ini bukti transfernya\n[Foto]", waktu: 1794200100, media: [MEDIA] }], ada_sebelumnya: false } },
+  {
+    metode: "GET",
+    jalur: "/nomor/{id}/media",
+    fitur: "percakapan",
+    ringkas: { id: "Galeri media chat, terbaru dulu (?jenis=foto|video|suara|audio|dokumen|stiker, ?percakapan_id, ?batas, kursor ?setelah)", en: "Chat media gallery, newest first (?jenis=foto|video|suara|audio|dokumen|stiker, ?percakapan_id, ?batas, ?setelah cursor)" },
+    jawab: { data: [{ ...MEDIA, percakapan_id: "88", pesan_id: "5012", peran: "pelanggan", waktu: 1794200100 }], berikutnya: null },
+  },
+  {
+    metode: "GET",
+    jalur: "/nomor/{id}/media/{mid}",
+    fitur: "percakapan",
+    ringkas: {
+      id: "Isi berkas media (bukan JSON; mendukung Range untuk memutar video). ?pratinjau=1 = gambar kecil, ?unduh=1 = paksa unduh. Media di atas 2 MB baru diambil dari WhatsApp saat pertama dibuka; tersimpan 30 hari di mesin Anda. API key tidak boleh ke browser: teruskan lewat server aplikasi Anda",
+      en: "The media file itself (not JSON; supports Range for video playback). ?pratinjau=1 = small preview, ?unduh=1 = force download. Media above 2 MB is fetched from WhatsApp on first open; kept 30 days on your engine. Never expose the API key to a browser: proxy it through your app server",
+    },
+    jawab: "HTTP/1.1 200 OK\nContent-Type: image/jpeg\nContent-Length: 184320\nAccept-Ranges: bytes\n\n(isi berkas)",
+    bentuk: "berkas",
+  },
+  { metode: "POST", jalur: "/nomor/{id}/percakapan/{pid}/balas", fitur: "percakapan", ringkas: { id: "Balas manual sebagai manusia (dipelajari AI, bot dijeda untuk chat ini; butuh juga pesan.kirim). `balas_ke` = kutip pesan itu; atau ganti `teks` dengan gambar | video | suara | dokumen | lokasi seperti POST /pesan", en: "Reply manually as a human (bot paused for this chat; also needs pesan.kirim). `balas_ke` = quote that message; or replace `teks` with gambar | video | suara | dokumen | lokasi as in POST /pesan" }, minta: { teks: "Siap kak, saya bantu cek ya.", balas_ke: "5012" }, jawab: { id: "982", status: "antre" }, status: 202 },
+  { metode: "POST", jalur: "/nomor/{id}/percakapan/{pid}/saran", fitur: "percakapan", ringkas: { id: "Draf balasan AI untuk pesan pelanggan yang belum dijawab. Tidak dikirim: tinjau dulu, lalu kirim lewat .../balas (butuh juga fitur ai)", en: "AI reply draft for the customer's unanswered messages. Not sent: review it, then send via .../balas (also needs the ai feature)" }, jawab: { saran: "Ada kak! Paket Hemat Rp25.000 isi nasi + ayam + es teh.", ms: 1620, token: { masuk: 2210, keluar: 58 } } },
+  { metode: "POST", jalur: "/nomor/{id}/percakapan/{pid}/reaksi", fitur: "percakapan", ringkas: { id: "Beri reaksi emoji ke satu pesan; emoji kosong = cabut (maks 30/menit per nomor; tidak untuk nomor SendWia; butuh juga pesan.kirim)", en: "React to a message with an emoji; empty emoji = remove (max 30/minute per number; not for SendWia numbers; also needs pesan.kirim)" }, minta: { pesan_id: "5012", emoji: "👍" }, jawab: { ok: true, pesan_id: "5012", emoji: "👍" } },
+  { metode: "POST", jalur: "/nomor/{id}/percakapan/{pid}/mengetik", fitur: "percakapan", ringkas: { id: "Tampilkan \"sedang mengetik…\" di WhatsApp pelanggan 1–25 detik (nomor QR saja)", en: "Show \"typing…\" on the customer's WhatsApp for 1–25 seconds (QR numbers only)" }, minta: { detik: 5 }, jawab: { ditampilkan: true, detik: 5 } },
+  { metode: "POST", jalur: "/nomor/{id}/percakapan/{pid}/dibaca", fitur: "percakapan", ringkas: { id: "Centang biru untuk pesan pelanggan terbaru di chat ini", en: "Mark the customer's latest messages in this chat as read (blue ticks)" }, jawab: { dibaca: 3 } },
   { metode: "PATCH", jalur: "/nomor/{id}/percakapan/{pid}", fitur: "percakapan", ringkas: { id: "Jeda/lanjutkan bot per chat, layani lagi chat dibisukan, tandai bukan spam", en: "Pause/resume the bot per chat, serve a muted chat again, mark not spam" }, minta: { bot: "jeda", menit: 60 }, jawab: { id: "88", kunci: "c_9f2a...", telepon: "6289876543210", nama: "Budi", cuplikan: "Ada paket hemat?", pengirim_akhir: "pelanggan", jumlah: { masuk: 4, ai: 3, manusia: 0 }, terakhir_pada: 1794200100, bot: "aktif", jeda_sampai: 0, spam: false, minat: "hangat" } },
   { metode: "DELETE", jalur: "/nomor/{id}/percakapan/{pid}", fitur: "percakapan", ringkas: { id: "Hapus riwayat satu chat", en: "Delete one chat's history" }, jawab: { dihapus: true } },
   { metode: "GET", jalur: "/nomor/{id}/kontak", fitur: "percakapan", ringkas: { id: "Kontak tersimpan & aturan AI per orang (?cari, ?aturan=umum|balas|diam, ?mulai, ?batas)", en: "Saved contacts & per-person AI rule (?cari, ?aturan=umum|balas|diam, ?mulai, ?batas)" }, jawab: { abaikan_kontak: true, jumlah: { umum: 40, balas: 2, diam: 5 }, data: [{ telepon: "6289876543210", nama: "Budi Gudang", aturan: "diam" }], berikutnya: null, saran: [{ telepon: "6281234567890", nama: "Ekspedisi" }], hp: { nomor_id: "12", label: "CS Toko" } } },
   { metode: "PUT", jalur: "/nomor/{id}/kontak", fitur: "percakapan", ringkas: { id: "Tambah / ubah kontak: umum = ikut sakelar, balas = selalu dibalas AI, diam = tidak pernah dibalas AI", en: "Add / update contacts: umum = follow the switch, balas = AI always replies, diam = AI never replies" }, minta: { data: [{ telepon: "6289876543210", nama: "Budi Gudang", aturan: "diam" }] }, jawab: { disimpan: 1, dilewati: 0 } },
-  { metode: "PATCH", jalur: "/nomor/{id}/kontak", fitur: "percakapan", ringkas: { id: "Sakelar: AI tidak membalas kontak tersimpan", en: "Switch: the AI does not reply to saved contacts" }, minta: { abaikan_kontak: true }, jawab: { abaikan_kontak: true } },
+  { metode: "PATCH", jalur: "/nomor/{id}/kontak", fitur: "percakapan", ringkas: { id: "Sakelar: AI tidak membalas kontak tersimpan, dengan pengecualian bebas berapa pun. `kecuali` = nomor yang tetap dibalas AI (maks 2.000 per permintaan) dan MENGGANTI daftar lama; menambah satu-satu lewat PUT dengan aturan balas", en: "Switch: the AI does not reply to saved contacts, with as many exceptions as you like. `kecuali` = numbers the AI still replies to (max 2,000 per request) and REPLACES the previous list; add one by one via PUT with aturan balas" }, minta: { abaikan_kontak: true, kecuali: ["6289876543210", "6281122334455"] }, jawab: { abaikan_kontak: true, kecuali: 2 } },
+  { metode: "GET", jalur: "/nomor/{id}/kontak/periksa", fitur: "percakapan", ringkas: { id: "Apakah AI akan membalas orang ini, dan sebabnya (?telepon=). alasan: bot_mati | aturan_diam | kontak_tersimpan | aturan_balas | bukan_kontak | sakelar_mati", en: "Will the AI reply to this person, and why (?telepon=). alasan: bot_mati (bot off) | aturan_diam (never reply) | kontak_tersimpan (saved contact) | aturan_balas (exception) | bukan_kontak (not saved) | sakelar_mati (switch off)" }, jawab: { telepon: "6289876543210", dibalas_ai: true, alasan: "aturan_balas", kontak: { nama: "Budi Gudang", aturan: "balas" } } },
   { metode: "DELETE", jalur: "/nomor/{id}/kontak", fitur: "percakapan", ringkas: { id: "Hapus kontak", en: "Delete contacts" }, minta: { telepon: ["6289876543210"] }, jawab: { dihapus: 1 } },
-  { metode: "POST", jalur: "/nomor/{id}/kontak/ambil", fitur: "percakapan", ringkas: { id: "Salin buku telepon HP nomor QR ke nomor resmi yang memakai pengetahuannya", en: "Copy the phone book of the QR number into the official number that uses its knowledge" }, jawab: { jumlah: 128 } },
+  { metode: "POST", jalur: "/nomor/{id}/kontak/ambil", fitur: "percakapan", ringkas: { id: "Perbarui kontak dari buku telepon HP. Nomor QR: dari HP-nya sendiri (sakelar abaikan_kontak harus menyala). Nomor resmi: disalin dari nomor QR yang pengetahuannya dipakai", en: "Refresh contacts from the phone book. QR number: from its own phone (abaikan_kontak must be on). Official number: copied from the QR number whose knowledge it uses" }, jawab: { jumlah: 128 } },
   {
     metode: "POST",
     jalur: "/pesan",
     fitur: "pesan.kirim",
     ringkas: {
-      id: "Kirim teks, gambar (maks 5 MB), atau berkas/dokumen (PDF, CSV, Excel, dll. maks 100 MB, JSON/multipart) ke nomor atau grup WhatsApp. Nomor jalur resmi: chat pertama ke pelanggan memakai template yang disetujui Meta, ganti `teks` dengan {templat: {nama, bahasa?, variabel: {nama: \"Budi\", produk: \"...\"}, tombol?}}; isinya tercatat di histori supaya AI tahu konteksnya saat pelanggan membalas. Kirim header Idempotency-Key supaya satu pesanan tidak terkirim dua kali",
-      en: "Send text, image (max 5 MB), or file/document (PDF, CSV, Excel, etc. max 100 MB, JSON/multipart) to a number or WhatsApp group. Official-channel numbers: the first message to a customer uses a Meta-approved template, replace `teks` with {templat: {nama, bahasa?, variabel: {nama: \"Budi\", produk: \"...\"}, tombol?}}; the text is saved to the history so the AI has context when the customer replies. Send an Idempotency-Key header so one order is never sent twice",
+      id: "Kirim teks, gambar (maks 5 MB), video {base64, mime, caption?} (MP4 maks 16 MB), suara {base64, mime} (OGG/Opus tampil sebagai pesan suara), lokasi {lat, lng, nama?, alamat?}, atau berkas/dokumen (PDF, CSV, Excel, dll. maks 100 MB, JSON/multipart) ke nomor atau grup WhatsApp. Nomor jalur resmi: chat pertama ke pelanggan memakai template yang disetujui Meta, ganti `teks` dengan {templat: {nama, bahasa?, variabel: {nama: \"Budi\", produk: \"...\"}, tombol?}}; isinya tercatat di histori supaya AI tahu konteksnya saat pelanggan membalas. Kirim header Idempotency-Key supaya satu pesanan tidak terkirim dua kali",
+      en: "Send text, image (max 5 MB), video {base64, mime, caption?} (MP4 max 16 MB), audio `suara` {base64, mime} (OGG/Opus shows as a voice note), location `lokasi` {lat, lng, nama?, alamat?}, or file/document (PDF, CSV, Excel, etc. max 100 MB, JSON/multipart) to a number or WhatsApp group. Official-channel numbers: the first message to a customer uses a Meta-approved template, replace `teks` with {templat: {nama, bahasa?, variabel: {nama: \"Budi\", produk: \"...\"}, tombol?}}; the text is saved to the history so the AI has context when the customer replies. Send an Idempotency-Key header so one order is never sent twice",
     },
     minta: { nomor_id: "12", ke: "6289876543210", teks: "Pesanan kakak siap diambil!" },
     jawab: { id: "981", status: "antre" },
@@ -141,6 +167,17 @@ export const ENDPOINT_DOK: EndpointDok[] = [
     ringkas: { id: "Atur URL & event (rahasia tampil sekali)", en: "Set URL & events (secret shown once)" },
     minta: { url: "https://app-anda.com/webhook/chatgercep", event: ["pesan.masuk", "pesan.dibalas_ai", "pesan.status"] },
     jawab: { url: "https://app-anda.com/webhook/chatgercep", event: ["pesan.masuk", "pesan.dibalas_ai", "pesan.status"], rahasia: "whsec_..." },
+  },
+  {
+    metode: "GET",
+    jalur: "/peristiwa",
+    fitur: "pesan.terima",
+    ringkas: {
+      id: "Aliran langsung (text/event-stream): event yang sama dengan webhook lewat satu koneksi, tanpa alamat publik (?nomor_id, ?jenis=pesan.masuk,pesan.status). Event selama koneksi putus tidak diulang; untuk yang wajib sampai, pakai webhook",
+      en: "Live stream (text/event-stream): the same events as the webhook over one connection, no public URL needed (?nomor_id, ?jenis=pesan.masuk,pesan.status). Events missed while disconnected are not replayed; use the webhook when delivery must be guaranteed",
+    },
+    jawab: "event: pesan.masuk\ndata: {\"jenis\":\"pesan.masuk\",\"waktu\":1794200100,\"nomor_id\":\"12\",\"data\":{\"kunci\":\"c_9f2a...\",\"dari\":\"6289876543210\",\"nama\":\"Budi\",\"teks\":\"Ada paket hemat?\",\"pesan_id\":\"5012\",\"media\":[]}}",
+    bentuk: "aliran",
   },
   { metode: "POST", jalur: "/webhook/uji", fitur: "pesan.terima", ringkas: { id: "Kirim event uji ke webhook", en: "Send a test event" }, jawab: { terkirim: true, status: 200 } },
   {
@@ -295,7 +332,7 @@ export const ENDPOINT_DOK: EndpointDok[] = [
 ];
 
 export const EVENT_DOK: { jenis: string; ket: { id: string; en: string }; data: unknown }[] = [
-  { jenis: "pesan.masuk", ket: { id: "Pesan masuk dari pelanggan", en: "Incoming customer message" }, data: { kunci: "c_9f2a...", dari: "6289876543210", nama: "Budi", teks: "Ada paket hemat?" } },
+  { jenis: "pesan.masuk", ket: { id: "Pesan masuk dari pelanggan (pesan_id & media ikut bila fitur percakapan dibuka)", en: "Incoming customer message (pesan_id & media included when the percakapan feature is enabled)" }, data: { kunci: "c_9f2a...", dari: "6289876543210", nama: "Budi", teks: "Ini bukti transfernya\n[Foto]", pesan_id: "5012", media: [MEDIA] } },
   { jenis: "pesan.dibalas_ai", ket: { id: "Bot AI membalas", en: "The AI bot replied" }, data: { kunci: "c_9f2a...", teks: "Ada kak! Paket Hemat Rp25.000 ..." } },
   { jenis: "pesan.manusia", ket: { id: "Pemilik membalas dari HP", en: "The owner replied from the phone" }, data: { kunci: "c_9f2a...", teks: "Siap kak" } },
   { jenis: "pesan.status", ket: { id: "Status pesan kiriman API berubah", en: "Status of an API message changed" }, data: { id_pesan: "981", status: "dibaca" } },

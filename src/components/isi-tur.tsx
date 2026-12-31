@@ -422,6 +422,21 @@ export const TUR_SALIN_KATALOG: IsiTur = (t) => [
  * Panduan sorotan "Jangan balas kontak yang tersimpan di HP" (panel-kontak.tsx). Langkah yang bagiannya belum tampil
  * (mis. fitur masih mati: belum ada daftar kontak) dilewati otomatis oleh tur.tsx.
  */
+export const TUR_MEDIA_CHAT: IsiTur = (t) => [
+  {
+    sasaran: "chat-media",
+    judul: t("Foto, video, dan suara tampil di chat", "Photos, videos, and voice notes in the chat"),
+    isi: (
+      <p>
+        {t(
+          "Semua media di chat ini bisa dilihat, diputar, atau diunduh tanpa membuka HP: kiriman pelanggan, balasan Anda, juga yang dikirim AI. Berlaku untuk chat mulai sekarang; media lama tetap ada di HP Anda. Media tersimpan 30 hari, sama seperti chatnya. Foto sekali lihat tidak disimpan.",
+          "View, play, or download any media in this chat without opening your phone: what customers send, your own replies, and what the AI sends. This applies to chats from now on; older media stays on your phone. Media is kept for 30 days, same as the chat. View-once photos are never saved."
+        )}
+      </p>
+    ),
+  },
+];
+
 export const TUR_KONTAK: IsiTur = (t) => [
   {
     sasaran: "kontak-saklar",

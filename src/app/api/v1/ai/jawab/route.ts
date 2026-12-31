@@ -1,17 +1,8 @@
-import { formatWa } from "@/lib/bridge";
-import { buangTandaSistem, tanpaIngatan, tanyaAiTerjaga } from "@/lib/ai";
-import { aiUntukAkun } from "@/lib/langganan";
-import { adaKnowledge, susunSistem } from "@/lib/knowledge";
-import { daftarProduk } from "@/lib/katalog";
-import { fokusBelanja } from "@/lib/tautan-produk";
+import { adaKnowledge } from "@/lib/knowledge";
 import { nomorById } from "@/lib/numbers";
-import { TOLAK_KODE, adaKode } from "@/lib/penjaga";
-import { balasanLalu, buangBasaBasiUlang, buangSalamUlang } from "@/lib/gaya";
 import { aman, bacaJson, bukanKonteks, galat, hitungLaju, idJalur, ok, otorisasi } from "@/lib/mesin/api";
-import { fiturBoleh } from "@/lib/mesin/lisensi";
-
-/** Batas pemanggilan AI per key (biaya AI milik pemilik mesin, tetap dijaga dari lonjakan tak sengaja). */
-const AI_PER_MENIT = Math.max(1, Number(process.env.API_AI_PER_MENIT) || 60);
+import { AI_PER_MENIT } from "@/lib/mesin/batas-ai";
+import { jawabAi } from "@/lib/mesin/jawab";
 
 /**
  * POST /api/v1/ai/jawab {nomor_id, pertanyaan, id_sesi?, riwayat?: [{ai, teks}]}
@@ -35,32 +26,12 @@ export async function POST(req: Request) {
     if (!pertanyaan || pertanyaan.length > 4000) return salah("`pertanyaan` wajib diisi (maks 4.000 karakter).");
     const sesi = typeof b.data.id_sesi === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(b.data.id_sesi) ? b.data.id_sesi : "umum";
     if (!(await adaKnowledge(nomor.id))) return salah("Isi Informasi Usaha nomor ini dulu (POST /nomor/{id}/knowledge).");
-    const riwayat = Array.isArray(b.data.riwayat)
-      ? (b.data.riwayat as { ai?: unknown; teks?: unknown }[]).slice(-20).map((m) => {
-          const mentah = String(m?.teks ?? "");
-          return `${m?.ai ? "Kamu (AI)" : "Pelanggan"}: ${(m?.ai ? buangTandaSistem(mentah) : mentah).replace(/\s*\n\s*/g, " / ").slice(0, 500)}`;
-        })
-      : [];
-    const [ai, katalog] = await Promise.all([aiUntukAkun(nomor.user_id), daftarProduk(nomor.id)]);
-    const lengkap = tanpaIngatan(ai.penyedia);
-    // Posisi obrolan dari riwayat pemanggil (waktu tidak diketahui): sudah ada balasan = jangan membuka dengan salam lagi.
-    const posisi = { balasan: riwayat.filter((r) => r.startsWith("Kamu (AI)")).length, detikSejakBalasan: null };
-    const fokus = fokusBelanja(katalog, pertanyaan, [...riwayat].reverse());
-    const { sistem } = await susunSistem(nomor, pertanyaan, { riwayat: lengkap ? riwayat : [], riwayatLengkap: lengkap, saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog, fokus, posisi, obrolan: { pesan: pertanyaan, lalu: async () => [...riwayat].reverse() } });
-    let j;
+    const riwayat = Array.isArray(b.data.riwayat) ? (b.data.riwayat as { ai?: unknown; teks?: unknown }[]).map((m) => ({ ai: !!m?.ai, teks: String(m?.teks ?? "") })) : [];
     try {
-      j = await tanyaAiTerjaga(
-        { sessionId: `api-${nomor.id}-${sesi}`, sistem, pesan: pertanyaan, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes },
-        [sistem, pertanyaan, ...riwayat].join("\n"),
-        { saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog: katalog.length > 0, gaya: true, belanja: fokus && { produk: katalog, fokus, pesan: pertanyaan } },
-      );
+      return ok(await jawabAi(nomor, pertanyaan, riwayat, `api-${nomor.id}-${sesi}`), k);
     } catch (e) {
       console.error(`[api ${k.id}] AI tidak menjawab nomor=${nomor.id}: ${e instanceof Error ? e.message : e}`);
       return galat("ai_tidak_tersedia", "AI sedang tidak bisa menjawab. Coba lagi sebentar lagi.", k.id, k.kepala);
     }
-    const token = { masuk: j.tokenMasuk, keluar: j.tokenKeluar };
-    if (j.abaikan) return ok({ jawaban: "", ms: j.ms, token, abaikan: j.abaikan.jenis }, k);
-    const jawaban = adaKode(j.teks) ? TOLAK_KODE : buangBasaBasiUlang(buangSalamUlang(formatWa(j.teks), posisi), balasanLalu(riwayat));
-    return ok({ jawaban, ms: j.ms, token }, k);
   });
 }

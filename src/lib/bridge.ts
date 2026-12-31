@@ -17,6 +17,7 @@ import { kontakDiabaikan, kontakSaatTerhubung } from "./kontak";
 import { catatPembuka, pembukaCocok, punyaKiriman, tandaiDijawab, tandaiDijawabPemilik, tawaranAktif } from "./konteks-luar";
 import { type Tawaran, balasanOtomatis, isianTawaran, jawabanTawaran } from "./konteks-luar-def";
 import { catatBalasanLead } from "./leads/balasan";
+import type { MediaCatat } from "./media-chat";
 import { adaBalasanSejak, catatPesan, chatDipercaya, obrolanTerakhir, posisiPercakapan, riwayatUntukAi, tandaiBeli, tandaiMinat, tandaiProspek, tandaiSpam } from "./percakapan";
 import { balasanLalu, buangBasaBasiUlang, buangSalamUlang } from "./gaya";
 import { alasanSpam } from "./spam";
@@ -300,16 +301,16 @@ export function pasangKaitResmi(k: KaitResmi): void {
  * Template yang dikirim sistem di luar jembatan (crm-wa.ts): dicatat sebagai pesan kita di histori, supaya AI tahu apa
  * yang sedang dibalas pelanggan. Tidak dihitung sebagai balasan AI di statistik.
  */
-export function catatKirimanAwal(d: { numberId: number; sesi: string; telepon: string; nama: string | null; teks: string; waId: string }): void {
+export function catatKirimanAwal(d: { numberId: number; sesi: string; telepon: string; nama: string | null; teks: string; waId: string; media?: MediaCatat[] | null; idChat?: string }): void {
   const alamat = `${d.telepon}@s.whatsapp.net`;
-  const kunci = kunciChat(d.sesi, alamat);
+  const kunci = kunciChat(d.sesi, d.idChat ?? alamat);
   ingat(st.terkirim, d.waId, 500);
   const a = st.antre.get(kunci);
   if (a) {
     a.balasanAkhir = d.teks;
     a.kirimAkhirMs = Date.now();
   }
-  tulisLatar(() => catatPesan({ numberId: d.numberId, kunci, peran: 1, teks: d.teks, waktu: sekarang(), telepon: d.telepon, nama: d.nama, alamat }));
+  tulisLatar(() => catatPesan({ numberId: d.numberId, kunci, peran: 1, teks: d.teks, waktu: sekarang(), telepon: d.telepon, nama: d.nama, alamat, waId: d.waId, media: d.media }));
 }
 
 export function pasangKaitCs(k: KaitCs): void {
@@ -531,6 +532,7 @@ async function kirimKatalog(a: Antrean, kunci: string, tag: KirimProduk, jawaban
   try {
     const b = await bahanKirim(katalogId, tag);
     const terkirim: string[] = [];
+    const media: MediaCatat[] = [];
     const daftar = b.daftarTeks && perluDaftar(jawaban, b.daftar) ? teksKatalog(b.daftar) : "";
     if (daftar) {
       await tidur(skala(700));
@@ -540,6 +542,7 @@ async function kirimKatalog(a: Antrean, kunci: string, tag: KirimProduk, jawaban
     for (const p of b.foto) {
       await tidur(skala(900));
       await kirimGambar(a.sesi, a.alamat, p.data, p.mime, captionProduk(p), (id) => ingat(st.terkirim, id, 500));
+      media.push({ jenis: "foto", mime: p.mime, data: p.data });
       terkirim.push(`[Foto produk] ${captionProduk(p).replace(/\n/g, " · ")}`);
     }
     // Materi Katalog Pintar (brosur, video, PDF, teks jawaban). Materi yang sama tidak dikirim dua kali dalam 10 menit
@@ -555,12 +558,16 @@ async function kirimKatalog(a: Antrean, kunci: string, tag: KirimProduk, jawaban
       else if (m.jenis === "dokumen" && m.data) await kirimDokumen(a.sesi, a.alamat, m.data, m.mime ?? "application/pdf", namaBerkasMateri(m), m.teks.trim() ? caption : "", padaId);
       else if (m.teks.trim()) await kirimTeks(a.sesi, a.alamat, m.teks.trim(), padaId);
       else continue;
+      if (m.data && m.jenis) {
+        const dok = m.jenis === "dokumen";
+        media.push({ jenis: dok ? "dokumen" : m.jenis === "video" ? "video" : "foto", mime: m.mime ?? (dok ? "application/pdf" : m.jenis === "video" ? "video/mp4" : "image/jpeg"), nama: dok ? namaBerkasMateri(m) : null, data: m.data });
+      }
       a.materiKirim.set(m.id, Date.now());
       dikirim.push(m.id);
       terkirim.push(`${teksRiwayatMateri(m)}${m.teks.trim() ? `: ${m.teks.trim()}` : ""}`);
     }
     if (dikirim.length) tulisLatar(() => catatMateriTerkirim(dikirim));
-    if (terkirim.length) tulisLatar(() => catatPesan({ numberId: a.numberId, kunci, peran: 1, teks: terkirim.join("\n"), waktu: sekarang() }));
+    if (terkirim.length) tulisLatar(() => catatPesan({ numberId: a.numberId, kunci, peran: 1, teks: terkirim.join("\n"), waktu: sekarang(), media }));
   } catch (e) {
     console.warn(`[bridge] katalog gagal dikirim sesi=${a.sesi}: ${e instanceof Error ? e.message : e}`);
   }
@@ -964,13 +971,13 @@ async function proses(kunci: string): Promise<void> {
     if (diambilManusia()) return;
     try {
       // Id pesan dicatat sebelum pesan berangkat, jadi tidak mungkin dikira balasan manusia.
-      await kirimTeks(a.sesi, a.alamat, jawaban, (id) => ingat(st.terkirim, id, 500), kutip);
+      const waId = await kirimTeks(a.sesi, a.alamat, jawaban, (id) => ingat(st.terkirim, id, 500), kutip);
       if (a.kutip === kutip) a.kutip = null;
       a.balasanAkhir = jawaban;
       a.kirimAkhirMs = Date.now();
       a.kueriLalu = `${a.kueriLalu}\n${jawaban.slice(0, 240)}`;
       statistik(a.numberId, "dibalas");
-      tulisLatar(() => catatPesan({ numberId: a.numberId, kunci, peran: 1, teks: jawaban, waktu: sekarang() }));
+      tulisLatar(() => catatPesan({ numberId: a.numberId, kunci, peran: 1, teks: jawaban, waktu: sekarang(), waId }));
       if (a.tawaranId) {
         const id = a.tawaranId;
         a.tawaranId = 0;
@@ -1412,6 +1419,7 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
   const luar = await punyaKiriman(nomor.id);
   const telepon = teleponDariEvent(ev) ?? (luar ? await teleponDariLid(sesi, ev.chat) : null);
   const teksLog = teksLogPesan(ev);
+  const berkasEv = { waId: ev.id, media: ev.berkas ? [ev.berkas] : null };
 
   // Mesin sandbox (Developer API, key cg_test_): hanya SATU nomor penguji yang dilayani. "UJI ######" dari nomor mana pun
   // memverifikasi nomor penguji; chat lain dengan nomor selain nomor penguji diabaikan seluruhnya (tidak dicatat, tanpa
@@ -1464,7 +1472,7 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
     if (!ev.dariSaya) statistik(nomor.id, "masuk");
     if (teksLog)
       tulisLatar(() =>
-        catatPesan({ numberId: nomor.id, kunci, peran: ev.dariSaya ? 2 : 0, teks: teksLog, waktu: ev.waktu, telepon, nama: ev.dariSaya ? null : (ev.namaPengirim ?? null), alamat: ev.alamat })
+        catatPesan({ numberId: nomor.id, kunci, peran: ev.dariSaya ? 2 : 0, teks: teksLog, waktu: ev.waktu, telepon, nama: ev.dariSaya ? null : (ev.namaPengirim ?? null), alamat: ev.alamat, ...berkasEv })
       );
     return;
   }
@@ -1475,7 +1483,7 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
     console.info(`[bridge] pesan keluar sesi=${sesi} -> ${dariBot ? "bot" : "manusia"}`);
     if (dariBot) return;
     const waktu = ev.waktu || sekarang();
-    if (teksLog) tulisLatar(() => catatPesan({ numberId: nomor.id, kunci, peran: 2, teks: teksLog, waktu, telepon }));
+    if (teksLog) tulisLatar(() => catatPesan({ numberId: nomor.id, kunci, peran: 2, teks: teksLog, waktu, telepon, ...berkasEv }));
     // AI belajar dari balasan manusia; sesudah balasan itu tercatat, supaya pertanyaannya bisa dirunut.
     // Kontak yang tidak dilayani AI (rekan kerja, keluarga) bukan bahan belajar.
     if (nomor.belajar && fiturBoleh("belajar") && ev.teks.trim() && !(await kontakDiabaikan(nomor.id, telepon, ev.chat, nomor.abaikan_kontak))) {
@@ -1505,7 +1513,7 @@ export async function tanganiEvent(ev: EventWa): Promise<void> {
   }
 
   statistik(nomor.id, "masuk");
-  if (teksLog) tulisLatar(() => catatPesan({ numberId: nomor.id, kunci, peran: 0, teks: teksLog, waktu: ev.waktu || sekarang(), telepon, nama: ev.namaPengirim ?? null, alamat: ev.alamat }));
+  if (teksLog) tulisLatar(() => catatPesan({ numberId: nomor.id, kunci, peran: 0, teks: teksLog, waktu: ev.waktu || sekarang(), telepon, nama: ev.namaPengirim ?? null, alamat: ev.alamat, ...berkasEv }));
   // Bot dimatikan atau pemilik diblokir admin: pesan tetap tercatat, tapi AI tidak membalas.
   if (!nomor.bot_aktif || !nomor.pemilik_aktif || !botBoleh()) return;
   // Pesan dari nomor CS ChatGerCep (follow-up) ke nomor pelanggan: dicatat, tidak dibalas AI nomor ini. Tanpa ini dua

@@ -84,7 +84,7 @@ export const GRUP_ENDPOINT: { kode: string; label: Teks }[] = [
 export const idEndpoint = (e: Pick<EndpointDok, "metode" | "jalur">): string =>
   `${e.metode}-${e.jalur}`.toLowerCase().replace(/[{}]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
-const CONTOH_PARAM: Record<string, string> = { id: "12", pid: "88", dok: "5", slug: "laundry" };
+const CONTOH_PARAM: Record<string, string> = { id: "12", pid: "88", mid: "310", dok: "5", slug: "laundry" };
 /** Jalur contoh: {id} -> 12, dst. */
 export const jalurContoh = (jalur: string): string => jalur.replace(/\{(\w+)\}/g, (_, k: string) => CONTOH_PARAM[k] ?? "1");
 
@@ -97,12 +97,43 @@ const jsonRapi = (v: unknown, indent = 2): string => JSON.stringify(v, null, ind
 export type BahasaKode = "curl" | "sdk" | "php" | "python";
 export const LABEL_KODE: Record<BahasaKode, string> = { curl: "cURL", sdk: "TypeScript (SDK)", php: "PHP", python: "Python" };
 
+/** Contoh untuk endpoint yang menjawab berkas atau aliran, bukan JSON. */
+function contohBukanJson(url: string, bentuk: "berkas" | "aliran", env: Lingkungan): Record<BahasaKode, string> {
+  const berkas = bentuk === "berkas";
+  const kepala = `"Authorization: Bearer $${VAR_KEY}"`;
+  return {
+    curl: berkas ? `curl "${url}" \\\n  -H ${kepala} \\\n  -o media.jpg` : `curl -N "${url}?jenis=pesan.masuk" \\\n  -H ${kepala}`,
+    sdk: [
+      `import { ChatGerCep } from "./chatgercep";`,
+      ``,
+      `const cg = new ChatGerCep({ alamat: "${BASE[env].replace(/\/api\/v1$/, "")}", key: process.env.${VAR_KEY}! });`,
+      ...(berkas
+        ? [`// Route di server aplikasi Anda: teruskan berkasnya ke browser tanpa membocorkan API key.`, `export async function GET(req: Request) {`, `  return cg.media.ambil("12", "310", { range: req.headers.get("range") });`, `}`]
+        : [`for await (const e of cg.peristiwa({ jenis: ["pesan.masuk"] })) {`, `  console.log(e.nomor_id, e.data);`, `}`]),
+    ].join("\n"),
+    php: [
+      `$ch = curl_init("${url}");`,
+      `curl_setopt_array($ch, [`,
+      `  CURLOPT_HTTPHEADER => ["Authorization: Bearer " . getenv("${VAR_KEY}")],`,
+      berkas ? `  CURLOPT_FILE => fopen("media.jpg", "wb"),` : `  CURLOPT_WRITEFUNCTION => function ($ch, $potong) { echo $potong; flush(); return strlen($potong); },`,
+      `]);`,
+      `curl_exec($ch);`,
+    ].join("\n"),
+    python: [
+      `import os, requests`,
+      ``,
+      `r = requests.get("${url}", headers={"Authorization": f"Bearer {os.environ['${VAR_KEY}']}"}, stream=True)`,
+      ...(berkas ? [`with open("media.jpg", "wb") as f:`, `    for potong in r.iter_content(65536):`, `        f.write(potong)`] : [`for baris in r.iter_lines(decode_unicode=True):`, `    if baris.startswith("data: "):`, `        print(baris[6:])`]),
+    ].join("\n"),
+  };
+}
+
 /** Contoh kode untuk satu endpoint di empat bahasa. Endpoint berkas (multipart) memakai contoh JSON setara. */
-export function contohKode(e: Pick<EndpointDok, "metode" | "jalur" | "minta">, env: Lingkungan): Record<BahasaKode, string> {
+export function contohKode(e: Pick<EndpointDok, "metode" | "jalur" | "minta" | "bentuk">, env: Lingkungan): Record<BahasaKode, string> {
   const url = `${BASE[env]}${jalurContoh(e.jalur)}`;
-  const adaBadan = e.minta !== undefined && e.metode !== "GET" && e.metode !== "DELETE";
+  const adaBadan = e.minta !== undefined && e.metode !== "GET";
   const idem = e.metode === "POST" && (e.jalur === "/pesan" || e.jalur === "/nomor" || e.jalur.endsWith("/balas"));
-  const badan = adaBadan ? jsonRapi(e.minta) : "";
+  if (e.bentuk) return contohBukanJson(url, e.bentuk, env);
   const curl = [
     `curl -X ${e.metode} "${url}"`,
     `  -H "Authorization: Bearer $${VAR_KEY}"`,

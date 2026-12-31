@@ -25,16 +25,24 @@ export type FiturApi =
   | "pesan.terima"
   | "kontak.cek"
   | "profil"
+  | "percakapan"
+  | "wa.resmi"
+  | "wa.sendwia"
   | "ai"
   | "bot"
+  | "spam"
+  | "belajar"
+  | "ml"
   | "templat"
   | "ai.rapikan"
   | "ai.transkripsi"
   | "pelajaran"
+  | "followup"
   | "knowledge"
   | "katalog"
   | "statistik"
-  | "spam.cek";
+  | "spam.cek"
+  | "dashboard";
 
 /** Kode galat seragam dari mesin dan status HTTP-nya. */
 export const KODE_GALAT = {
@@ -213,15 +221,23 @@ export interface GrupWa {
   hanya_admin: boolean;
 }
 
-export interface IsianPesan {
+/** Isi pesan selain teks (pilih satu). Suara & lokasi tidak tersedia di nomor resmi SendWia. */
+export interface IsiMediaPesan {
+  /** Gambar maks 5 MB. */
+  gambar?: { base64: string; mime: "image/jpeg" | "image/png" | "image/webp"; caption?: string };
+  /** Video maks 16 MB. */
+  video?: { base64: string; mime: "video/mp4" | "video/3gpp"; caption?: string };
+  /** Suara maks 16 MB; OGG/Opus tampil sebagai pesan suara. */
+  suara?: { base64: string; mime: "audio/ogg" | "audio/mpeg" | "audio/mp4" | "audio/aac" | "audio/amr" };
+  lokasi?: { lat: number; lng: number; nama?: string; alamat?: string };
+  /** Berkas/dokumen maks 100 MB (PDF, CSV, Excel, Word, ZIP, dll.). `mime` otomatis ditebak dari `nama` bila dikosongkan. */
+  dokumen?: { base64: string; nama: string; mime?: string; caption?: string };
+}
+export interface IsianPesan extends IsiMediaPesan {
   nomor_id: Id;
   /** Nomor WhatsApp tujuan (mis. `6281234567890`) atau ID grup WhatsApp (mis. `120363041234567890@g.us`). */
   ke: string;
   teks?: string;
-  /** Gambar maks 5 MB. Isi `teks`, `gambar`, atau `dokumen`. */
-  gambar?: { base64: string; mime: "image/jpeg" | "image/png" | "image/webp"; caption?: string };
-  /** Berkas/dokumen maks 100 MB (PDF, CSV, Excel, Word, ZIP, dll.). `mime` otomatis ditebak dari `nama` bila dikosongkan. */
-  dokumen?: { base64: string; nama: string; mime?: string; caption?: string };
 }
 export type StatusPesan = "antre" | "terkirim" | "dibaca" | "gagal";
 export interface PesanDiterima {
@@ -260,12 +276,35 @@ export interface OpsiPercakapan extends Paginasi {
   cari?: string;
   filter?: "semua" | "bot" | "manusia";
 }
+export type JenisMedia = "foto" | "video" | "suara" | "audio" | "dokumen" | "stiker";
+export interface MediaPesan {
+  id: string;
+  jenis: JenisMedia;
+  mime: string;
+  nama: string | null;
+  ukuran: number | null;
+  /** Lama video / suara. */
+  detik: number | null;
+  lebar: number | null;
+  tinggi: number | null;
+  tersedia: boolean;
+  /** Relatif terhadap alamat mesin; butuh API key. Ambil dengan `cg.media.ambil()`. */
+  url: string;
+  url_pratinjau: string | null;
+}
+export interface MediaGaleri extends MediaPesan {
+  percakapan_id: string;
+  pesan_id: string;
+  peran: PeranPesan;
+  waktu: number;
+}
 export interface PesanPercakapan {
   id: string;
   peran: PeranPesan;
   teks: string;
   /** Detik epoch. */
   waktu: number;
+  media: MediaPesan[];
 }
 export interface IsiPercakapan {
   percakapan: Percakapan;
@@ -345,9 +384,14 @@ interface Amplop<J extends JenisEvent, D> {
   mode?: "sandbox";
 }
 
-export type EventPesanMasuk = Amplop<"pesan.masuk", { kunci: string; dari: string | null; nama: string | null; teks: string }>;
-export type EventPesanDibalasAi = Amplop<"pesan.dibalas_ai", { kunci: string; teks: string }>;
-export type EventPesanManusia = Amplop<"pesan.manusia", { kunci: string; teks: string }>;
+/** Ikut bila fitur `percakapan` dibuka. */
+export interface IsiEventPesan {
+  pesan_id?: string;
+  media?: MediaPesan[];
+}
+export type EventPesanMasuk = Amplop<"pesan.masuk", { kunci: string; dari: string | null; nama: string | null; teks: string } & IsiEventPesan>;
+export type EventPesanDibalasAi = Amplop<"pesan.dibalas_ai", { kunci: string; teks: string } & IsiEventPesan>;
+export type EventPesanManusia = Amplop<"pesan.manusia", { kunci: string; teks: string } & IsiEventPesan>;
 export type EventPesanStatus = Amplop<"pesan.status", { id_pesan: string; status: StatusPesan }>;
 export type EventNomorTerhubung = Amplop<"nomor.terhubung", { wa_id: string | null; nama: string | null }>;
 export type EventNomorTerputus = Amplop<"nomor.terputus", { kode: number | null; keluar: boolean }>;
@@ -414,6 +458,8 @@ export interface PengaturanBot {
   saring_spam: boolean;
   saring_prospek: boolean;
   belajar: boolean;
+  /** AI tidak membalas kontak tersimpan (pengecualian: `cg.kontak.aturSakelar`). */
+  abaikan_kontak: boolean;
 }
 export type UbahBot = Partial<Omit<PengaturanBot, "nomor_id">>;
 
@@ -483,6 +529,26 @@ export type UbahProduk = Partial<Omit<IsianProduk, "foto_base64">> & { foto_base
 
 // ---------- Kontak, statistik, alat ----------
 
+/** umum = ikut sakelar; balas = selalu dibalas AI (pengecualian); diam = tidak pernah dibalas AI. */
+export type AturanKontak = "umum" | "balas" | "diam";
+export interface Kontak {
+  telepon: string;
+  nama: string | null;
+  aturan: AturanKontak;
+}
+export interface HalamanKontak {
+  abaikan_kontak: boolean;
+  jumlah: Record<AturanKontak, number>;
+  data: Kontak[];
+  /** Kirim sebagai `mulai` untuk halaman berikutnya; null = habis. */
+  berikutnya: number | null;
+}
+export interface HasilPeriksaKontak {
+  telepon: string;
+  dibalas_ai: boolean;
+  alasan: "bot_mati" | "aturan_diam" | "kontak_tersimpan" | "aturan_balas" | "bukan_kontak" | "sakelar_mati";
+  kontak: { nama: string | null; aturan: AturanKontak } | null;
+}
 export interface HasilCekKontak {
   data: { nomor: string; sah: boolean; terdaftar: boolean }[];
 }
@@ -680,13 +746,89 @@ export class ChatGerCep {
     /** Isi pesan satu percakapan (urut lama -> baru). */
     pesan: (nomorId: Id, percakapanId: Id, opsi: OpsiPesanPercakapan = {}): Promise<IsiPercakapan> =>
       this.minta("GET", `/nomor/${seg(nomorId)}/percakapan/${seg(percakapanId)}/pesan`, { query: { batas: opsi.batas, sebelum: opsi.sebelum } }),
-    /** Balas manual; bot otomatis dijeda untuk percakapan itu. */
-    balas: (nomorId: Id, percakapanId: Id, teks: string, opsi: OpsiIdempotensi = {}): Promise<PesanDiterima> =>
-      this.minta("POST", `/nomor/${seg(nomorId)}/percakapan/${seg(percakapanId)}/balas`, { body: { teks }, idempotensi: opsi.idempotensi }),
+    /** Balas manual; bot otomatis dijeda untuk percakapan itu. Isi: teks biasa, `{ teks, balas_ke }` untuk mengutip, atau media. */
+    balas: (nomorId: Id, percakapanId: Id, isi: string | ({ teks?: string; balas_ke?: Id } & IsiMediaPesan), opsi: OpsiIdempotensi = {}): Promise<PesanDiterima> =>
+      this.minta("POST", `/nomor/${seg(nomorId)}/percakapan/${seg(percakapanId)}/balas`, { body: typeof isi === "string" ? { teks: isi } : isi, idempotensi: opsi.idempotensi }),
+    /** Draf balasan AI untuk pesan yang belum dijawab. Tidak dikirim; tinjau lalu kirim lewat `balas`. Butuh juga fitur `ai`. */
+    saran: (nomorId: Id, percakapanId: Id): Promise<{ saran: string; ms: number; token: { masuk: number | null; keluar: number | null }; abaikan?: string }> =>
+      this.minta("POST", `/nomor/${seg(nomorId)}/percakapan/${seg(percakapanId)}/saran`),
+    /** Reaksi emoji ke satu pesan; "" mencabut reaksi. */
+    reaksi: (nomorId: Id, percakapanId: Id, pesanId: Id, emoji: string): Promise<{ ok: true; pesan_id: string; emoji: string }> =>
+      this.minta("POST", `/nomor/${seg(nomorId)}/percakapan/${seg(percakapanId)}/reaksi`, { body: { pesan_id: String(pesanId), emoji } }),
+    /** Tampilkan "sedang mengetik…" 1–25 detik (nomor QR). */
+    mengetik: (nomorId: Id, percakapanId: Id, detik = 5): Promise<{ ditampilkan: boolean; detik: number }> =>
+      this.minta("POST", `/nomor/${seg(nomorId)}/percakapan/${seg(percakapanId)}/mengetik`, { body: { detik } }),
+    /** Centang biru untuk pesan pelanggan terbaru. */
+    tandaiDibaca: (nomorId: Id, percakapanId: Id): Promise<{ dibaca: number }> => this.minta("POST", `/nomor/${seg(nomorId)}/percakapan/${seg(percakapanId)}/dibaca`),
     /** Jeda atau lanjutkan bot untuk satu percakapan. */
     aturBot: (nomorId: Id, percakapanId: Id, isian: AturBotPercakapan): Promise<Percakapan> =>
       this.minta("PATCH", `/nomor/${seg(nomorId)}/percakapan/${seg(percakapanId)}`, { body: isian }),
   };
+
+  /** Foto, video, suara, dokumen & stiker di chat. Fitur `percakapan`. */
+  readonly media = {
+    /** Galeri media satu nomor, terbaru dulu. */
+    daftar: (nomorId: Id, opsi: Paginasi & { jenis?: JenisMedia; percakapan_id?: Id } = {}): Promise<Halaman<MediaGaleri>> =>
+      this.minta("GET", `/nomor/${seg(nomorId)}/media`, { query: { batas: opsi.batas, setelah: opsi.setelah, jenis: opsi.jenis, percakapan_id: opsi.percakapan_id } }),
+    /**
+     * Isi berkas sebagai `Response` untuk diteruskan ke browser dari server aplikasi Anda (`return cg.media.ambil(…)`).
+     * `range` = isi header Range dari browser, supaya video bisa digeser.
+     */
+    ambil: async (nomorId: Id, mediaId: Id, opsi: { pratinjau?: boolean; unduh?: boolean; range?: string | null; sinyal?: AbortSignal } = {}): Promise<Response> => {
+      const q = new URLSearchParams({ ...(opsi.pratinjau ? { pratinjau: "1" } : {}), ...(opsi.unduh ? { unduh: "1" } : {}) });
+      return this.mentah(`/nomor/${seg(nomorId)}/media/${seg(mediaId)}${q.size ? `?${q}` : ""}`, { ...(opsi.range ? { Range: opsi.range } : {}) }, opsi.sinyal);
+    },
+  };
+
+  /**
+   * Event langsung lewat satu koneksi (Server-Sent Events), tanpa alamat publik. Menyambung ulang sendiri bila putus;
+   * event selama putus tidak diulang (untuk yang wajib sampai, pakai webhook). Fitur `pesan.terima`.
+   *
+   *   for await (const e of cg.peristiwa({ jenis: ["pesan.masuk"], sinyal })) console.log(e.jenis, e.data);
+   */
+  async *peristiwa(opsi: { nomor_id?: Id; jenis?: JenisEventLangganan[]; sinyal?: AbortSignal } = {}): AsyncGenerator<Omit<EventWebhook, "id_event">> {
+    const q = new URLSearchParams({ ...(opsi.nomor_id ? { nomor_id: String(opsi.nomor_id) } : {}), ...(opsi.jenis?.length ? { jenis: opsi.jenis.join(",") } : {}) });
+    while (!opsi.sinyal?.aborted) {
+      try {
+        const r = await this.mentah(`/peristiwa${q.size ? `?${q}` : ""}`, { Accept: "text/event-stream" }, opsi.sinyal);
+        const baca = r.body!.getReader();
+        const urai = new TextDecoder();
+        let sisa = "";
+        try {
+          for (;;) {
+            const { done, value } = await baca.read();
+            if (done) break;
+            sisa += urai.decode(value, { stream: true });
+            const blok = sisa.split("\n\n");
+            sisa = blok.pop() ?? "";
+            for (const b of blok) {
+              const data = b.split("\n").find((x) => x.startsWith("data: "));
+              if (data) yield JSON.parse(data.slice(6)) as Omit<EventWebhook, "id_event">;
+            }
+          }
+        } finally {
+          await baca.cancel().catch(() => {});
+        }
+      } catch (e) {
+        if (opsi.sinyal?.aborted) return;
+        if (e instanceof GalatChatGerCep && !e.bolehDicobaUlang) throw e; // key salah, fitur ditutup: percuma diulang
+      }
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
+
+  /** GET yang jawabannya bukan JSON (berkas / aliran): tanpa batas waktu, galat tetap berbentuk GalatChatGerCep. */
+  private async mentah(jalur: string, kepala: Record<string, string>, sinyal?: AbortSignal): Promise<Response> {
+    let r: Response;
+    try {
+      r = await this.ambil(this.dasar + jalur, { headers: { Authorization: `Bearer ${this.key}`, ...kepala }, signal: sinyal, cache: "no-store" });
+    } catch (e) {
+      throw new GalatChatGerCep({ kode: "jaringan", status: 0, pesan: `Mesin tidak bisa dihubungi di ${this.dasar}: ${e instanceof Error ? e.message : String(e)}` });
+    }
+    if (r.ok) return r;
+    const isi = (await r.json().catch(() => null)) as { galat?: { kode?: string; pesan?: string; id_permintaan?: string } } | null;
+    throw new GalatChatGerCep({ kode: isi?.galat?.kode ?? "galat_http", pesan: isi?.galat?.pesan ?? `HTTP ${r.status} dari mesin.`, status: r.status, idPermintaan: isi?.galat?.id_permintaan ?? null, cobaLagiDetik: bacaRetryAfter(r.headers.get("retry-after")) });
+  }
 
   /** Webhook ke aplikasi Anda. Fitur `pesan.terima`. */
   readonly webhook = {
@@ -778,8 +920,19 @@ export class ChatGerCep {
     ambil: (nomorId: Id): Promise<ProfilNomor> => this.minta("GET", `/nomor/${seg(nomorId)}/profil`),
   };
 
-  /** Fitur `kontak.cek`. */
+  /** Cek nomor WhatsApp (fitur `kontak.cek`) dan kontak yang tidak dibalas AI (fitur `percakapan`). */
   readonly kontak = {
+    /** Kontak tersimpan & aturan AI-nya. */
+    daftar: (nomorId: Id, opsi: { cari?: string; aturan?: AturanKontak; mulai?: number; batas?: number } = {}): Promise<HalamanKontak> => this.minta("GET", `/nomor/${seg(nomorId)}/kontak`, { query: { ...opsi } }),
+    /** Tambah / ubah kontak beserta aturannya (maks 2.000 per panggilan). */
+    simpan: (nomorId: Id, data: { telepon: string; nama?: string; aturan?: AturanKontak }[]): Promise<{ disimpan: number; dilewati: number }> => this.minta("PUT", `/nomor/${seg(nomorId)}/kontak`, { body: { data } }),
+    /** "AI tidak membalas kontak tersimpan"; `kecuali` mengganti daftar nomor yang tetap dibalas AI. */
+    aturSakelar: (nomorId: Id, isian: { abaikan_kontak?: boolean; kecuali?: string[] }): Promise<{ abaikan_kontak: boolean; kecuali?: number }> => this.minta("PATCH", `/nomor/${seg(nomorId)}/kontak`, { body: isian }),
+    /** Apakah AI akan membalas orang ini, dan sebabnya. */
+    periksa: (nomorId: Id, telepon: string): Promise<HasilPeriksaKontak> => this.minta("GET", `/nomor/${seg(nomorId)}/kontak/periksa`, { query: { telepon } }),
+    hapus: (nomorId: Id, telepon: string[]): Promise<{ dihapus: number }> => this.minta("DELETE", `/nomor/${seg(nomorId)}/kontak`, { body: { telepon } }),
+    /** Perbarui dari buku telepon HP. */
+    ambilDariHp: (nomorId: Id): Promise<{ jumlah: number }> => this.minta("POST", `/nomor/${seg(nomorId)}/kontak/ambil`),
     /** Cek nomor HP terdaftar di WhatsApp (maks 20 per panggilan), lewat nomor `nomor_id` yang terhubung. */
     cek: (isian: { nomor_id: Id; nomor: string[] }): Promise<HasilCekKontak> => this.minta("POST", "/kontak/cek", { body: { ...isian, nomor_id: String(isian.nomor_id) } }),
   };

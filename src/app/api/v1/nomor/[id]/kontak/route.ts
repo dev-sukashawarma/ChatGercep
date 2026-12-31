@@ -1,4 +1,4 @@
-import { type AturanKontak, type KontakBaru, hapusKontak, kontakBasi, kontakUntukApi, rapikanTelepon, saranKontak, simpanKontak, tarikUlangKontak } from "@/lib/kontak";
+import { type AturanKontak, type KontakBaru, gantiPengecualian, hapusKontak, kontakBasi, kontakUntukApi, rapikanTelepon, saranKontak, simpanKontak, tarikUlangKontak } from "@/lib/kontak";
 import { nomorById, setAbaikanKontak } from "@/lib/numbers";
 import { aman, bacaJson, bukanKonteks, galat, nomorAtau404, ok, otorisasi } from "@/lib/mesin/api";
 
@@ -63,7 +63,11 @@ export async function PUT(req: Request, ctx: Ctx) {
   });
 }
 
-/** PATCH /api/v1/nomor/{id}/kontak {abaikan_kontak}: sakelar "AI tidak membalas kontak tersimpan". */
+/**
+ * PATCH /api/v1/nomor/{id}/kontak {abaikan_kontak?, kecuali?: ["62…"]}: sakelar "AI tidak membalas kontak tersimpan", dan
+ * daftar pengecualiannya (tetap dibalas AI; bebas berapa pun, maks 2.000 per permintaan). `kecuali` MENGGANTI daftar lama;
+ * [] = tanpa pengecualian. Menambah satu-satu: PUT dengan aturan "balas".
+ */
 export async function PATCH(req: Request, ctx: Ctx) {
   const k = await otorisasi(req, "percakapan");
   if (bukanKonteks(k)) return k;
@@ -73,13 +77,22 @@ export async function PATCH(req: Request, ctx: Ctx) {
     const n = await nomorAtau404((await ctx.params).id, k);
     if (n instanceof Response) return n;
     const v = b.data.abaikan_kontak;
-    if (typeof v !== "boolean") return galat("isian_tidak_sah", "`abaikan_kontak` harus true/false.", k.id, k.kepala);
-    if (v !== n.abaikan_kontak) {
+    const kecuali = b.data.kecuali;
+    if (v === undefined && kecuali === undefined) return galat("isian_tidak_sah", "Isi `abaikan_kontak` atau `kecuali`.", k.id, k.kepala);
+    if (v !== undefined && typeof v !== "boolean") return galat("isian_tidak_sah", "`abaikan_kontak` harus true/false.", k.id, k.kepala);
+    let telepon: string[] | null = null;
+    if (kecuali !== undefined) {
+      const rapi = Array.isArray(kecuali) && kecuali.length <= MAKS_KIRIM ? kecuali.map(rapikanTelepon) : [null];
+      if (rapi.some((x) => !x)) return galat("isian_tidak_sah", `\`kecuali\` harus daftar nomor telepon yang sah (maks ${MAKS_KIRIM}).`, k.id, k.kepala);
+      telepon = [...new Set(rapi as string[])];
+      await gantiPengecualian(n.id, telepon);
+    }
+    if (v !== undefined && v !== n.abaikan_kontak) {
       await setAbaikanKontak(n.id, v);
       kontakBasi(n.id);
       if (v && n.jalur !== "resmi") void tarikUlangKontak({ ...n, abaikan_kontak: true });
     }
-    return ok({ abaikan_kontak: v }, k);
+    return ok({ abaikan_kontak: v ?? n.abaikan_kontak, ...(telepon ? { kecuali: telepon.length } : {}) }, k);
   });
 }
 

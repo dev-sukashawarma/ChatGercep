@@ -68,6 +68,20 @@ ${JSON.stringify({ id_event: "evt_01J8Z...", jenis: "pesan.masuk", waktu: 179420
         <DaftarEvent />
       </Bagian>
 
+      <Bagian id="aliran" judul={t("Aliran langsung (tanpa URL publik)", "Live stream (no public URL)")}>
+        <p className="text-[14px]">
+          <K>GET /api/v1/peristiwa</K>
+          {t(
+            " mengirim event yang sama lewat satu koneksi yang tetap terbuka. Cocok untuk inbox yang bergerak sendiri, aplikasi di laptop, atau server di balik firewall.",
+            " delivers the same events over one connection that stays open. Good for a live inbox, an app on a laptop, or a server behind a firewall.",
+          )}
+        </p>
+        <Kode judul="TypeScript (SDK)">{`for await (const e of cg.peristiwa({ jenis: ["pesan.masuk"] })) {
+  console.log(e.nomor_id, e.data);
+}`}</Kode>
+        <Catatan>{t("Event yang terjadi selama koneksi terputus tidak dikirim ulang. Untuk data yang wajib sampai (mis. pesanan), tetap pakai webhook.", "Events that happen while disconnected are not replayed. For data that must arrive (e.g. orders), keep using the webhook.")}</Catatan>
+      </Bagian>
+
       <Bagian id="verifikasi" judul={t("Verifikasi tanda tangan", "Verify the signature")}>
         <p className="text-[14px]">
           {t("Header ", "The ")}

@@ -1,10 +1,13 @@
 import "server-only";
 import { skala } from "./skala-waktu";
 import { createHash } from "node:crypto";
+import type { Readable } from "node:stream";
 import type { AuthenticationCreds, ConnectionState, SocketConfig, WAMessage, WAPatchName, WASocket, proto } from "baileys";
 import { type BitQr, kemasQr } from "./qr";
 import { rapikanNomorWa } from "./format";
 import { catatMengetik } from "./aktivitas";
+import type { MediaCatat } from "./media-chat";
+import type { JenisMedia } from "./media-chat-def";
 import { pancarkan } from "./peristiwa";
 import { type Foto, MAKS_FOTO_BYTE, MIME_FOTO, type SesiNomor } from "./types";
 import { type AuthSesi, bukaAuth, hapusAuth, rapikanAuthYatim, sesiTerpasang, tungguSemuaTulis } from "./wa-auth";
@@ -40,7 +43,7 @@ export type EventWa =
       lampiran: boolean;
       /**
        * Pesan masuk berisi foto: pengunduhnya. Foto baru diunduh bila AI memang akan menjawab
-       * (tidak saat AI diam / dimatikan), dan tidak pernah disimpan. null bila gagal / terlalu besar.
+       * (tidak saat AI diam / dimatikan). null bila gagal / terlalu besar. Untuk histori chat lihat `berkas`.
        */
       foto?: (() => Promise<Foto | null>) | null;
       /** Detik epoch. */
@@ -57,6 +60,8 @@ export type EventWa =
       suara?: (() => Promise<Audio | null>) | null;
       /** Pesan yang di-reply (dikutip) lawan bicara. `dariKami` = pesan dari nomor ini (bot/pemilik). */
       kutipan?: { teks: string; dariKami: boolean; foto: (() => Promise<Foto | null>) | null } | null;
+      /** Berkas media pesan ini (masuk maupun dari HP pemilik) untuk histori chat; null bila tanpa media / sekali lihat. */
+      berkas?: MediaCatat | null;
       /** Lawan bicara mengedit pesannya; `teks` berisi versi barunya. */
       diedit?: boolean;
       /** Pesan datang dari iklan Click-to-WhatsApp Meta (data rujukan iklan di pesan), null/undefined bila bukan. */
@@ -83,7 +88,7 @@ export class WaError extends Error {
   }
 }
 
-/** Pesan suara/audio pelanggan, langsung di memori (tidak disimpan). */
+/** Pesan suara/audio pelanggan untuk ditranskrip, di memori. */
 export interface Audio {
   data: Buffer;
   mime: string;
@@ -224,8 +229,18 @@ export interface JalurLuar {
   kirimDokumen(nama: string, alamat: string, dokumen: Buffer, mime: string, namaBerkas: string, caption: string, padaId?: (id: string) => void): Promise<string>;
   kirimVideo(nama: string, alamat: string, video: Buffer, mime: string, caption: string, padaId?: (id: string) => void): Promise<string>;
   kirimTemplat(nama: string, alamat: string, t: TemplatKirim, padaId?: (id: string) => void): Promise<string>;
+  /** Tidak semua jalur resmi mendukungnya (SendWia tidak): tidak ada = galat "tidak tersedia". */
+  kirimSuara?(nama: string, alamat: string, suara: Buffer, mime: string, padaId?: (id: string) => void): Promise<string>;
+  kirimLokasi?(nama: string, alamat: string, l: LokasiKirim, padaId?: (id: string) => void): Promise<string>;
+  kirimReaksi?(nama: string, alamat: string, pesanId: string, emoji: string): Promise<void>;
   tandaiDibaca(nama: string, ids: string[]): Promise<void>;
   lepas(nama: string): Promise<void>;
+}
+export interface LokasiKirim {
+  lat: number;
+  lng: number;
+  nama: string;
+  alamat: string;
 }
 export interface TemplatKirim {
   nama: string;
@@ -837,19 +852,77 @@ function isiPesan(B: Baileys, m: WAMessage): { teks: string; lampiran: boolean; 
   return teks || lampiran ? { teks, lampiran, media: keteranganMedia(c), konten: c, diedit } : null;
 }
 
+/** Unduhan media satu pesan yang dipakai bersama AI dan histori chat: sekali unduh, dilupakan setelah semenit. */
+type UnduhPesan = () => Promise<Buffer>;
+function unduhBersama(B: Baileys, s: Sesi, sock: WASocket, m: WAMessage): UnduhPesan {
+  let janji: Promise<Buffer> | null = null;
+  return () => {
+    if (!janji) {
+      janji = B.downloadMediaMessage(m, "buffer", {}, { logger: pencatat(s.nama)!, reuploadRequest: (x) => sock.updateMediaMessage(x) });
+      const lupa = () => void (janji = null);
+      janji.catch(lupa);
+      setTimeout(lupa, 60_000).unref?.();
+    }
+    return janji;
+  };
+}
+
+/** Keterangan media sebuah pesan untuk histori chat. Media "sekali lihat" sengaja tidak disertakan. */
+function berkasPesan(B: Baileys, m: WAMessage, c: proto.IMessage, unduh: UnduhPesan): MediaCatat | null {
+  const luarnya = m.message;
+  if (luarnya?.viewOnceMessage || luarnya?.viewOnceMessageV2 || luarnya?.viewOnceMessageV2Extension) return null;
+  const pilih = (): [JenisMedia, keyof proto.IMessage, string] | null =>
+    c.imageMessage ? ["foto", "imageMessage", "image/jpeg"]
+    : c.videoMessage ? ["video", "videoMessage", "video/mp4"]
+    : c.ptvMessage ? ["video", "ptvMessage", "video/mp4"]
+    : c.audioMessage ? [c.audioMessage.ptt ? "suara" : "audio", "audioMessage", "audio/ogg"]
+    : c.documentMessage ? ["dokumen", "documentMessage", "application/octet-stream"]
+    : c.stickerMessage ? ["stiker", "stickerMessage", "image/webp"]
+    : null;
+  const p = pilih();
+  if (!p) return null;
+  const [jenis, kolom, mimeBawaan] = p;
+  type Isi = { mimetype?: string | null; fileLength?: Parameters<Baileys["toNumber"]>[0]; seconds?: number | null; width?: number | null; height?: number | null; jpegThumbnail?: Uint8Array | null; fileName?: string | null; title?: string | null; viewOnce?: boolean | null; mediaKey?: Uint8Array | null };
+  const isi = c[kolom] as Isi;
+  if (isi.viewOnce) return null;
+  // Yang disimpan cukup alamat & kunci medianya (tanpa pratinjau dan kutipan), supaya barisnya tetap kecil.
+  const ringkas = { ...isi, jpegThumbnail: undefined, contextInfo: undefined };
+  const p64 = isi.mediaKey?.length
+    ? Buffer.from(B.proto.WebMessageInfo.encode(B.proto.WebMessageInfo.create({ key: { remoteJid: m.key.remoteJid, id: m.key.id, fromMe: m.key.fromMe, participant: m.key.participant }, message: { [kolom]: ringkas } })).finish()).toString("base64")
+    : null;
+  return {
+    jenis,
+    mime: isi.mimetype ?? mimeBawaan,
+    nama: jenis === "dokumen" ? (isi.fileName ?? isi.title ?? null) : null,
+    ukuran: B.toNumber(isi.fileLength ?? 0),
+    detik: isi.seconds ?? null,
+    lebar: isi.width ?? null,
+    tinggi: isi.height ?? null,
+    mini: isi.jpegThumbnail ?? null,
+    sumber: p64 ? { j: "baileys", p: p64 } : null,
+    ambil: () => denganBatas(unduh(), 60_000, "mengunduh media").catch(() => null),
+  };
+}
+
+/** Isi media sebuah pesan yang tersimpan (SumberMedia baileys), sebagai aliran supaya video besar tidak memenuhi memori. */
+export async function unduhMediaPesan(nama: string, p64: string): Promise<Buffer | Readable> {
+  const B = await baileys();
+  const m = B.proto.WebMessageInfo.decode(Buffer.from(p64, "base64")) as unknown as WAMessage;
+  const sock = st.sesi.get(nama)?.sock;
+  // Alamat media yang sudah kedaluwarsa diminta ulang ke HP; hanya bisa selama nomornya tersambung.
+  const reuploadRequest = (x: WAMessage) => (sock ? sock.updateMediaMessage(x) : Promise.reject(new WaError("Nomor tidak terhubung, media lama tidak bisa diminta ulang.")));
+  return denganBatas(B.downloadMediaMessage(m, "stream", {}, { logger: pencatat(nama)!, reuploadRequest }) as Promise<Buffer | Readable>, 60_000, "mengambil media");
+}
+
 /**
  * Unduh satu foto pelanggan langsung ke memori (tanpa berkas), dibatasi ukuran & waktu. Ukuran dicek
  * dari metadata pesan sebelum mengunduh. URL media yang kedaluwarsa diminta ulang ke HP lewat soket.
  */
-async function unduhFoto(B: Baileys, s: Sesi, sock: WASocket, m: WAMessage, img: proto.Message.IImageMessage): Promise<Foto | null> {
+async function unduhFoto(B: Baileys, s: Sesi, unduh: UnduhPesan, img: proto.Message.IImageMessage): Promise<Foto | null> {
   const mime = (img.mimetype ?? "image/jpeg").split(";")[0].trim().toLowerCase() as Foto["mime"];
   if (!MIME_FOTO.includes(mime) || B.toNumber(img.fileLength ?? 0) > MAKS_FOTO_BYTE) return null;
   try {
-    const buf = await denganBatas(
-      B.downloadMediaMessage(m, "buffer", {}, { logger: pencatat(s.nama)!, reuploadRequest: (x) => sock.updateMediaMessage(x) }),
-      20_000,
-      "mengunduh foto"
-    );
+    const buf = await denganBatas(unduh(), 20_000, "mengunduh foto");
     return buf.length && buf.length <= MAKS_FOTO_BYTE ? { mime, data: buf.toString("base64") } : null;
   } catch (e) {
     console.error(`[wa ${s.nama}] foto gagal diunduh:`, e instanceof Error ? e.message : e);
@@ -858,15 +931,11 @@ async function unduhFoto(B: Baileys, s: Sesi, sock: WASocket, m: WAMessage, img:
 }
 
 /** Unduh pesan suara/audio ke memori untuk ditranskrip, dibatasi durasi, ukuran & waktu. */
-async function unduhAudio(B: Baileys, s: Sesi, sock: WASocket, m: WAMessage, au: proto.Message.IAudioMessage): Promise<Audio | null> {
+async function unduhAudio(B: Baileys, s: Sesi, unduh: UnduhPesan, au: proto.Message.IAudioMessage): Promise<Audio | null> {
   const detik = Number(au.seconds ?? 0);
   if (detik > MAKS_SUARA.detik || B.toNumber(au.fileLength ?? 0) > MAKS_SUARA.byte) return null;
   try {
-    const buf = await denganBatas(
-      B.downloadMediaMessage(m, "buffer", {}, { logger: pencatat(s.nama)!, reuploadRequest: (x) => sock.updateMediaMessage(x) }),
-      25_000,
-      "mengunduh pesan suara"
-    );
+    const buf = await denganBatas(unduh(), 25_000, "mengunduh pesan suara");
     return buf.length && buf.length <= MAKS_SUARA.byte ? { data: buf, mime: (au.mimetype ?? "audio/ogg").split(";")[0].trim(), detik } : null;
   } catch (e) {
     console.error(`[wa ${s.nama}] pesan suara gagal diunduh:`, e instanceof Error ? e.message : e);
@@ -888,7 +957,7 @@ function kutipanPesan(B: Baileys, s: Sesi, sock: WASocket, m: WAMessage, c: prot
   const teks = [teksKonten(q).trim(), media && media !== "foto" ? `[${media}]` : ""].filter(Boolean).join(" ").slice(0, 600);
   const img = q.imageMessage;
   const pesanKutipan: WAMessage = { key: { remoteJid: m.key.remoteJid, id: ctx.stanzaId, fromMe: dariKami, participant: pengirim }, message: ctx.quotedMessage };
-  return { teks: teks || (img ? "(foto)" : ""), dariKami, foto: img ? () => unduhFoto(B, s, sock, pesanKutipan, img) : null };
+  return { teks: teks || (img ? "(foto)" : ""), dariKami, foto: img ? () => unduhFoto(B, s, unduhBersama(B, s, sock, pesanKutipan), img) : null };
 }
 
 async function pesanTiba(B: Baileys, s: Sesi, sock: WASocket, m: WAMessage): Promise<void> {
@@ -903,6 +972,7 @@ async function pesanTiba(B: Baileys, s: Sesi, sock: WASocket, m: WAMessage): Pro
   const pn = B.isPnUser(jid) ? jid : alt && B.isPnUser(alt) ? alt : null;
   const gambar = m.key.fromMe ? null : isi.konten.imageMessage;
   const audio = m.key.fromMe ? null : isi.konten.audioMessage;
+  const unduh = unduhBersama(B, s, sock, m);
   await kabari({
     jenis: "pesan",
     sesi: s.nama,
@@ -912,14 +982,15 @@ async function pesanTiba(B: Baileys, s: Sesi, sock: WASocket, m: WAMessage): Pro
     dariSaya: !!m.key.fromMe,
     teks: isi.teks,
     lampiran: isi.lampiran,
-    foto: gambar ? () => unduhFoto(B, s, sock, m, gambar) : null,
+    foto: gambar ? () => unduhFoto(B, s, unduh, gambar) : null,
     waktu: B.toNumber(m.messageTimestamp),
     telepon: pn ? digitWa(pn) || null : null,
     namaPengirim: !m.key.fromMe && m.pushName ? m.pushName.trim().slice(0, 80) || null : null,
     // Suntingan tidak dikutip balik: yang dikutip WhatsApp adalah pesan protokolnya, bukan isi barunya.
     kutip: m.key.fromMe || isi.diedit ? null : { key: m.key, message: m.message, messageTimestamp: m.messageTimestamp },
     media: isi.media,
-    suara: audio ? () => unduhAudio(B, s, sock, m, audio) : null,
+    suara: audio ? () => unduhAudio(B, s, unduh, audio) : null,
+    berkas: isi.diedit ? null : berkasPesan(B, m, isi.konten, unduh),
     kutipan: m.key.fromMe ? null : kutipanPesan(B, s, sock, m, isi.konten),
     diedit: isi.diedit,
     iklan: m.key.fromMe ? null : iklanPesan(B, isi.konten),
@@ -1756,6 +1827,51 @@ export async function kirimVideo(nama: string, alamat: string, video: Buffer, mi
   padaId?.(id);
   await denganBatas(sock.sendMessage(alamat, { video, mimetype: mime, ...(caption ? { caption } : {}) }, { messageId: id }), 180_000, "mengirim video");
   return id;
+}
+
+/** Kirim suara: OGG/Opus tampil sebagai pesan suara, format lain sebagai berkas audio yang bisa diputar. */
+export async function kirimSuara(nama: string, alamat: string, suara: Buffer, mime: string, padaId?: (id: string) => void): Promise<string> {
+  const j = luar(nama);
+  if (j) {
+    if (!j.kirimSuara) throw TIDAK_DIDUKUNG("Kirim suara");
+    return j.kirimSuara(nama, alamat, suara, mime, padaId);
+  }
+  const { sock } = aktif(nama);
+  const B = await baileys();
+  const id = B.generateMessageIDV2(sock.user?.id);
+  padaId?.(id);
+  const ptt = mime.startsWith("audio/ogg");
+  await denganBatas(sock.sendMessage(alamat, { audio: suara, mimetype: ptt ? "audio/ogg; codecs=opus" : mime, ptt }, { messageId: id }), 120_000, "mengirim suara");
+  return id;
+}
+
+/** Kirim titik lokasi (tampil sebagai peta di WhatsApp). */
+export async function kirimLokasi(nama: string, alamat: string, l: LokasiKirim, padaId?: (id: string) => void): Promise<string> {
+  const j = luar(nama);
+  if (j) {
+    if (!j.kirimLokasi) throw TIDAK_DIDUKUNG("Kirim lokasi");
+    return j.kirimLokasi(nama, alamat, l, padaId);
+  }
+  const { sock } = aktif(nama);
+  const B = await baileys();
+  const id = B.generateMessageIDV2(sock.user?.id);
+  padaId?.(id);
+  await denganBatas(sock.sendMessage(alamat, { location: { degreesLatitude: l.lat, degreesLongitude: l.lng, name: l.nama || undefined, address: l.alamat || undefined } }, { messageId: id }), 25_000, "mengirim lokasi");
+  return id;
+}
+
+/** Beri reaksi emoji ke satu pesan; emoji kosong = cabut reaksi. */
+export async function kirimReaksi(nama: string, alamat: string, pesan: { id: string; dariSaya: boolean }, emoji: string, padaId?: (id: string) => void): Promise<void> {
+  const j = luar(nama);
+  if (j) {
+    if (!j.kirimReaksi) throw TIDAK_DIDUKUNG("Reaksi");
+    return j.kirimReaksi(nama, alamat, pesan.id, emoji);
+  }
+  const { sock } = aktif(nama);
+  const B = await baileys();
+  const id = B.generateMessageIDV2(sock.user?.id);
+  padaId?.(id);
+  await denganBatas(sock.sendMessage(alamat, { react: { text: emoji, key: { remoteJid: alamat, id: pesan.id, fromMe: pesan.dariSaya } } }, { messageId: id }), 25_000, "mengirim reaksi");
 }
 
 /** Kirim satu dokumen/berkas (PDF, CSV, Excel, Word, ZIP, dsb. maks 100 MB) dengan nama berkas & keterangan; `padaId` seperti kirimTeks. */

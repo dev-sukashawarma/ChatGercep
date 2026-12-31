@@ -1,3 +1,5 @@
+import type { JenisMedia } from "./media-chat-def";
+
 /**
  * Kontrak murni jalur WhatsApp resmi (Cloud API Meta): tanpa I/O dan tanpa modul Node, dipakai server, UI, dan uji.
  * Rencana: docs/plans/2026-11-18-followup-dua-jalur-wa-resmi.md. Fakta Meta yang dipakai (dicek 2026-11-18):
@@ -105,6 +107,8 @@ export interface PesanMasukResmi {
   media: string | null;
   foto: { id: string; mime: string } | null;
   suara: { id: string; mime: string } | null;
+  /** Berkas media apa pun (id media Meta) untuk histori chat. */
+  berkas: { id: string; jenis: JenisMedia; mime: string; nama: string | null } | null;
   konteks: string | null;
   lampiran: boolean;
   /** Rujukan iklan Click-to-WhatsApp (`referral` Cloud API), null bila bukan dari iklan. */
@@ -149,30 +153,31 @@ const dtk = (v: unknown): number => {
 };
 
 /** Pesan Cloud API → teks + keterangan media (mengikuti cara wa.ts menulis isi non-teks untuk AI). */
-function isiPesan(m: Obj): Pick<PesanMasukResmi, "teks" | "media" | "foto" | "suara" | "lampiran"> {
+function isiPesan(m: Obj): Pick<PesanMasukResmi, "teks" | "media" | "foto" | "suara" | "berkas" | "lampiran"> {
   const jenis = str(m.type);
-  const kosong = { teks: "", media: null, foto: null, suara: null, lampiran: false };
+  const kosong = { teks: "", media: null, foto: null, suara: null, berkas: null, lampiran: false };
+  const berkas = (o: Obj, j: JenisMedia, mime: string) => (str(o.id) ? { id: str(o.id), jenis: j, mime: str(o.mime_type) || mime, nama: str(o.filename) || null } : null);
   switch (jenis) {
     case "text":
       return { ...kosong, teks: str(obj(m.text).body) };
     case "image": {
       const i = obj(m.image);
-      return { ...kosong, teks: str(i.caption), foto: str(i.id) ? { id: str(i.id), mime: str(i.mime_type) || "image/jpeg" } : null, lampiran: true };
+      return { ...kosong, teks: str(i.caption), foto: str(i.id) ? { id: str(i.id), mime: str(i.mime_type) || "image/jpeg" } : null, berkas: berkas(i, "foto", "image/jpeg"), lampiran: true };
     }
     case "audio": {
       const a = obj(m.audio);
-      return { ...kosong, suara: str(a.id) ? { id: str(a.id), mime: str(a.mime_type) || "audio/ogg" } : null, lampiran: true };
+      return { ...kosong, suara: str(a.id) ? { id: str(a.id), mime: str(a.mime_type) || "audio/ogg" } : null, berkas: berkas(a, a.voice === false ? "audio" : "suara", "audio/ogg"), lampiran: true };
     }
     case "video": {
       const v = obj(m.video);
-      return { ...kosong, teks: str(v.caption), media: "video", lampiran: true };
+      return { ...kosong, teks: str(v.caption), media: "video", berkas: berkas(v, "video", "video/mp4"), lampiran: true };
     }
     case "document": {
       const d = obj(m.document);
-      return { ...kosong, teks: str(d.caption), media: `dokumen "${str(d.filename) || "berkas"}"`, lampiran: true };
+      return { ...kosong, teks: str(d.caption), media: `dokumen "${str(d.filename) || "berkas"}"`, berkas: berkas(d, "dokumen", "application/octet-stream"), lampiran: true };
     }
     case "sticker":
-      return { ...kosong, media: "stiker", lampiran: true };
+      return { ...kosong, media: "stiker", berkas: berkas(obj(m.sticker), "stiker", "image/webp"), lampiran: true };
     case "location": {
       const l = obj(m.location);
       const nama = str(l.name) || str(l.address);

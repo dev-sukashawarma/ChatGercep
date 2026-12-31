@@ -6,10 +6,15 @@ import { ApiIsi, MatahariIsi, RobotIsi, Snowflake, UserIsi } from "@/components/
 import { bangunkanChatAction, bukanSpamAction, hapusPercakapanAction } from "@/app/actions";
 import type { T } from "@/lib/bahasa";
 import { angka, formatNomor, jamWib, kunciHariWib, tanggal, UMUR_HISTORI_HARI, waktuSingkatWib } from "@/lib/format";
+import { tanpaLabelMedia } from "@/lib/media-chat-def";
 import { tidakPerluJawab } from "@/lib/prospek-def";
 import type { ItemPercakapan, ItemPesan } from "@/lib/percakapan";
+import { useSearchParams } from "next/navigation";
 import { useBahasa } from "./bahasa";
+import { TUR_MEDIA_CHAT } from "./isi-tur";
+import { MediaPesan } from "./media-chat";
 import { Avatar, type NadaAvatar, kelasButir, kelasSegmen } from "./pola";
+import { useTurOpsional } from "./tur";
 import { TombolKonfirmasi } from "./ui";
 import { useWaStatus } from "./wa-status";
 
@@ -359,6 +364,20 @@ export function HistoriPercakapan({
     return () => window.removeEventListener("chat:buka", dariLuar);
   }, [numberId]);
 
+  // Datang dari pengumuman "Fitur baru" (?tur=media-chat): putar panduannya, lalu buang parameternya.
+  const tur = useTurOpsional();
+  const turDiminta = useSearchParams().get("tur") === "media-chat";
+  useEffect(() => {
+    if (!turDiminta || !tur) return;
+    const id = setTimeout(() => {
+      tur.mulai("media-chat", TUR_MEDIA_CHAT(t));
+      const u = new URL(location.href);
+      u.searchParams.delete("tur");
+      history.replaceState(history.state, "", u);
+    }, 900);
+    return () => clearTimeout(id);
+  }, [turDiminta, tur, t]);
+
   const menunggu = useWaStatus().data?.menunggu?.[numberId] ?? 0;
   const p = percakapanAktif;
   const dijeda = !!p && p.jeda_sampai > kini;
@@ -463,7 +482,7 @@ export function HistoriPercakapan({
           </div>
         ) : (
           <>
-            <header className="flex h-[72px] shrink-0 items-center gap-3 border-b border-line px-4 lg:h-[84px] lg:gap-3.5 lg:px-7">
+            <header data-tur="chat-media" className="flex h-[72px] shrink-0 items-center gap-3 border-b border-line px-4 lg:h-[84px] lg:gap-3.5 lg:px-7">
               <button type="button" onClick={() => setDetailMobile(false)} aria-label={t("Kembali ke daftar chat", "Back to chat list")} className="-ml-2 grid size-11 shrink-0 place-items-center rounded-xl text-muted lg:hidden">
                 <ArrowLeft className="size-5" aria-hidden />
               </button>
@@ -478,7 +497,7 @@ export function HistoriPercakapan({
               </button>
             </header>
 
-            <div ref={wadahPesanRef} data-analitik-privat className="relative flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-santan p-4 lg:p-7">
+            <div ref={wadahPesanRef} data-isi-chat data-analitik-privat className="relative flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto bg-santan p-4 lg:p-7">
               <div className="mt-auto" />
               {adaSebelumnya && !memuatPesan && (
                 <button type="button" data-analitik="Muat pesan sebelumnya" onClick={() => void muatPesanSebelumnya()} disabled={memuatSebelumnya} className="btn btn-ghost btn-kecil self-center">
@@ -539,6 +558,8 @@ function Pesan({ m, hari }: { m: ItemPesan; hari: string | null }) {
   const { b, t } = useBahasa();
   const pelanggan = m.peran === 0;
   const ai = m.peran === 1;
+  const media = m.media ?? [];
+  const teks = media.length ? tanpaLabelMedia(m.teks) : m.teks;
   return (
     <>
       {hari && <p className="t-im self-center text-muted">{hari}</p>}
@@ -553,10 +574,13 @@ function Pesan({ m, hari }: { m: ItemPesan; hari: string | null }) {
             {ai ? "AI" : t("Anda, dari HP", "You, from your phone")}
           </p>
         )}
-        <p className="t-in whitespace-pre-wrap [overflow-wrap:anywhere]">
-          {pelanggan && <span className="sr-only">{t("Pelanggan: ", "Customer: ")}</span>}
-          <TeksWa teks={m.teks} />
-        </p>
+        {media.length > 0 && <MediaPesan media={media} />}
+        {(teks || pelanggan) && (
+          <p className={teks ? "t-in whitespace-pre-wrap [overflow-wrap:anywhere]" : "sr-only"}>
+            {pelanggan && <span className="sr-only">{t("Pelanggan: ", "Customer: ")}</span>}
+            <TeksWa teks={teks || m.teks} />
+          </p>
+        )}
         <time dateTime={new Date(m.waktu * 1000).toISOString()} className="t-im text-muted">
           {jamWib(m.waktu, b)}
         </time>

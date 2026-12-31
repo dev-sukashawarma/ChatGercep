@@ -1,12 +1,14 @@
+import type { ItemMedia } from "./media-chat-def";
+
 /**
  * Bus peristiwa kecil di dalam proses (tanpa I/O). Modul inti (percakapan, wa) memancarkan peristiwa; pendengar
  * (mis. webhook aplikasi di mesin self-host) mendaftar sendiri. Tanpa pendengar biayanya nol: pancarkan() langsung
  * kembali. Pendengar tidak boleh memperlambat atau menggagalkan pemancar: galat & janji yang ditolak ditelan.
  */
 export type Peristiwa =
-  | { jenis: "pesan.masuk"; numberId: number; kunci: string; alamat: string | null; telepon: string | null; nama: string | null; teks: string; waktu: number }
-  | { jenis: "pesan.dibalas_ai"; numberId: number; kunci: string; teks: string; waktu: number }
-  | { jenis: "pesan.manusia"; numberId: number; kunci: string; teks: string; waktu: number }
+  | { jenis: "pesan.masuk"; numberId: number; kunci: string; pesanId: number; alamat: string | null; telepon: string | null; nama: string | null; teks: string; waktu: number; media: ItemMedia[] }
+  | { jenis: "pesan.dibalas_ai"; numberId: number; kunci: string; pesanId: number; teks: string; waktu: number; media: ItemMedia[] }
+  | { jenis: "pesan.manusia"; numberId: number; kunci: string; pesanId: number; teks: string; waktu: number; media: ItemMedia[] }
   | { jenis: "pesan.status"; sesi: string; waId: string; status: number }
   | { jenis: "nomor.terhubung"; sesi: string; waId: string; nama: string | null }
   | { jenis: "nomor.terputus"; sesi: string; kode: number | null; keluar: boolean }

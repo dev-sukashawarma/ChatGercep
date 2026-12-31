@@ -4,12 +4,14 @@ import {
   BATAS_TUNGGU_DETIK,
   type Nomor,
   nomorById,
+  setAbaikanKontak,
   setBelajar,
   setBotAktif,
   setSaringProspek,
   setSaringSpam,
   ubahNomor,
 } from "@/lib/numbers";
+import { kontakBasi, tarikUlangKontak } from "@/lib/kontak";
 import { MAKS_INSTRUKSI } from "@/lib/templat-ai-def";
 import { aman, bacaJson, bukanKonteks, galat, nomorAtau404, ok, otorisasi } from "@/lib/mesin/api";
 import { fiturBoleh } from "@/lib/mesin/lisensi";
@@ -30,6 +32,8 @@ const bentukBot = (n: Nomor) => ({
   saring_spam: n.saring_spam && fiturBoleh("spam"),
   saring_prospek: n.saring_prospek && fiturBoleh("ml"),
   belajar: n.belajar && fiturBoleh("belajar"),
+  /** AI tidak membalas kontak tersimpan (pengecualian: PATCH …/kontak {kecuali}). */
+  abaikan_kontak: n.abaikan_kontak,
 });
 
 /** GET /api/v1/nomor/{id}/bot: pengaturan bot AI nomor ini. */
@@ -48,11 +52,11 @@ const angkaDalam = (v: unknown, b: { min: number; maks: number }): number | null
   return Number.isInteger(x) && x >= b.min && x <= b.maks ? x : null;
 };
 
-const SAKELAR = ["bot_aktif", "saring_spam", "saring_prospek", "belajar"] as const;
+const SAKELAR = ["bot_aktif", "saring_spam", "saring_prospek", "belajar", "abaikan_kontak"] as const;
 
 /**
  * PATCH /api/v1/nomor/{id}/bot {bot_aktif?, instruksi?, tunggu_detik?, tunggu_baca_detik?, jeda_detik?, saring_spam?,
- * saring_prospek?, belajar?}: hanya kolom yang dikirim yang diubah.
+ * saring_prospek?, belajar?, abaikan_kontak?}: hanya kolom yang dikirim yang diubah.
  */
 export async function PATCH(req: Request, ctx: Ctx) {
   const k = await otorisasi(req, "bot");
@@ -82,6 +86,11 @@ export async function PATCH(req: Request, ctx: Ctx) {
     if (ubah(d.saring_spam, n.saring_spam)) await setSaringSpam(n.id, d.saring_spam as boolean);
     if (ubah(d.saring_prospek, n.saring_prospek)) await setSaringProspek(n.id, d.saring_prospek as boolean);
     if (ubah(d.belajar, n.belajar)) await setBelajar(n.id, d.belajar as boolean);
+    if (ubah(d.abaikan_kontak, n.abaikan_kontak)) {
+      await setAbaikanKontak(n.id, d.abaikan_kontak as boolean);
+      kontakBasi(n.id);
+      if (d.abaikan_kontak && n.jalur !== "resmi") void tarikUlangKontak({ ...n, abaikan_kontak: true });
+    }
     return ok(bentukBot((await nomorById(n.id)) ?? n), k);
   });
 }

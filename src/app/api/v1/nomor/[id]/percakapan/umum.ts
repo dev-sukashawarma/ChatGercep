@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { type InfoKontak, infoKontak, kontakDiam } from "@/lib/kontak";
 import type { Nomor } from "@/lib/numbers";
+import { mediaApi } from "@/lib/mesin/media-api";
 import type { ItemPercakapan, ItemPesan } from "@/lib/percakapan";
 
 const PERAN = ["pelanggan", "ai", "manusia"] as const;
@@ -30,7 +31,7 @@ export async function percakapanApi(p: ItemPercakapan, n: Pick<Nomor, "id" | "ab
   };
 }
 
-export const pesanApi = (m: ItemPesan) => ({ id: String(m.id), peran: PERAN[m.peran] ?? "pelanggan", teks: m.teks, waktu: m.waktu });
+export const pesanApi = (m: ItemPesan, numberId: number) => ({ id: String(m.id), peran: PERAN[m.peran] ?? "pelanggan", teks: m.teks, waktu: m.waktu, media: (m.media ?? []).map((x) => mediaApi(x, numberId)) });
 
 export const idSah = (v: string | undefined): number | null => {
   const n = Number(v);

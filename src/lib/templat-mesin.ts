@@ -25,6 +25,9 @@ services:
       DATABASE_URL: postgres://chatgercep:\${DB_PASSWORD}@db:5432/chatgercep
       PORT: "3230"
       HOSTNAME: 0.0.0.0
+    # Berkas media chat (foto, video, dokumen). Batasnya: MEDIA_CHAT_MAKS_MB di .env (bawaan 3072).
+    volumes:
+      - media:/app/data
     # Hanya bisa diakses dari server ini; buka ke internet lewat reverse proxy HTTPS (mis. Caddy) di ALAMAT_PUBLIK.
     ports:
       - "127.0.0.1:\${PORT_MESIN:-3230}:3230"
@@ -58,6 +61,7 @@ services:
 # Cadangkan volume ini secara berkala (pg_dump). Hilang = semua nomor harus scan QR ulang.
 volumes:
   pg_data:
+  media:
 `;
 }
 

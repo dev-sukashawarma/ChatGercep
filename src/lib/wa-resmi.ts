@@ -1,6 +1,9 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { db, getSetting, sekarang, setSetting, transaksi } from "./db";
+import { Readable } from "node:stream";
+import { type MediaCatat, type SumberMedia } from "./media-chat";
+import { type JenisMedia, MAKS_MEDIA_BYTE } from "./media-chat-def";
 import { modeMesin } from "./mode";
 import { kirimNotif } from "./notifikasi";
 import { type Nomor, catatPercobaan, nomorById, semuaNomor, setJalur } from "./numbers";
@@ -424,6 +427,26 @@ async function unduhMedia(k: Kred, id: string, maks: number): Promise<{ data: Bu
   }
 }
 
+/** Isi media tersimpan dari Meta (id media) atau penyimpanan SendWia, sebagai aliran. null = sudah tidak ada di sana. */
+export async function unduhMediaResmi(sesi: string, s: Exclude<SumberMedia, { j: "baileys" }>): Promise<Readable | null> {
+  await muatResmi();
+  let url: string | null;
+  const kepala: Record<string, string> = {};
+  if (s.j === "meta") {
+    const k = st.perSesi.get(sesi);
+    if (!k || k.penyedia !== "meta") return null;
+    url = (await graph<{ url?: string }>(k.token, "GET", s.id)).url ?? null;
+    kepala.Authorization = `Bearer ${k.token}`;
+  } else url = mediaSahSw(s.url);
+  if (!url) return null;
+  const r = await fetch(url, { headers: kepala, redirect: "error", signal: AbortSignal.timeout(120_000) });
+  if (!r.ok || !r.body || Number(r.headers.get("content-length") ?? 0) > MAKS_MEDIA_BYTE) {
+    await r.body?.cancel().catch(() => {});
+    return null;
+  }
+  return Readable.fromWeb(r.body as never);
+}
+
 /** Satu template terkirim = satu penerima unik di kuota tier WABA (24 jam bergulir). */
 async function catatKirimanTemplat(waba: string, penerima: string): Promise<void> {
   const sql = await db();
@@ -477,6 +500,22 @@ const jalur: JalurLuar = {
     const to = tujuan(alamat);
     const id = await unggahMedia(k, dokumen, mime, namaBerkas);
     return kirimPesan(k, { to, type: "document", document: { id, filename: namaBerkas, ...(caption ? { caption } : {}) } }, padaId);
+  },
+  async kirimSuara(nama, alamat, suara, mime, padaId) {
+    const k = kredDari(nama);
+    if (k.penyedia === "sendwia") throw new WaError("Kirim suara tidak tersedia di nomor resmi SendWia.", "Sending audio is not available on SendWia official numbers.");
+    const id = await unggahMedia(k, suara, mime, `suara.${mime.split("/")[1] || "ogg"}`);
+    return kirimPesan(k, { to: tujuan(alamat), type: "audio", audio: { id } }, padaId);
+  },
+  async kirimLokasi(nama, alamat, l, padaId) {
+    const k = kredDari(nama);
+    if (k.penyedia === "sendwia") throw new WaError("Kirim lokasi tidak tersedia di nomor resmi SendWia.", "Sending a location is not available on SendWia official numbers.");
+    return kirimPesan(k, { to: tujuan(alamat), type: "location", location: { latitude: l.lat, longitude: l.lng, ...(l.nama ? { name: l.nama } : {}), ...(l.alamat ? { address: l.alamat } : {}) } }, padaId);
+  },
+  async kirimReaksi(nama, alamat, pesanId, emoji) {
+    const k = kredDari(nama);
+    if (k.penyedia === "sendwia") throw new WaError("Reaksi tidak tersedia di nomor resmi SendWia.", "Reactions are not available on SendWia official numbers.");
+    await kirimPesan(k, { to: tujuan(alamat), type: "reaction", reaction: { message_id: pesanId, emoji } });
   },
   async kirimTemplat(nama, alamat, t: TemplatKirim, padaId) {
     const k = kredDari(nama);
@@ -599,6 +638,8 @@ function prosesIsi(w: IsiWebhook, dari: Kred): void {
       kutip: { key: { id: p.id, remoteJid: alamat, fromMe: false } } as never,
       foto: p.foto ? () => fotoDari(k, p.foto!.id) : null,
       suara: p.suara ? () => suaraDari(k, p.suara!.id) : null,
+      // Meta tidak menyebut ukuran di webhook: foto, suara & stiker dianggap kecil (batas Meta 5 MB / 16 MB / 500 KB).
+      berkas: p.berkas ? { jenis: p.berkas.jenis, mime: p.berkas.mime, nama: p.berkas.nama, kecil: lazimKecil(p.berkas.jenis), sumber: { j: "meta", id: p.berkas.id } } : null,
       kutipan: null,
       iklan: p.iklan ?? null,
     };
@@ -617,6 +658,9 @@ function prosesIsi(w: IsiWebhook, dari: Kred): void {
   if (w.templat.length) antre(`templat:${dari.waba}`, () => terapkanTemplat(w.templat));
   if (w.kualitas.length) antre(`kualitas:${dari.waba}`, () => terapkanKualitas(w.kualitas));
 }
+
+/** Webhook resmi tidak membawa ukuran berkas: yang lazimnya kecil langsung disimpan, video & dokumen saat dibuka. */
+const lazimKecil = (j: JenisMedia): boolean => j === "foto" || j === "suara" || j === "stiker";
 
 async function fotoDari(k: Kred, id: string): Promise<Foto | null> {
   const m = await unduhMedia(k, id, MAKS_FOTO_BYTE);
@@ -1225,6 +1269,15 @@ async function unduhSw(url: string, maks: number): Promise<Buffer | null> {
     return null;
   }
 }
+const JENIS_SW: Record<string, JenisMedia> = { image: "foto", video: "video", audio: "suara", voice: "suara", document: "dokumen", sticker: "stiker" };
+const MIME_SW: Record<JenisMedia, string> = { foto: "image/jpeg", video: "video/mp4", suara: "audio/ogg", audio: "audio/mpeg", dokumen: "application/octet-stream", stiker: "image/webp" };
+/** Media di event SendWia (pesan masuk maupun yang dikirim dari HP). */
+function berkasSw(d: Record<string, unknown>, jenis: string): MediaCatat | null {
+  const url = mediaSahSw(d.media_url);
+  const j = JENIS_SW[jenis];
+  if (!url || !j) return null;
+  return { jenis: j, mime: teksSw(d.media_mime, 100) || MIME_SW[j], nama: j === "dokumen" ? teksSw(d.media_filename ?? d.filename, 200) || null : null, kecil: lazimKecil(j), sumber: { j: "sendwia", url } };
+}
 const LABEL_JENIS_SW: Record<string, string> = { video: "video", document: "dokumen", location: "lokasi", sticker: "stiker", contacts: "kontak" };
 
 /**
@@ -1308,6 +1361,7 @@ function masukSw(k: Kred, d: Record<string, unknown>): void {
             return data ? { data, mime: mime || "audio/ogg", detik: 0 } : null;
           }
         : null,
+    berkas: berkasSw(d, jenis),
     kutipan: null,
     iklan: null,
   };
@@ -1324,7 +1378,10 @@ function keluarSw(k: Kred, d: Record<string, unknown>): void {
   if (!/^\d{8,15}$/.test(tel) || !id || sudahTerlihat(`o:${id}`)) return;
   const alamat = `${tel}@s.whatsapp.net`;
   const isi = teksSw(d.text, 8000);
-  antre(k.sesi, () => kabariDariLuar({ jenis: "pesan", sesi: k.sesi, id, chat: alamat, alamat, dariSaya: true, teks: isi, lampiran: !isi, waktu: sekarang(), telepon: tel }));
+  const jenis = teksSw(d.type, 20);
+  const berkas = berkasSw(d, jenis);
+  const media = !berkas || jenis === "image" ? null : berkas.jenis === "suara" ? "pesan suara" : (LABEL_JENIS_SW[jenis] ?? jenis);
+  antre(k.sesi, () => kabariDariLuar({ jenis: "pesan", sesi: k.sesi, id, chat: alamat, alamat, dariSaya: true, teks: isi, lampiran: !isi || !!berkas, waktu: sekarang(), telepon: tel, media: jenis === "image" ? "foto" : media, berkas }));
 }
 
 /**

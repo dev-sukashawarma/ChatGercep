@@ -24,9 +24,9 @@ export interface FiturBaru {
   /**
    * Halaman tujuan. `nomor-qr` = tab Pengaturan nomor pertama yang tersambung lewat scan QR (pengguna tanpa nomor itu
    * dilewati); `nomor-katalog` = tab Katalog nomor pertama; `nomor-statistik` = angka di menu Pelanggan
-   * nomor pertama; `nomor-belajar` = Belajar dari Anda di nomor yang sudah punya hasil belajar; `beranda` = Beranda (hanya akun yang sudah punya nomor).
+   * nomor pertama; `nomor-belajar` = Belajar dari Anda di nomor yang sudah punya hasil belajar; `nomor-chat` = menu Chat nomor pertama; `beranda` = Beranda (hanya akun yang sudah punya nomor).
    */
-  tujuan: "nomor-qr" | "nomor-katalog" | "nomor-funnel" | "nomor-statistik" | "nomor-belajar" | "beranda";
+  tujuan: "nomor-qr" | "nomor-katalog" | "nomor-funnel" | "nomor-statistik" | "nomor-belajar" | "nomor-chat" | "beranda";
   /**
    * Hanya untuk akun yang memenuhi syarat ini (mis. diizinkan staf). Fitur bersyarat juga diumumkan ke akun yang dibuat
    * sesudah rilis, karena aksesnya baru diberikan belakangan.
@@ -35,6 +35,18 @@ export interface FiturBaru {
 }
 
 export const FITUR_BARU: readonly FiturBaru[] = [
+  {
+    kode: "media-chat",
+    rilis: Math.floor(Date.UTC(2026, 11, 31, 8, 0) / 1000), // 31 Des 2026 15.00 WIB
+    berlakuHari: 60,
+    judul: { id: "Baru: foto, video, dan suara tampil di Chat", en: "New: photos, videos, and voice notes in Chats" },
+    isi: {
+      id: "Media yang dikirim pelanggan, Anda, dan AI di WhatsApp kini bisa dilihat, diputar, dan diunduh langsung dari menu Chat. Tidak perlu lagi membuka HP untuk melihat bukti transfer atau foto barang.",
+      en: "Media sent by customers, by you, and by the AI on WhatsApp can now be viewed, played, and downloaded right from the Chats menu. No more reaching for your phone to check a payment receipt or a product photo.",
+    },
+    tur: "media-chat",
+    tujuan: "nomor-chat",
+  },
   {
     kode: "belajar-pintar",
     rilis: Math.floor(Date.UTC(2026, 11, 30, 4, 0) / 1000), // 30 Des 2026 11.00 WIB
@@ -127,4 +139,4 @@ export const FITUR_BARU: readonly FiturBaru[] = [
 export const KUNCI_LIHAT = (kode: string) => `baru:${kode}`;
 
 /** Jalur halaman tujuan (tanpa awalan bahasa); `?tur=` memutar turnya begitu halaman tampil. */
-export const jalurFiturBaru = (f: FiturBaru, numberId: number) => f.tujuan === "beranda" ? `/dashboard?tur=${encodeURIComponent(f.tur)}` : `/nomor/${numberId}?tur=${encodeURIComponent(f.tur)}#${f.tujuan === "nomor-katalog" ? "katalog" : f.tujuan === "nomor-funnel" ? "funnel" : f.tujuan === "nomor-statistik" ? "pelanggan" : f.tujuan === "nomor-belajar" ? "belajar" : "pengaturan"}`;
+export const jalurFiturBaru = (f: FiturBaru, numberId: number) => f.tujuan === "beranda" ? `/dashboard?tur=${encodeURIComponent(f.tur)}` : `/nomor/${numberId}?tur=${encodeURIComponent(f.tur)}#${f.tujuan === "nomor-katalog" ? "katalog" : f.tujuan === "nomor-funnel" ? "funnel" : f.tujuan === "nomor-statistik" ? "pelanggan" : f.tujuan === "nomor-belajar" ? "belajar" : f.tujuan === "nomor-chat" ? "percakapan" : "pengaturan"}`;

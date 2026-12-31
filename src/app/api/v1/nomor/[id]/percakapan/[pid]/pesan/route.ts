@@ -22,6 +22,6 @@ export async function GET(req: Request, ctx: Ctx) {
     const sebelum = idSah(url.searchParams.get("sebelum") ?? undefined) ?? undefined;
     const h = await ambilPesanPercakapan(n.id, pid, { sebelumId: sebelum, batas: Number.isInteger(b) ? Math.min(Math.max(b, 1), 100) : 50 });
     if (!h) return galat("tidak_ditemukan", "Percakapan tidak ditemukan.", k.id, k.kepala);
-    return ok({ percakapan: await percakapanApi(h.percakapan, n), data: h.pesan.map(pesanApi), ada_sebelumnya: h.adaSebelumnya }, k);
+    return ok({ percakapan: await percakapanApi(h.percakapan, n), data: h.pesan.map((m) => pesanApi(m, n.id)), ada_sebelumnya: h.adaSebelumnya }, k);
   });
 }

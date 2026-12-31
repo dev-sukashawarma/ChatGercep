@@ -21,11 +21,11 @@ export type GrupFitur = (typeof GRUP_FITUR)[number]["kode"];
  */
 export const FITUR_API = [
   { kode: "nomor", grup: "wa", label: "Nomor & QR", keterangan: "Tambah nomor, QR / kode pairing, status, logout" },
-  { kode: "pesan.kirim", grup: "wa", label: "Kirim pesan", keterangan: "Kirim teks, gambar & berkas (PDF, CSV, Excel, dll.) ke nomor atau grup WhatsApp lewat antrean anti-blokir, daftar grup, cek status" },
-  { kode: "pesan.terima", grup: "wa", label: "Webhook pesan masuk", keterangan: "Pesan masuk, balasan AI, status pesan, nomor terhubung/terputus" },
+  { kode: "pesan.kirim", grup: "wa", label: "Kirim pesan", keterangan: "Kirim teks, gambar, video, pesan suara, lokasi & berkas (PDF, CSV, Excel, dll.) ke nomor atau grup WhatsApp lewat antrean anti-blokir, daftar grup, cek status" },
+  { kode: "pesan.terima", grup: "wa", label: "Webhook & aliran langsung", keterangan: "Pesan masuk, balasan AI, status pesan, nomor terhubung/terputus; lewat webhook atau aliran langsung (SSE) tanpa alamat publik" },
   { kode: "kontak.cek", grup: "wa", label: "Cek nomor WhatsApp", keterangan: "Cek nomor HP terdaftar di WhatsApp sebelum mengirim (maks 20 per panggilan)" },
   { kode: "profil", grup: "wa", label: "Profil WhatsApp", keterangan: "Nama & foto profil nomor yang terhubung" },
-  { kode: "percakapan", grup: "wa", label: "Riwayat percakapan", keterangan: "Daftar chat & isi pesan, balas manual, jeda/lanjutkan bot per chat (API + halaman Percakapan di dashboard mesin)" },
+  { kode: "percakapan", grup: "wa", label: "Riwayat percakapan", keterangan: "Isi chat beserta foto, video, suara & dokumennya, balas & kutip pesan, reaksi, sedang mengetik, saran balasan AI, jeda bot per chat, kontak yang tidak dibalas AI & pengecualiannya" },
   { kode: "wa.resmi", grup: "wa", label: "WhatsApp resmi (Cloud API)", keterangan: "Pasang/lepas jalur resmi memakai aplikasi Meta & WABA milik developer sendiri, status kualitas & kuota harian, template pesan Meta" },
   { kode: "wa.sendwia", grup: "wa", label: "WhatsApp resmi lewat SendWia", keterangan: "Pasang nomor Official SendWia di jalur resmi, kirim template, jatah balasan gratis per bulan lalu otomatis pindah ke nomor QR cadangan" },
   { kode: "ai", grup: "ai", label: "Tanya AI", keterangan: "Jawaban bot berdasarkan Informasi Usaha nomor, tanpa lewat WhatsApp" },
@@ -53,10 +53,10 @@ export const FITUR_TANPA_ENDPOINT: readonly FiturApi[] = ["dashboard", "spam", "
 export const DAMPAK_FITUR: Record<FiturApi, string> = {
   nomor: "API nomor/QR/pairing/logout + tab Koneksi & tambah/hapus nomor di dashboard",
   "pesan.kirim": "API kirim pesan; antrean berhenti mengirim (pesan tertahan, tidak dibuang)",
-  "pesan.terima": "Semua webhook ke aplikasi",
+  "pesan.terima": "Semua webhook & aliran langsung ke aplikasi",
   "kontak.cek": "API cek nomor WhatsApp",
   profil: "API profil WhatsApp",
-  percakapan: "API riwayat percakapan + tab Percakapan di dashboard",
+  percakapan: "API riwayat percakapan, media chat, reaksi, saran balasan & aturan kontak + tab Percakapan di dashboard",
   "wa.resmi": "API pasang/lepas jalur resmi + pilihan jalur di dashboard mesin; nomor yang sudah resmi tetap jalan",
   "wa.sendwia": "API pasang nomor SendWia & setelan jatah gratis; nomor SendWia yang sudah terpasang tetap jalan",
   ai: "API tanya AI + Uji bot di dashboard",

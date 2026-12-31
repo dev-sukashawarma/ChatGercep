@@ -10,7 +10,9 @@ import { modeMesin } from "../mode";
 import { type Nomor, nomorById } from "../numbers";
 import { dengar } from "../peristiwa";
 import { catatKirimanAwal, tandaiKirimanSistem } from "../bridge";
-import { type TemplatKirim, WaError, infoSesi, kirimDokumen, kirimGambar, kirimTemplat, kirimTeks } from "../wa";
+import type { MediaCatat } from "../media-chat";
+import { rapikanMime } from "../media-chat-def";
+import { type LokasiKirim, type TemplatKirim, WaError, idChatTelepon, infoSesi, kirimDokumen, kirimGambar, kirimLokasi, kirimSuara, kirimTemplat, kirimTeks, kirimVideo } from "../wa";
 import { fiturBoleh, layananBoleh, lisensiSekarang, nomorUji, sandboxAktif, tujuanNomorUji } from "./lisensi";
 import { antrekanEvent } from "./webhook";
 
@@ -26,6 +28,10 @@ import { antrekanEvent } from "./webhook";
 export const MAKS_TEKS = 4096;
 export const MAKS_GAMBAR_BYTE = 5 * 1024 * 1024;
 export const MAKS_DOKUMEN_BYTE = 100 * 1024 * 1024;
+/** Video & suara lewat API (batas WhatsApp untuk keduanya 16 MB; lebih besar dikirim sebagai `dokumen`). */
+export const MAKS_VIDEO_BYTE = 16 * 1024 * 1024;
+const MIME_VIDEO = new Set(["video/mp4", "video/3gpp"]);
+const MIME_SUARA = new Set(["audio/ogg", "audio/mpeg", "audio/mp4", "audio/aac", "audio/amr"]);
 const MIME_GAMBAR = new Set(["image/jpeg", "image/png", "image/webp"]);
 const UMUR_ANTRE_MAKS = 24 * 3600;
 
@@ -95,6 +101,13 @@ export interface IsianPesan {
   teks?: unknown;
   gambar?: { base64?: unknown; mime?: unknown; caption?: unknown } | null;
   dokumen?: { base64?: unknown; buffer?: Buffer; nama?: unknown; filename?: unknown; mime?: unknown; caption?: unknown } | null;
+  video?: { base64?: unknown; mime?: unknown; caption?: unknown } | null;
+  suara?: { base64?: unknown; mime?: unknown } | null;
+  lokasi?: { lat?: unknown; lng?: unknown; nama?: unknown; alamat?: unknown } | null;
+  /** Pesan yang dikutip (hanya untuk teks). */
+  kutip?: { id: string; dariSaya: boolean; teks: string } | null;
+  /** Pemanggil sudah mencatat pesan ini di histori (balas manual): jangan dicatat dua kali. */
+  dicatat?: boolean;
   /** Template WhatsApp resmi {nama, bahasa?, variabel?, tombol?}: hanya nomor jalur resmi, untuk chat yang kita mulai. */
   templat?: unknown;
 }
@@ -126,6 +139,41 @@ async function templatDari(i: IsianPesan): Promise<{ t: TemplatKirim; teks: stri
   }
 }
 
+/** Isian base64 -> isi biner yang sudah dicek jenis & ukurannya. */
+function isiBase64(kolom: string, v: { base64?: unknown; mime?: unknown }, mimeSah: Set<string>, maks: number): { buf: Buffer; mime: string } {
+  const mime = rapikanMime(typeof v.mime === "string" ? v.mime : "", "");
+  if (!mimeSah.has(mime)) throw new AntreanError("isian_tidak_sah", `${kolom}.mime harus salah satu dari ${[...mimeSah].join(", ")}.`);
+  const data = String(v.base64 ?? "").replace(/^data:[^,]{0,100};base64,/, "");
+  if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || (data.length * 3) / 4 > maks + 3) throw new AntreanError("isian_tidak_sah", `${kolom}.base64 tidak valid atau lebih dari ${maks / 1024 / 1024} MB.`);
+  return { buf: Buffer.from(data, "base64"), mime };
+}
+
+function lokasiDari(v: NonNullable<IsianPesan["lokasi"]>): LokasiKirim {
+  const lat = typeof v.lat === "number" ? v.lat : NaN;
+  const lng = typeof v.lng === "number" ? v.lng : NaN;
+  if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) throw new AntreanError("isian_tidak_sah", "lokasi.lat (-90 s/d 90) dan lokasi.lng (-180 s/d 180) wajib berupa angka.");
+  const teks = (x: unknown, n: number) => (typeof x === "string" ? x.replace(/\u0000/g, "").trim().slice(0, n) : "");
+  return { lat, lng, nama: teks(v.nama, 120), alamat: teks(v.alamat, 300) };
+}
+const teksLokasi = (l: LokasiKirim): string => `[Lokasi${l.nama ? ` "${l.nama}"` : ""} https://maps.google.com/?q=${l.lat},${l.lng}]`;
+
+/** Isi pesan di histori chat beserta medianya, sama bentuknya dengan pesan dari HP. */
+export function catatanPesan(i: IsianPesan): { teks: string; media: MediaCatat[] | null } {
+  const t = typeof i.teks === "string" ? i.teks.trim() : "";
+  const cap = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 1024) : "") || t;
+  const isi = (v: { base64?: unknown }) => Buffer.from(String(v.base64 ?? "").replace(/^data:[^,]{0,100};base64,/, ""), "base64");
+  const gabung = (teks: string, label: string) => [teks, label].filter(Boolean).join("\n");
+  if (i.gambar) return { teks: gabung(cap(i.gambar.caption), "[Foto]"), media: [{ jenis: "foto", mime: String(i.gambar.mime), data: isi(i.gambar) }] };
+  if (i.video) return { teks: gabung(cap(i.video.caption), "[Video]"), media: [{ jenis: "video", mime: String(i.video.mime), data: isi(i.video) }] };
+  if (i.suara) return { teks: gabung(t, "[Pesan suara]"), media: [{ jenis: "suara", mime: String(i.suara.mime), data: isi(i.suara) }] };
+  if (i.lokasi) return { teks: teksLokasi(lokasiDari(i.lokasi)), media: null };
+  if (i.dokumen) {
+    const nama = String(i.dokumen.nama ?? i.dokumen.filename ?? "berkas").trim().slice(0, 200);
+    return { teks: gabung(cap(i.dokumen.caption), `[Dokumen "${nama}"]`), media: [{ jenis: "dokumen", mime: mimeDokumen(nama, i.dokumen.mime), nama, data: i.dokumen.buffer ?? isi(i.dokumen) }] };
+  }
+  return { teks: t, media: null };
+}
+
 /** Validasi + anti-blokir + simpan ke antrean (status 'antre'). */
 export async function masukkanPesan(i: IsianPesan): Promise<PesanKeluar> {
   const tujuan = rapikanTujuanWa(String(i.ke ?? ""));
@@ -136,7 +184,9 @@ export async function masukkanPesan(i: IsianPesan): Promise<PesanKeluar> {
     );
   const { ke, grup } = tujuan;
   const templat = await templatDari(i);
-  if (templat && (grup || i.teks || i.gambar || i.dokumen)) throw new AntreanError("isian_tidak_sah", "Pesan template tidak bisa digabung dengan `teks`, `gambar`, atau `dokumen`, dan tidak bisa dikirim ke grup.");
+  const isiKhusus = [i.gambar, i.dokumen, i.video, i.suara, i.lokasi].filter(Boolean).length;
+  if (isiKhusus > 1) throw new AntreanError("isian_tidak_sah", "Pilih salah satu per pesan: `gambar`, `dokumen`, `video`, `suara`, atau `lokasi`.");
+  if (templat && (grup || i.teks || isiKhusus)) throw new AntreanError("isian_tidak_sah", "Pesan template tidak bisa digabung dengan `teks`, `gambar`, atau `dokumen`, dan tidak bisa dikirim ke grup.");
   const teks = templat ? templat.teks : typeof i.teks === "string" ? i.teks.replace(/\u0000/g, "").trim() : "";
   if (teks.length > MAKS_TEKS) throw new AntreanError("isian_tidak_sah", `Teks pesan maksimal ${MAKS_TEKS} karakter.`);
   let gambar: { data: string; mime: string; caption: string } | null = null;
@@ -151,7 +201,6 @@ export async function masukkanPesan(i: IsianPesan): Promise<PesanKeluar> {
   let dokumenBuf: Buffer | null = null;
   let dokumenMeta: { nama: string; mime: string; caption: string } | null = null;
   if (i.dokumen) {
-    if (gambar) throw new AntreanError("isian_tidak_sah", "Pilih salah satu: `gambar` atau `dokumen` dalam satu pesan.");
     const nama = String(i.dokumen.nama ?? i.dokumen.filename ?? "")
       .replace(/[\u0000-\u001f/\\]/g, "_")
       .trim()
@@ -173,7 +222,23 @@ export async function masukkanPesan(i: IsianPesan): Promise<PesanKeluar> {
     const caption = typeof i.dokumen.caption === "string" ? i.dokumen.caption.trim().slice(0, 1024) : "";
     dokumenMeta = { nama, mime, caption };
   }
-  if (!teks && !gambar && !dokumenMeta) throw new AntreanError("isian_tidak_sah", "Isi `teks`, `gambar`, atau `dokumen`.");
+  // Video & suara memakai berkas antre yang sama dengan dokumen (isi biner di disk, bukan di baris jsonb).
+  let mediaMeta: { jenis: "video" | "suara"; mime: string; caption: string } | null = null;
+  if (i.video) {
+    const v = isiBase64("video", i.video, MIME_VIDEO, MAKS_VIDEO_BYTE);
+    dokumenBuf = v.buf;
+    mediaMeta = { jenis: "video", mime: v.mime, caption: typeof i.video.caption === "string" ? i.video.caption.trim().slice(0, 1024) : "" };
+  } else if (i.suara) {
+    const v = isiBase64("suara", i.suara, MIME_SUARA, MAKS_VIDEO_BYTE);
+    dokumenBuf = v.buf;
+    mediaMeta = { jenis: "suara", mime: v.mime, caption: "" };
+  }
+  const lokasi = i.lokasi ? lokasiDari(i.lokasi) : null;
+  if (!teks && !isiKhusus) throw new AntreanError("isian_tidak_sah", "Isi `teks`, `gambar`, `video`, `suara`, `lokasi`, atau `dokumen`.");
+  if (i.nomor.jalur === "resmi" && (mediaMeta?.jenis === "suara" || lokasi)) {
+    const { sambunganSw } = await import("../wa-resmi");
+    if (sambunganSw(i.nomor.id)) throw new AntreanError("isian_tidak_sah", "`suara` dan `lokasi` tidak tersedia di nomor resmi SendWia.");
+  }
   // Sandbox: wajib sudah memverifikasi nomor penguji; nomor pribadi dibatasi ke nomor penguji, grup WhatsApp (@g.us) diizinkan untuk pengujian.
   if (sandboxAktif()) {
     if (!nomorUji()) throw new AntreanError("nomor_penguji_belum_ada", "Sandbox: daftarkan nomor penguji dulu di portal Developer (kirim WA berisi UJI <kode> ke nomor bot).");
@@ -201,16 +266,19 @@ export async function masukkanPesan(i: IsianPesan): Promise<PesanKeluar> {
       }
     }
     // Berkas dokumen (hingga 100 MB) disimpan biner di disk sementara selama antre supaya baris jsonb PostgreSQL tetap kecil & cepat.
-    const dokumen = dokumenBuf && dokumenMeta ? { ...dokumenMeta, berkas: await simpanBerkasAntre(dokumenBuf) } : null;
+    const berkas = dokumenBuf ? await simpanBerkasAntre(dokumenBuf) : null;
+    const dokumen = berkas && dokumenMeta ? { ...dokumenMeta, berkas } : null;
+    const media = berkas && mediaMeta ? { ...mediaMeta, berkas } : null;
+    const lain = { ...(media ? { media } : {}), ...(lokasi ? { lokasi } : {}), ...(i.kutip ? { kutip: i.kutip } : {}), ...(i.dicatat ? { dicatat: true } : {}) };
     try {
       const [r] = await tx<PesanKeluar[]>`
         INSERT INTO pesan_keluar (number_id, ke, isi, kontak_baru, dibuat, berubah)
-        VALUES (${i.nomor.id}, ${ke}, ${tx.json({ teks, gambar, dokumen, ...(templat ? { templat: templat.t } : {}) } as never)}, ${baru}, ${kini}, ${kini})
+        VALUES (${i.nomor.id}, ${ke}, ${tx.json({ teks, gambar, dokumen, ...(templat ? { templat: templat.t } : {}), ...lain } as never)}, ${baru}, ${kini}, ${kini})
         RETURNING id, number_id, ke, status, alasan, dibuat, berubah`;
       setImmediate(() => void putaranAntrean().catch(() => {}));
       return r;
     } catch (e) {
-      await hapusBerkasAntre(dokumen?.berkas);
+      await hapusBerkasAntre(berkas);
       throw e;
     }
   });
@@ -262,7 +330,7 @@ export async function putaranAntrean(): Promise<number> {
     // Yang menunggu terlalu lama: gagal (beri tahu developer lewat webhook) dan bersihkan berkas sementara.
     const basi = await sql<{ id: number; number_id: number; berkas: string | null }[]>`
       UPDATE pesan_keluar SET status = 'gagal', alasan = 'tidak terkirim dalam 24 jam (nomor tidak terhubung / layanan nonaktif)', berubah = ${kini}, isi = isi - 'dokumen' - 'gambar'
-       WHERE status = 'antre' AND dibuat < ${kini - UMUR_ANTRE_MAKS} RETURNING id, number_id, isi->'dokumen'->>'berkas' AS berkas`;
+       WHERE status = 'antre' AND dibuat < ${kini - UMUR_ANTRE_MAKS} RETURNING id, number_id, COALESCE(isi->'dokumen'->>'berkas', isi->'media'->>'berkas') AS berkas`;
     for (const b of basi) {
       await hapusBerkasAntre(b.berkas);
       void antrekanEvent("pesan.status", b.number_id, { id_pesan: String(b.id), status: "gagal" });
@@ -297,6 +365,10 @@ async function kirimBerikut(numberId: number): Promise<boolean> {
         gambar: { data: string; mime: string; caption: string } | null;
         dokumen?: { berkas?: string; data?: string; nama: string; mime: string; caption: string } | null;
         templat?: TemplatKirim;
+        media?: { jenis: "video" | "suara"; mime: string; caption: string; berkas: string };
+        lokasi?: LokasiKirim;
+        kutip?: { id: string; dariSaya: boolean; teks: string };
+        dicatat?: boolean;
       };
     }[]>`
       SELECT id, ke, isi FROM pesan_keluar WHERE number_id = ${numberId} AND status = 'antre' ORDER BY id LIMIT 1`;
@@ -307,6 +379,9 @@ async function kirimBerikut(numberId: number): Promise<boolean> {
     st.berikut.set(numberId, mulai + (nomor.jalur === "resmi" ? 0 : jedaAcak()));
     try {
       let waId: string;
+      // Yang tampil di histori chat: teks & medianya (kiriman lewat API tidak bergema sebagai pesan dari HP).
+      let label = "";
+      const mediaCatat: MediaCatat[] = [];
       if (p.isi.templat) {
         waId = await kirimTemplat(nomor.sesi, alamat, p.isi.templat, tandaiKirimanSistem);
         await sql`UPDATE pesan_keluar SET status = 'terkirim', wa_id = ${waId}, berubah = ${sekarang()} WHERE id = ${p.id}`;
@@ -323,26 +398,47 @@ async function kirimBerikut(numberId: number): Promise<boolean> {
           p.isi.dokumen.caption || p.isi.teks,
           tandaiKirimanSistem,
         );
+        label = `[Dokumen "${p.isi.dokumen.nama}"]`;
+        mediaCatat.push({ jenis: "dokumen", mime: p.isi.dokumen.mime, nama: p.isi.dokumen.nama, data: buf });
         // Data berkas di disk & DB tidak perlu disimpan lagi setelah terkirim.
         await hapusBerkasAntre(p.isi.dokumen.berkas);
         await sql`UPDATE pesan_keluar SET status = 'terkirim', wa_id = ${waId}, berubah = ${sekarang()}, isi = isi - 'dokumen' WHERE id = ${p.id}`;
+      } else if (p.isi.media) {
+        const m = p.isi.media;
+        const buf = await readFile(path.join(dirMedia(), m.berkas));
+        waId = m.jenis === "video" ? await kirimVideo(nomor.sesi, alamat, buf, m.mime, m.caption || p.isi.teks, tandaiKirimanSistem) : await kirimSuara(nomor.sesi, alamat, buf, m.mime, tandaiKirimanSistem);
+        label = m.jenis === "video" ? "[Video]" : "[Pesan suara]";
+        mediaCatat.push({ jenis: m.jenis, mime: m.mime, data: buf });
+        await hapusBerkasAntre(m.berkas);
+        await sql`UPDATE pesan_keluar SET status = 'terkirim', wa_id = ${waId}, berubah = ${sekarang()}, isi = isi - 'media' WHERE id = ${p.id}`;
+      } else if (p.isi.lokasi) {
+        waId = await kirimLokasi(nomor.sesi, alamat, p.isi.lokasi, tandaiKirimanSistem);
+        label = teksLokasi(p.isi.lokasi);
+        await sql`UPDATE pesan_keluar SET status = 'terkirim', wa_id = ${waId}, berubah = ${sekarang()} WHERE id = ${p.id}`;
       } else if (p.isi.gambar) {
-        waId = await kirimGambar(nomor.sesi, alamat, Buffer.from(p.isi.gambar.data, "base64"), p.isi.gambar.mime, p.isi.gambar.caption || p.isi.teks, tandaiKirimanSistem);
+        const buf = Buffer.from(p.isi.gambar.data, "base64");
+        label = "[Foto]";
+        mediaCatat.push({ jenis: "foto", mime: p.isi.gambar.mime, data: buf });
+        waId = await kirimGambar(nomor.sesi, alamat, buf, p.isi.gambar.mime, p.isi.gambar.caption || p.isi.teks, tandaiKirimanSistem);
         // Data gambar tidak perlu disimpan lagi setelah terkirim.
         await sql`UPDATE pesan_keluar SET status = 'terkirim', wa_id = ${waId}, berubah = ${sekarang()}, isi = isi - 'gambar' WHERE id = ${p.id}`;
       } else {
         // Gema kiriman API bukan balasan manusia: AI tidak dijeda di chat ini.
-        waId = await kirimTeks(nomor.sesi, alamat, p.isi.teks, tandaiKirimanSistem);
+        const k = p.isi.kutip;
+        waId = await kirimTeks(nomor.sesi, alamat, p.isi.teks, tandaiKirimanSistem, k ? ({ key: { remoteJid: alamat, id: k.id, fromMe: k.dariSaya }, message: { conversation: k.teks } } as never) : null);
         await sql`UPDATE pesan_keluar SET status = 'terkirim', wa_id = ${waId}, berubah = ${sekarang()} WHERE id = ${p.id}`;
       }
-      // Jalur resmi tidak punya gema kiriman: isinya dicatat di histori supaya AI tahu apa yang sedang dibalas pelanggan.
-      if (nomor.jalur === "resmi" && !p.ke.endsWith("@g.us") && p.isi.teks) catatKirimanAwal({ numberId, sesi: nomor.sesi, telepon: p.ke, nama: null, teks: p.isi.teks, waId });
+      // Kiriman API tidak bergema: dicatat di histori supaya terlihat di dashboard dan AI tahu apa yang sedang dibalas
+      // pelanggan. Chat nomor QR memakai LID bila dikenal, sama dengan pesan masuknya.
+      const teksCatat = [p.isi.gambar?.caption || p.isi.dokumen?.caption || p.isi.media?.caption || p.isi.teks, label].filter(Boolean).join("\n");
+      if (!p.isi.dicatat && !p.ke.endsWith("@g.us") && teksCatat)
+        catatKirimanAwal({ numberId, sesi: nomor.sesi, telepon: p.ke, nama: null, teks: teksCatat, waId, media: mediaCatat, idChat: nomor.jalur === "resmi" ? undefined : await idChatTelepon(nomor.sesi, p.ke) });
       void antrekanEvent("pesan.status", numberId, { id_pesan: String(p.id), status: "terkirim" });
       return true;
     } catch (e) {
       // Nomor terputus di tengah jalan: biarkan menunggu (berkas di disk tetap utuh). Galat lain: gagal dengan alasannya.
       if (e instanceof WaError && /tidak terhubung/i.test(e.message)) return false;
-      await hapusBerkasAntre(p.isi.dokumen?.berkas);
+      await hapusBerkasAntre(p.isi.dokumen?.berkas ?? p.isi.media?.berkas);
       const alasan = (e instanceof Error ? e.message : String(e)).slice(0, 300);
       await sql`UPDATE pesan_keluar SET status = 'gagal', alasan = ${alasan}, berubah = ${sekarang()}, isi = isi - 'dokumen' - 'gambar' WHERE id = ${p.id}`;
       void antrekanEvent("pesan.status", numberId, { id_pesan: String(p.id), status: "gagal" });
