@@ -133,14 +133,14 @@ export function KartuKirim({ awal, hari, antre, rem, tahan, saldo, halangan }: {
   return (
     <section>
       <JudulBagian
-        judul="Kirim otomatis"
-        teks={halangan ?? "Leads di antrean disapa satu per satu dengan jeda acak 1 sampai 3 menit."}
+        judul="Kirim antrean"
+        teks={halangan ?? "Leads yang Anda antrekan disapa satu per satu dengan jeda acak 1 sampai 3 menit. Yang dicari otomatis punya sakelar sendiri di tab Leads."}
         aksi={
         <button
           type="button"
           role="switch"
           aria-checked={nyala}
-          aria-label="Kirim otomatis"
+          aria-label="Kirim antrean"
           disabled={sibuk || (!nyala && !!halangan)}
           onClick={() => (nyala ? simpan({ ...tersimpan, aktif: false }) : setYakin(true))}
           className={`relative h-[34px] w-[60px] shrink-0 rounded-full transition-colors before:absolute before:-inset-2 disabled:opacity-60 ${nyala ? "bg-accent" : "bg-line-strong"}`}

@@ -218,6 +218,8 @@ await cek("template diajukan dengan contoh, tombol & footer; baru bisa dipakai s
 
 console.log("\n== Pengiriman & balasan ==");
 const boleh = () => (globalThis.__leads.kirimPada = 0);
+/** Hanya template: jawaban AI atas chat dari uji sebelumnya bisa menyusul kapan saja. */
+const pembuka = () => sw.kiriman.filter((k) => k.type !== "text");
 await cek("di luar jam kirim dan antrean kosong: tidak ada yang terkirim", async () => {
   boleh();
   assert.equal(await L.putaranKirim(20), false);
@@ -393,7 +395,7 @@ await cek("pengingat: sekali saja, hanya ke yang sudah menerima dan belum membal
 await cek("batas harian dan rem otomatis", async () => {
   await L.simpanSetelanLeads({ ...NYALA, batasHari: 1 });
   await L.ubahLeads("antre", null, { ...TANPA, status: "baru" });
-  const n = sw.kiriman.length;
+  const n = pembuka().length;
   boleh();
   assert.equal(await L.putaranKirim(10), false);
   assert.match((await L.statusKirim()).tahan, /Batas 1 pesan/);
@@ -404,8 +406,152 @@ await cek("batas harian dan rem otomatis", async () => {
   const s = await L.statusKirim();
   assert.equal(s.setelan.aktif, false);
   assert.match(s.rem, /gagal dalam 24 jam/);
-  assert.equal(sw.kiriman.length, n);
+  assert.equal(pembuka().length, n);
   await L.simpanSetelanLeads(NYALA);
+  assert.equal(await L.remLeads(), null);
+});
+
+console.log("\n== Cari & tawarkan otomatis ==");
+const O = await lib("src/lib/leads/otomatis.ts");
+const { KOTA } = await lib("src/lib/leads/maps.ts");
+const { awalHariWib } = await lib("src/lib/crm-def.ts");
+const HP = (n) => `+62 819-${String(Math.floor(n / 10000)).padStart(4, "0")}-${String(n % 10000).padStart(4, "0")}`;
+const cariOto = (acak) => (O.segeraOtomatis(), O.putaranOtomatis(10, acak));
+const oto = () => sql`SELECT l.* FROM leads l JOIN lead_cari c ON c.id = l.cari_id WHERE c.otomatis ORDER BY l.id`;
+await cek("skor: ramai & tanpa website paling cocok; sepi, rating jelek, dan jaringan nasional tidak ditawari", () => {
+  const u = { nama: "Klinik Cantika", kategori: "Klinik", website: null, rating: 4.7, ulasan: 210 };
+  const s = (x) => D.skorCocok({ ...u, ...x });
+  assert.ok(s({}) > s({ website: "https://klinikcantika.co.id" }) && s({}) > s({ ulasan: 20 }) && s({}) > s({ ulasan: 9000 }) && s({}) > s({ rating: 4 }));
+  assert.equal(s({ website: "https://www.instagram.com/cantika" }), s({}));
+  assert.equal(s({ website: "https://wa.me/62812" }), s({}));
+  assert.ok(!D.tanpaWebsite("https://swa.me.co.id/") && !D.tanpaWebsite("https://optiks.id/"));
+  for (const x of [{ ulasan: 3 }, { rating: 3.2 }, { rating: null }, { nama: "Puskesmas Coblong" }, { nama: "Alfamart Dago" }, { nama: "SDN 1 Bandung" }]) assert.equal(s(x), null, JSON.stringify(x));
+  assert.equal(new Set(D.JENIS_USAHA.map((j) => j.kode)).size, D.JENIS_USAHA.length);
+});
+await cek("sasaran setahun: semua jenis usaha & semua daerah kebagian, tiga daerah berbeda per hari, kota tidak berulang", () => {
+  let x = 7;
+  const acak = () => (x = (x * 48271) % 2147483647) / 2147483647;
+  const awal0 = awalHariWib(sekarang());
+  let riwayat = [];
+  const daerah = {}, jenis = {}, kota = new Set();
+  let ulang = 0;
+  for (let h = 0; h < 365; h++) {
+    const awal = awal0 + h * 86400;
+    riwayat = riwayat.filter((r) => r.dibuat >= awal - 30 * 86400);
+    const hari = [];
+    for (let i = 0; i < 3; i++) {
+      const s = O.pilihSasaran(riwayat, awal, acak);
+      if (riwayat.some((r) => r.kota === s.kota.nama) && s.daerah !== "Maluku & Papua") ulang++;
+      riwayat.push({ jenis: s.jenis.kode, kota: s.kota.nama, dibuat: awal + 3600 });
+      hari.push(s.daerah);
+      daerah[s.daerah] = (daerah[s.daerah] ?? 0) + 1;
+      jenis[s.jenis.kode] = (jenis[s.jenis.kode] ?? 0) + 1;
+      kota.add(s.kota.nama);
+    }
+    assert.equal(new Set(hari).size, 3);
+  }
+  console.log(`        ${JSON.stringify(daerah)}; ${kota.size} dari ${KOTA.length} kota; jenis ${Math.min(...Object.values(jenis))}-${Math.max(...Object.values(jenis))}x; kota berulang <30 hari: ${ulang}`);
+  assert.equal(Object.keys(daerah).length, 6);
+  assert.equal(Object.keys(jenis).length, D.JENIS_USAHA.length);
+  assert.ok(ulang < 365 * 3 * 0.1, `${ulang}`);
+  const d = (n) => O.daerahKota(KOTA.find((k) => k.nama === n));
+  for (const [n, y] of [["Jakarta", "Jawa"], ["Serang", "Jawa"], ["Cilegon", "Jawa"], ["Banyuwangi", "Jawa"], ["Sumenep", "Jawa"], ["Bandar Lampung", "Sumatra"], ["Pangkalpinang", "Sumatra"], ["Tanjung Pandan", "Sumatra"], ["Pontianak", "Kalimantan"], ["Balikpapan", "Kalimantan"], ["Makassar", "Sulawesi"], ["Manado", "Sulawesi"], ["Denpasar", "Bali & Nusa Tenggara"], ["Kupang", "Bali & Nusa Tenggara"], ["Ambon", "Maluku & Papua"], ["Jayapura", "Maluku & Papua"]]) assert.equal(d(n), y, n);
+});
+let nomorUrut = 0;
+/** Google tiruan: usaha sepi di urutan pertama, yang paling cocok di tengah, dan satu yang alamatnya di kota lain. */
+const jawabCocok = (j) => {
+  const kota = j.textQuery.split(" di ").at(-1);
+  const k = ++nomorUrut;
+  const alamat = `Jl. A, Kota ${kota}, Indonesia`;
+  return { places: [
+    tempat(`sepi${k}`, HP(k * 10 + 1), { formattedAddress: alamat, userRatingCount: 2 }),
+    tempat(`web${k}`, HP(k * 10 + 2), { formattedAddress: alamat, websiteUri: "https://usaha.co.id" }),
+    tempat(`cocok${k}`, HP(k * 10 + 3), { formattedAddress: alamat }),
+    tempat(`jauh${k}`, HP(k * 10 + 4), { formattedAddress: "Jl. B, Negeri Antah", userRatingCount: 300, rating: 5 }),
+  ] };
+};
+await cek("tepat 3 usaha paling cocok per hari dari 3 kota; antrean manual tidak ikut terkirim", async () => {
+  await sql`UPDATE leads SET kirim_pada = kirim_pada - 10 * 86400 WHERE kirim_pada IS NOT NULL`;
+  await L.simpanSetelanLeads({ aktif: false, otomatis: true, jumlahOtomatis: 3 });
+  const [manual] = await sql`SELECT COUNT(*)::int AS n FROM leads WHERE status = 'antre'`;
+  assert.ok(manual.n > 0);
+  maps.jawab = jawabCocok;
+  O.segeraOtomatis();
+  assert.equal(await O.putaranOtomatis(8), 0, "sebelum jam kirim");
+  const p = maps.permintaan.length;
+  assert.equal(await cariOto(), 3);
+  assert.equal(maps.permintaan.length - p, 3);
+  const b = await oto();
+  assert.ok(b.every((l) => l.place_id.startsWith("cocok") && l.status === "antre"));
+  assert.deepEqual([new Set(b.map((l) => l.kota)).size, new Set(b.map((l) => l.jenis)).size], [3, 3]);
+  assert.equal(await cariOto(), 0, "putaran berikutnya di hari yang sama");
+  const n = pembuka().length;
+  for (let i = 0; i < 6; i++) boleh(), await L.putaranKirim(10);
+  assert.deepEqual(pembuka().slice(n).map((k) => k.to).sort(), b.map((l) => l.telepon).sort());
+  assert.equal((await sql`SELECT COUNT(*)::int AS n FROM leads WHERE status = 'antre'`)[0].n, manual.n);
+  assert.equal(await cariOto(), 0, "setelah semuanya terkirim");
+  assert.equal((await L.pencarianTerakhir()).some((x) => x.maks === 1), false);
+  const o = await O.statusOtomatis();
+  assert.deepEqual([o.hariIni.length, o.disapa], [3, 3]);
+});
+await cek("yang gagal diganti usaha lain, paling banyak sebanyak target", async () => {
+  await sql`UPDATE leads SET status = 'gagal' WHERE id = ${(await oto())[0].id}`;
+  assert.equal(await cariOto(), 1);
+  assert.equal((await O.statusOtomatis()).hariIni.length, 3);
+  await sql`UPDATE leads l SET status = 'gagal', kirim_pada = ${sekarang()} FROM lead_cari c WHERE c.id = l.cari_id AND c.otomatis`;
+  assert.equal(await cariOto(), 2, "4 gagal: tinggal 2 dari batas 6");
+  await sql`UPDATE leads l SET status = 'gagal', kirim_pada = ${sekarang()} FROM lead_cari c WHERE c.id = l.cari_id AND c.otomatis`;
+  assert.equal(await cariOto(), 0);
+});
+await cek("besoknya: sisa antrean kemarin ikut dihitung, yang sudah berhubungan tidak dipilih", async () => {
+  await sql`UPDATE leads l SET kirim_pada = kirim_pada - 86400, disapa_pada = disapa_pada - 86400 FROM lead_cari c WHERE c.id = l.cari_id AND c.otomatis`;
+  await sql`UPDATE lead_cari SET dibuat = dibuat - 86400 WHERE otomatis`;
+  await sql`UPDATE leads SET status = 'antre', kirim_n = 0, disapa_pada = NULL, kirim_pada = NULL WHERE id = ${(await oto()).at(-1).id}`;
+  const k = nomorUrut + 1;
+  await sql`UPDATE users SET telepon = ${D.nomorHp(HP(k * 10 + 3))} WHERE id = ${admin.id}`;
+  assert.equal(await cariOto(), 2);
+  const b = (await oto()).slice(-2);
+  assert.equal(b[0].place_id, `web${k}`, "pilihan kedua dipakai karena yang pertama sudah pengguna");
+});
+await cek("tidak ada yang cocok: berhenti di jatah harian; Google galat: tidak diulang-ulang", async () => {
+  await sql`DELETE FROM leads WHERE status = 'antre' AND cari_id IN (SELECT id FROM lead_cari WHERE otomatis)`;
+  maps.jawab = () => ({ places: [] });
+  assert.equal(await cariOto(), 0);
+  assert.equal((await sql`SELECT SUM(permintaan)::int AS n FROM lead_cari WHERE otomatis AND dibuat >= ${awalHariWib(sekarang())}`)[0].n, 15);
+  const p = maps.permintaan.length;
+  await cariOto();
+  assert.equal(maps.permintaan.length, p);
+  await sql`UPDATE lead_cari SET dibuat = dibuat - 86400 WHERE otomatis`;
+  maps.galat = [403, "PERMISSION_DENIED"];
+  assert.equal(await cariOto(), 0);
+  assert.equal(await O.putaranOtomatis(10), 0);
+  assert.equal(maps.permintaan.length, p + 1);
+  maps.galat = null;
+});
+await cek("form pengiriman dan sakelar otomatis tidak saling menimpa; mati = tidak mencari", async () => {
+  await L.simpanSetelanLeads({ otomatis: false, jumlahOtomatis: 5 });
+  await L.simpanSetelanLeads({ aktif: false, batasHari: 9, jamMulai: 9, jamAkhir: 17, pengingat: false });
+  const s = await L.setelanLeads();
+  assert.deepEqual([s.otomatis, s.jumlahOtomatis, s.batasHari], [false, 5, 9]);
+  const p = maps.permintaan.length;
+  assert.equal(await cariOto(), 0);
+  assert.equal(maps.permintaan.length, p);
+  assert.deepEqual([D.uraiSetelan({}).otomatis, D.uraiSetelan({}).jumlahOtomatis, D.uraiSetelan({}).aktif, D.uraiSetelan({ jumlahOtomatis: 99 }).jumlahOtomatis], [true, 3, false, 3]);
+});
+await cek("rem: banyak yang menolak dalam 7 hari mematikan otomatis walau per harinya sedikit", async () => {
+  await L.simpanSetelanLeads({ otomatis: true, jumlahOtomatis: 3 });
+  await sql`DELETE FROM settings WHERE kunci = 'leads_rem'`;
+  await setSetting("leads_rem", "");
+  const [c] = await sql`SELECT id FROM lead_cari WHERE otomatis LIMIT 1`;
+  await sql`INSERT INTO leads (place_id, cari_id, nama, telepon, status, kirim_n, kirim_pada, disapa_pada, dibuat)
+    SELECT 'rem' || i, ${c.id}, 'R' || i, '62898' || lpad(i::text, 8, '0'), CASE WHEN i <= 12 THEN 'stop' ELSE 'terkirim' END, 1, ${sekarang()} - 86400 - i * 20000, ${sekarang()} - 86400 - i * 20000, 1 FROM generate_series(1, 20) i`;
+  boleh();
+  assert.equal(await L.putaranKirim(10), false);
+  const s = await L.statusKirim();
+  assert.equal(s.setelan.otomatis, false);
+  assert.match(s.rem, /7 hari/);
+  await sql`DELETE FROM leads WHERE place_id LIKE 'rem%'`;
+  await L.simpanSetelanLeads({ otomatis: true });
   assert.equal(await L.remLeads(), null);
 });
 
@@ -430,6 +576,9 @@ await cek("daftar, saringan, dan calon berikutnya memakai indeks", async () => {
   await ukur("saring dibalas", () => L.daftarLeads({ ...TANPA, status: "dibalas" }), 25);
   await ukur("cari teks tanpa hasil (terburuk)", () => L.daftarLeads({ ...TANPA, cari: "tidakada" }), 150);
   await ukur("ringkasan", () => L.ringkasanLeads(), 60);
+  await ukur("status otomatis", () => O.statusOtomatis(), 25);
+  await L.simpanSetelanLeads({ aktif: false, otomatis: true });
+  await ukur("putaran kirim tanpa lead otomatis (antrean manual 7.500)", () => (boleh(), L.putaranKirim(10)), 40);
   const rencana = JSON.stringify(await sql`EXPLAIN SELECT id FROM leads l WHERE l.status = 'antre' ORDER BY l.antre_pada, l.id LIMIT 1 FOR UPDATE OF l SKIP LOCKED`);
   assert.match(rencana, /leads_antre_idx/);
 });

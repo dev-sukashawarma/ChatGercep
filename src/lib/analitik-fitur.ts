@@ -188,6 +188,7 @@ const DAFTAR_FITUR = {
   "admin.leads_cari": "Leads: cari di Google Maps",
   "admin.leads_antre": "Leads: antrekan / lewati leads",
   "admin.leads_setelan": "Leads: ubah pengiriman otomatis",
+  "admin.leads_otomatis": "Leads: ubah cari & tawarkan otomatis",
   "admin.leads_templat": "Leads: ajukan / perbarui template",
   "admin.followup_antre_ulang": "Antrekan ulang follow-up",
   "admin.followup_tulis_ulang": "Tulis ulang pesan follow-up",

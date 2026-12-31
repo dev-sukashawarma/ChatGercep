@@ -5,11 +5,13 @@ import { BarisBatang, KartuGrafik } from "@/components/kartu-grafik";
 import { ArrowRight, Search } from "@/components/ikon";
 import { TautanPanah } from "@/components/pola";
 import { BATAS_GOOGLE_BULAN, INFO_STATUS, type StatusLead, statusLeadSah } from "@/lib/leads/def";
-import { type Saringan, daftarLeads, pakaiGoogle, pencarianTerakhir, ringkasanLeads, setelanLeads } from "@/lib/leads/leads";
+import { type Saringan, daftarLeads, pakaiGoogle, pencarianTerakhir, ringkasanLeads, setelanLeads, statusKirim } from "@/lib/leads/leads";
 import { KOTA, kunciMaps } from "@/lib/leads/maps";
 import { requireStaf } from "@/lib/session";
+import { statusOtomatis } from "@/lib/leads/otomatis";
 import { FormCari } from "./form-cari";
 import { KepalaLeads } from "./kepala-leads";
+import { KartuOtomatis } from "./kartu-otomatis";
 import { PanelLangkah } from "./panel";
 import { TabelLeads } from "./tabel-leads";
 
@@ -19,6 +21,9 @@ export default function HalamanLeads(props: PageProps<"/[lang]/admin/leads">) {
   return (
     <div className="space-y-7">
       <KepalaLeads aktif="leads">Cari usaha di Google Maps, pilih yang cocok, lalu sapa lewat WhatsApp resmi.</KepalaLeads>
+      <Suspense fallback={<div aria-hidden className="h-[262px] animate-denyut rounded-[20px] bg-subtle/60" />}>
+        <Otomatis />
+      </Suspense>
       <Suspense fallback={<div aria-hidden className="h-[294px] animate-denyut rounded-[20px] bg-subtle/60" />}>
         <Cari />
       </Suspense>
@@ -27,6 +32,12 @@ export default function HalamanLeads(props: PageProps<"/[lang]/admin/leads">) {
       </Suspense>
     </div>
   );
+}
+
+async function Otomatis() {
+  await requireStaf();
+  const [o, k] = await Promise.all([statusOtomatis(), statusKirim()]);
+  return <KartuOtomatis key={`${o.setelan.otomatis}|${o.setelan.jumlahOtomatis}`} {...o} rem={k.rem} tahan={k.tahan} siap={!!kunciMaps()} />;
 }
 
 async function Cari() {

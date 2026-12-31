@@ -43,6 +43,7 @@ import { GalatMaps, type UsahaMaps, cariKota, daftarKecamatan, kunciMaps, sapuMa
  *   - Pengaman: bawaan MATI, jam kerja WIB, batas per hari, jarak acak, satu nomor satu pembuka (paling banyak satu
  *     pengingat), pengguna & orang yang pernah chat dilewati, "stop" dihormati selamanya, dan rem otomatis bila banyak
  *     yang gagal atau menolak. Kiriman yang hasilnya tidak pasti tidak pernah diulang.
+ *   - Dua sumber lead: antrean pilihan admin (sakelar `aktif`) dan yang dicari sendiri tiap hari (`otomatis`, otomatis.ts).
  *   - Hemat: putaran tanpa pekerjaan hanya membaca memori.
  */
 export const SUMBER_LEADS = "maps";
@@ -71,6 +72,8 @@ interface Memori {
   galatSambung: string | null;
   /** Id pesan WhatsApp milik leads: status kiriman nomor lain tidak menyentuh database. */
   wa: Set<string> | null;
+  /** Hari (awal hari WIB) terakhir admin diberi tahu saldo habis. */
+  kabarSaldo?: number;
 }
 const g = globalThis as unknown as { __leads?: Memori };
 const m: Memori = (g.__leads ??= { timer: null, mencari: false, adaCari: true, mengirim: false, kirimPada: 0, tahan: null, sambungPada: 0, galatSambung: null, wa: null });
@@ -214,7 +217,7 @@ export interface Pencarian {
 }
 export async function pencarianTerakhir(): Promise<Pencarian[]> {
   const sql = await db();
-  return [...(await sql<Pencarian[]>`SELECT id, kata, kota, kecamatan, maks, status, dilihat, baru, galat, dibuat FROM lead_cari ORDER BY id DESC LIMIT 5`)];
+  return [...(await sql<Pencarian[]>`SELECT id, kata, kota, kecamatan, maks, status, dilihat, baru, galat, dibuat FROM lead_cari WHERE NOT otomatis ORDER BY id DESC LIMIT 5`)];
 }
 
 // ---------- Daftar ----------
@@ -429,9 +432,11 @@ export async function setelanLeads(): Promise<SetelanLeads> {
     return uraiSetelan(null);
   }
 }
-export async function simpanSetelanLeads(s: SetelanLeads): Promise<SetelanLeads> {
-  const baru = uraiSetelan(s);
-  if (baru.aktif) {
+/** Hanya yang disebut yang berubah: form pengiriman dan sakelar otomatis tidak saling menimpa. */
+export async function simpanSetelanLeads(s: Partial<SetelanLeads>): Promise<SetelanLeads> {
+  const lama = await setelanLeads();
+  const baru = uraiSetelan({ ...lama, ...s });
+  if ((s.aktif && baru.aktif) || (s.otomatis && baru.otomatis)) {
     const k = await kesiapanLeads();
     if (!k.resmi) throw new PenggunaError("Nomor WhatsApp resmi belum tersambung.");
     if (!KODE_PEMBUKA.some((x) => k.templat[x]?.status === "APPROVED")) throw new PenggunaError("Belum ada pesan pembuka yang disetujui Meta.");
@@ -469,15 +474,21 @@ async function hariIni(): Promise<Hari> {
     SELECT COUNT(*)::int AS terkirim, COUNT(*) FILTER (WHERE balas_pada >= kirim_pada)::int AS dibalas FROM leads WHERE kirim_pada >= ${awalHariWib(sekarang())}`;
   return r;
 }
+/** Pencarian otomatis hanya beberapa pesan sehari, jadi dinilai dari tujuh hari terakhir. */
 async function periksaRem(): Promise<string | null> {
   const sql = await db();
   const { lepas = 0 } = await bacaRem();
-  const [r] = await sql<{ n: number; gagal: number; tolak: number }[]>`
-    SELECT COUNT(*)::int AS n, COUNT(*) FILTER (WHERE status = 'gagal')::int AS gagal, COUNT(*) FILTER (WHERE status = 'stop')::int AS tolak
-      FROM leads WHERE kirim_pada > ${Math.max(sekarang() - 86400, lepas)}`;
-  if (r.n < REM_MIN) return null;
-  if (r.gagal / r.n >= REM_GAGAL) return `${r.gagal} dari ${r.n} pesan gagal dalam 24 jam`;
-  if (r.tolak / r.n >= REM_TOLAK) return `${r.tolak} dari ${r.n} penerima minta berhenti dalam 24 jam`;
+  const kini = sekarang();
+  const hitung = sql`COUNT(*)::int AS n, COUNT(*) FILTER (WHERE l.status = 'gagal')::int AS gagal, COUNT(*) FILTER (WHERE l.status = 'stop')::int AS tolak`;
+  const [[hari], [pekan]] = await Promise.all([
+    sql<{ n: number; gagal: number; tolak: number }[]>`SELECT ${hitung} FROM leads l WHERE l.kirim_pada > ${Math.max(kini - 86400, lepas)}`,
+    sql<{ n: number; gagal: number; tolak: number }[]>`SELECT ${hitung} FROM leads l JOIN lead_cari c ON c.id = l.cari_id AND c.otomatis WHERE l.kirim_pada > ${Math.max(kini - 7 * 86400, lepas)}`,
+  ]);
+  for (const [r, lama] of [[hari, "24 jam"], [pekan, "7 hari"]] as const) {
+    if (r.n < REM_MIN) continue;
+    if (r.gagal / r.n >= REM_GAGAL) return `${r.gagal} dari ${r.n} pesan gagal dalam ${lama}`;
+    if (r.tolak / r.n >= REM_TOLAK) return `${r.tolak} dari ${r.n} penerima minta berhenti dalam ${lama}`;
+  }
   return null;
 }
 
@@ -489,10 +500,10 @@ export interface StatusKirim {
 }
 export async function statusKirim(): Promise<StatusKirim> {
   const [setelan, hari, rem] = await Promise.all([setelanLeads(), hariIni(), remLeads()]);
-  return { setelan, hari, rem, tahan: setelan.aktif ? m.tahan : null };
+  return { setelan, hari, rem, tahan: setelan.aktif || setelan.otomatis ? m.tahan : null };
 }
 
-const jamWib = (): number => new Date(Date.now() + 7 * 3600_000).getUTCHours();
+export const jamWib = (): number => new Date(Date.now() + 7 * 3600_000).getUTCHours();
 const tahan = (alasan: string | null, ms = 0): false => {
   m.tahan = alasan;
   if (ms) m.kirimPada = Date.now() + ms;
@@ -521,14 +532,14 @@ export async function putaranKirim(jam = jamWib()): Promise<boolean> {
   m.mengirim = true;
   try {
     const s = await setelanLeads();
-    if (!s.aktif) return tahan(null);
+    if (!s.aktif && !s.otomatis) return tahan(null);
     if (jam < s.jamMulai || jam >= s.jamAkhir) return tahan(`Di luar jam kirim (${s.jamMulai}.00–${s.jamAkhir}.00 WIB)`);
     const n = await nomorLeads();
     if (!n || jalurSesi(n.sesi) !== "resmi") return tahan("Nomor WhatsApp resmi belum tersambung", 5 * 60_000);
     if (!n.bot_aktif) return tahan(`Balasan AI di ${n.label} sedang mati`, 5 * 60_000);
     const [h, rem] = await Promise.all([hariIni(), periksaRem()]);
     if (rem) {
-      await setSetting(KUNCI, JSON.stringify({ ...s, aktif: false }));
+      await setSetting(KUNCI, JSON.stringify({ ...s, aktif: false, otomatis: false }));
       await setSetting(KUNCI_REM, JSON.stringify({ pada: sekarang(), alasan: rem }));
       await kirimNotifAdmin({
         jenis: "admin_crm",
@@ -539,7 +550,7 @@ export async function putaranKirim(jam = jamWib()): Promise<boolean> {
       return tahan(null);
     }
     if (h.terkirim >= s.batasHari) return tahan(`Batas ${s.batasHari} pesan hari ini tercapai`);
-    const ambil = await ambilLead(n, s.pengingat);
+    const ambil = await ambilLead(n, s);
     if (!ambil) return tahan(null, 60_000);
     return await kirimSatu(n, ambil);
   } catch (e) {
@@ -550,18 +561,26 @@ export async function putaranKirim(jam = jamWib()): Promise<boolean> {
   }
 }
 
-/** Lead berikutnya. Yang sudah pengguna, pernah chat CS, atau pernah menolak dilewati di query yang sama. */
-async function ambilLead(n: Nomor, pengingat: boolean): Promise<LeadKirim | null> {
+/**
+ * Lead berikutnya: yang dicari otomatis didahulukan, lalu antrean pilihan admin bila sakelarnya menyala. Yang sudah
+ * pengguna, pernah chat CS, atau pernah menolak dilewati di query yang sama.
+ */
+async function ambilLead(n: Nomor, s: SetelanLeads): Promise<LeadKirim | null> {
   return transaksi(async (tx) => {
     const kini = sekarang();
-    for (let i = 0; i < 20; i++) {
+    const hanyaOtomatis = tx`AND EXISTS (SELECT 1 FROM lead_cari c WHERE c.id = l.cari_id AND c.otomatis)`;
+    const giliran = [...(s.otomatis ? [true] : []), ...(s.aktif ? [false] : [])];
+    for (let i = 0; i < 20 && giliran.length; i++) {
       const [l] = await tx<(LeadKirim & { alasan: string | null })[]>`
         SELECT l.id, l.nama, l.kategori, l.jenis, l.kota, l.telepon, l.kirim_n, l.kirim_pada, l.rating, l.ulasan,
                CASE WHEN EXISTS (SELECT 1 FROM users WHERE telepon = l.telepon) OR EXISTS (SELECT 1 FROM numbers WHERE wa_id = l.telepon OR teruskan_ke = l.telepon) THEN 'Sudah pengguna ChatGerCep'
                     WHEN EXISTS (SELECT 1 FROM percakapan WHERE number_id = ${n.id} AND telepon = l.telepon) THEN 'Pernah chat dengan CS'
                     WHEN EXISTS (SELECT 1 FROM crm_wa_chat WHERE telepon = l.telepon) THEN 'Sudah ada di CRM' END AS alasan
-          FROM leads l WHERE l.status = 'antre' ORDER BY l.antre_pada, l.id LIMIT 1 FOR UPDATE OF l SKIP LOCKED`;
-      if (!l) break;
+          FROM leads l WHERE l.status = 'antre' ${giliran[0] ? hanyaOtomatis : tx``} ORDER BY l.antre_pada, l.id LIMIT 1 FOR UPDATE OF l SKIP LOCKED`;
+      if (!l) {
+        giliran.shift();
+        continue;
+      }
       if (l.alasan) {
         await tx`UPDATE leads SET status = 'lewati', antre_pada = NULL, galat = ${l.alasan} WHERE id = ${l.id}`;
         continue;
@@ -569,11 +588,11 @@ async function ambilLead(n: Nomor, pengingat: boolean): Promise<LeadKirim | null
       await tx`UPDATE leads SET status = 'mengirim', kirim_pada = ${kini} WHERE id = ${l.id}`;
       return l;
     }
-    if (!pengingat) return null;
+    if (!s.pengingat) return null;
     const [l] = await tx<LeadKirim[]>`
-      SELECT id, nama, kategori, jenis, kota, telepon, kirim_n, kirim_pada, rating, ulasan FROM leads
+      SELECT id, nama, kategori, jenis, kota, telepon, kirim_n, kirim_pada, rating, ulasan FROM leads l
        WHERE status = 'terkirim' AND kirim_n = 1 AND ack >= 3 AND user_id IS NULL
-         AND NOT EXISTS (SELECT 1 FROM users u WHERE u.telepon = leads.telepon) AND kirim_pada BETWEEN ${kini - 14 * 86400} AND ${kini - JEDA_PENGINGAT_HARI * 86400}
+         AND NOT EXISTS (SELECT 1 FROM users u WHERE u.telepon = l.telepon) AND kirim_pada BETWEEN ${kini - 14 * 86400} AND ${kini - JEDA_PENGINGAT_HARI * 86400} ${s.aktif ? tx`` : hanyaOtomatis}
        ORDER BY kirim_pada LIMIT 1 FOR UPDATE SKIP LOCKED`;
     if (l) await tx`UPDATE leads SET status = 'mengirim', kirim_pada = ${kini} WHERE id = ${l.id}`;
     return l ?? null;
@@ -626,11 +645,26 @@ async function kirimSatu(n: Nomor, l: LeadKirim): Promise<boolean> {
     await batalkanKiriman(n.id, SUMBER_LEADS, id).catch(() => {});
     if (MASALAH_KITA.test(pesan)) {
       await sql`UPDATE leads SET status = ${semula}, kirim_pada = ${l.kirim_pada} WHERE id = ${l.id} AND status = 'mengirim'`;
-      return tahan(pesan, /saldo/i.test(pesan) ? 3600_000 : 15 * 60_000);
+      const saldo = /saldo/i.test(pesan);
+      if (saldo) await kabariSaldo();
+      return tahan(pesan, saldo ? 3600_000 : 15 * 60_000);
     }
     await sql`UPDATE leads SET status = 'gagal', galat = ${pesan}, antre_pada = NULL WHERE id = ${l.id} AND status = 'mengirim'`;
     return tahan(null, JARAK_MS[0]);
   }
+}
+
+/** Pencarian otomatis berjalan tanpa ditunggui, jadi saldo habis diberitahukan (sekali sehari). */
+async function kabariSaldo(): Promise<void> {
+  const hari = awalHariWib(sekarang());
+  if (m.kabarSaldo === hari) return;
+  m.kabarSaldo = hari;
+  await kirimNotifAdmin({
+    jenis: "admin_crm",
+    judul: { id: "Saldo SendWia habis", en: "SendWia balance is empty" },
+    isi: { id: "Penawaran ke leads berhenti dulu dan lanjut sendiri setelah saldo diisi.", en: "Lead messages are paused and resume once you top up." },
+    tautan: "/admin/leads/kirim",
+  });
 }
 
 // ---------- Status kiriman ----------
@@ -662,6 +696,7 @@ export function mulaiLeads(): void {
   m.timer = setInterval(() => {
     void sambungDariServer();
     void jalankanPencarian();
+    void import("./otomatis").then((o) => o.putaranOtomatis());
     void putaranKirim();
   }, PUTARAN_MS);
   m.timer.unref?.();

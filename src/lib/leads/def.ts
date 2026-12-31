@@ -39,6 +39,21 @@ export const JENIS_USAHA: readonly JenisUsaha[] = [
   { kode: "furnitur", label: "Toko furnitur", kueri: "toko furniture", peluang: "calon pembeli yang tanya stok dan harga", tanya: "Meja makan kursi enam ready?", jawab: "Ada beberapa pilihan, kak. Ukuran ruangannya kira-kira berapa? Saya kirim foto yang pas." },
   { kode: "hotel", label: "Hotel & penginapan", kueri: "penginapan", peluang: "tamu yang tanya kamar kosong", tanya: "Malam Minggu masih ada kamar?", jawab: "Saya cek ya, kak. Untuk berapa orang dan berapa malam? Saya kirim foto kamar dan harganya." },
   { kode: "cetak", label: "Percetakan", kueri: "percetakan", peluang: "calon pemesan yang minta harga cetak", tanya: "Cetak brosur 500 lembar berapa hari?", jawab: "Saya bantu hitung, kak. Ukuran dan jenis kertasnya apa? Desainnya sudah siap atau mau dibuatkan?" },
+  { kode: "hewan", label: "Klinik hewan & petshop", kueri: "klinik hewan petshop", peluang: "pemilik hewan yang mau buat janji", tanya: "Kak, vaksin kucing bisa besok?", jawab: "Bisa, kak. Umur kucingnya berapa dan sudah pernah vaksin? Saya bantu pilihkan jam yang kosong." },
+  { kode: "optik", label: "Optik", kueri: "optik kacamata", peluang: "calon pembeli yang tanya harga kacamata", tanya: "Bikin kacamata minus berapa hari jadi?", jawab: "Saya bantu cek ya, kak. Ukuran minusnya sudah ada atau mau periksa dulu di sini?" },
+  { kode: "gym", label: "Gym & studio olahraga", kueri: "gym fitness", peluang: "calon member yang tanya biaya", tanya: "Ada kelas buat pemula?", jawab: "Ada, kak. Lebih pas latihan pagi atau malam? Saya kirim jadwal dan pilihan membernya." },
+  { kode: "spa", label: "Spa & pijat", kueri: "spa pijat", peluang: "pelanggan yang mau booking jadwal", tanya: "Nanti malam masih bisa pijat?", jawab: "Saya cek ya, kak. Untuk berapa orang dan jam berapa? Saya kirim pilihan perawatannya." },
+  { kode: "foto", label: "Studio foto", kueri: "studio foto", peluang: "calon pelanggan yang tanya paket foto", tanya: "Foto keluarga 6 orang ada paketnya?", jawab: "Ada, kak. Rencananya hari apa? Saya kirim pilihan paket dan contoh hasilnya." },
+  { kode: "bangunan", label: "Toko bangunan", kueri: "toko bangunan", peluang: "calon pembeli yang tanya stok dan harga", tanya: "Keramik 60x60 ready?", jawab: "Ada beberapa motif, kak. Luas ruangannya berapa? Saya bantu hitung kebutuhannya." },
+  { kode: "gadget", label: "Toko & servis HP", kueri: "servis hp", peluang: "pelanggan yang tanya biaya servis", tanya: "Ganti LCD bisa ditunggu?", jawab: "Saya cek ya, kak. HP-nya tipe apa? Saya bantu perkirakan biaya dan lama pengerjaannya." },
+  { kode: "bunga", label: "Toko bunga", kueri: "toko bunga florist", peluang: "calon pemesan yang butuh cepat", tanya: "Karangan bunga buat besok pagi bisa?", jawab: "Bisa saya cek, kak. Untuk acara apa dan dikirim ke mana? Saya kirim pilihan modelnya." },
+  { kode: "kue", label: "Toko kue", kueri: "toko kue ulang tahun", peluang: "calon pemesan yang tanya kue custom", tanya: "Kue ulang tahun buat Sabtu masih bisa?", jawab: "Saya cek jadwalnya ya, kak. Untuk berapa orang dan temanya apa? Saya kirim pilihan desainnya." },
+  { kode: "tenda", label: "Sewa alat pesta", kueri: "sewa tenda pesta", peluang: "calon penyewa yang tanya paket", tanya: "Sewa tenda dan 100 kursi ada?", jawab: "Ada, kak. Tanggal dan lokasinya di mana? Saya kirim pilihan paketnya." },
+  { kode: "ac", label: "Servis AC", kueri: "service ac", peluang: "pelanggan yang butuh teknisi hari ini", tanya: "AC tidak dingin, bisa datang hari ini?", jawab: "Saya cek jadwal teknisinya ya, kak. Alamatnya di mana dan AC-nya berapa PK?" },
+  { kode: "pindahan", label: "Jasa pindahan", kueri: "jasa pindahan", peluang: "calon pelanggan yang tanya ongkos", tanya: "Pindahan antar kota bisa Minggu ini?", jawab: "Saya cek jadwalnya, kak. Dari mana ke mana dan barangnya kira-kira apa saja?" },
+  { kode: "konveksi", label: "Konveksi", kueri: "konveksi seragam kaos", peluang: "calon pemesan yang minta harga seragam", tanya: "Kaos komunitas 50 pcs berapa lama?", jawab: "Saya bantu hitung, kak. Bahannya mau apa dan desainnya sudah ada? Saya kirim pilihannya." },
+  { kode: "interior", label: "Interior & kontraktor", kueri: "jasa interior rumah", peluang: "calon klien yang tanya biaya", tanya: "Bikin kitchen set kira-kira berapa?", jawab: "Saya bantu perkirakan, kak. Panjang dapurnya berapa meter? Saya kirim contoh hasil dan bahannya." },
+  { kode: "rias", label: "Rias pengantin", kueri: "make up pengantin mua", peluang: "calon pengantin yang tanya tanggal kosong", tanya: "Tanggal 12 masih kosong, kak?", jawab: "Saya cek jadwalnya ya, kak. Untuk akad, resepsi, atau keduanya? Saya kirim pilihan paketnya." },
 ];
 export const jenisUsaha = (kode: unknown): JenisUsaha | undefined => JENIS_USAHA.find((j) => j.kode === kode);
 
@@ -63,6 +78,26 @@ export function nomorHp(mentah: string | null | undefined): string | null {
 }
 
 export const tautanMaps = (placeId: string, nama: string): string => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(nama)}&query_place_id=${encodeURIComponent(placeId)}`;
+
+// ---------- Kecocokan ----------
+
+/** Kantor pemerintah, sekolah negeri, bank, dan jaringan nasional: chatnya diurus pusat, bukan pemilik usaha. */
+const BUKAN_SASARAN = /\b(puskesmas|rsud|rumah sakit|dinas|kantor (?:desa|camat|lurah|pos)|polres|polsek|samsat|bpjs|kua|sdn?|smpn?|sman?|smkn?|universitas|bank|atm|koperasi|indomaret|alfamart|alfamidi|astra|auto ?2000|honda|toyota|daihatsu|suzuki|mitsubishi|informa|ikea|ace hardware|mitra10|depo bangunan|reddoorz|oyo|optik (?:melawai|seis|tunggal)|ruangguru|ganesha operation|primagama|kimia farma)\b/i;
+/** Tautan yang bukan website sendiri: pelanggannya tetap diarahkan ke chat. */
+const TAUTAN_CHAT = /(?:^|[/.])(?:wa\.me|wa\.link|whatsapp\.com|instagram\.com|facebook\.com|fb\.com|tiktok\.com|linktr\.ee|lynk\.id|s\.id|bit\.ly|shopee\.co\.id|tokopedia\.com|business\.site|blogspot\.com)(?:[/:?]|$)/i;
+export const tanpaWebsite = (website: string | null): boolean => !website || TAUTAN_CHAT.test(website);
+
+/**
+ * Seberapa cocok usaha ini memakai ChatGerCep, 0 sampai 100; null = jangan ditawari. Yang dicari: usaha yang sudah ramai
+ * (banyak yang chat) tapi masih dikelola sendiri, dan belum punya website sehingga pelanggannya bertanya lewat WhatsApp.
+ */
+export function skorCocok(u: { nama: string; kategori: string | null; website: string | null; rating: number | null; ulasan: number | null }): number | null {
+  const ulasan = u.ulasan ?? 0;
+  const rating = u.rating ?? 0;
+  if (ulasan < 15 || rating < 3.8 || BUKAN_SASARAN.test(`${u.nama} ${u.kategori ?? ""}`)) return null;
+  const ramai = ulasan < 30 ? 20 : ulasan <= 800 ? 40 : ulasan <= 2_000 ? 25 : 10;
+  return Math.round(ramai + ((Math.min(5, rating) - 3.8) / 1.2) * 25 + (tanpaWebsite(u.website) ? 35 : 10));
+}
 
 // ---------- Lead ----------
 
@@ -269,8 +304,12 @@ export interface SetelanLeads {
   jamAkhir: number;
   /** Kirim satu pengingat ke yang belum membalas setelah sekian hari. */
   pengingat: boolean;
+  /** Tiap hari usaha yang cocok dicari dan ditawari sendiri (otomatis.ts). Terpisah dari `aktif`, yang mengirim antrean pilihan admin. */
+  otomatis: boolean;
+  jumlahOtomatis: number;
 }
-export const SETELAN_LEADS_AWAL: SetelanLeads = { aktif: false, batasHari: 20, jamMulai: 9, jamAkhir: 17, pengingat: false };
+export const PILIHAN_OTOMATIS = [1, 3, 5, 10] as const;
+export const SETELAN_LEADS_AWAL: SetelanLeads = { aktif: false, batasHari: 20, jamMulai: 9, jamAkhir: 17, pengingat: false, otomatis: true, jumlahOtomatis: 3 };
 export const BATAS_LEADS = { batasHari: [1, 250], jam: [8, 20] } as const;
 export const JEDA_PENGINGAT_HARI = 3;
 /** Perkiraan biaya satu template marketing + PPN di SendWia (Rp). */
@@ -316,5 +355,7 @@ export function uraiSetelan(mentah: unknown): SetelanLeads {
     batasHari: angka(d.batasHari, BATAS_LEADS.batasHari, a.batasHari),
     ...(jamMulai < jamAkhir ? { jamMulai, jamAkhir } : { jamMulai: a.jamMulai, jamAkhir: a.jamAkhir }),
     pengingat: d.pengingat === true,
+    otomatis: typeof d.otomatis === "boolean" ? d.otomatis : a.otomatis,
+    jumlahOtomatis: (PILIHAN_OTOMATIS as readonly unknown[]).includes(d.jumlahOtomatis) ? (d.jumlahOtomatis as number) : a.jumlahOtomatis,
   };
 }

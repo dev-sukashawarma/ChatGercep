@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { catatFitur } from "@/lib/analitik";
 import { terlaluSering } from "@/lib/batas";
-import { type SetelanLeads, statusLeadSah } from "@/lib/leads/def";
+import { PERKIRAAN_BIAYA, type SetelanLeads, statusLeadSah } from "@/lib/leads/def";
 import type { MasukanCari, Saringan } from "@/lib/leads/leads";
 import { modeMesin } from "@/lib/mode";
 import { PenggunaError, catatLog } from "@/lib/pengguna";
@@ -78,10 +78,22 @@ export async function leadsUbahAction(aksi: "antre" | "lewati" | "kembali", ids:
 
 export async function leadsSetelanAction(s: SetelanLeads): Promise<HasilLeads> {
   return jalan(async (staf) => {
-    const b = await (await import("@/lib/leads/leads")).simpanSetelanLeads(s);
+    const b = await (await import("@/lib/leads/leads")).simpanSetelanLeads({ aktif: s?.aktif, batasHari: s?.batasHari, jamMulai: s?.jamMulai, jamAkhir: s?.jamAkhir, pengingat: s?.pengingat });
     await catatLog(staf, "leads_setelan", null, `${b.aktif ? "nyala" : "mati"}, ${b.batasHari} per hari, ${b.jamMulai}-${b.jamAkhir} WIB, pengingat ${b.pengingat ? "ya" : "tidak"}`);
     catatFitur(staf.id, "admin.leads_setelan");
     return { pesan: b.aktif ? "Tersimpan. Pengiriman menyala." : "Tersimpan. Pengiriman mati." };
+  });
+}
+
+/** Pencarian & penawaran otomatis harian (lib/leads/otomatis.ts). */
+export async function leadsOtomatisAction(d: Pick<SetelanLeads, "otomatis" | "jumlahOtomatis">): Promise<HasilLeads> {
+  return jalan(async (staf) => {
+    const [L, O] = await Promise.all([import("@/lib/leads/leads"), import("@/lib/leads/otomatis")]);
+    const b = await L.simpanSetelanLeads({ otomatis: d?.otomatis === true, jumlahOtomatis: d?.jumlahOtomatis });
+    O.segeraOtomatis();
+    await catatLog(staf, "leads_otomatis", null, `${b.otomatis ? "nyala" : "mati"}, ${b.jumlahOtomatis} per hari`);
+    catatFitur(staf.id, "admin.leads_otomatis");
+    return { pesan: b.otomatis ? `Menyala. ${b.jumlahOtomatis} usaha ditawari tiap hari, sekitar Rp${(b.jumlahOtomatis * PERKIRAAN_BIAYA).toLocaleString("id-ID")} per hari.` : "Dimatikan. Tidak ada usaha baru yang dicari sendiri." };
   });
 }
 

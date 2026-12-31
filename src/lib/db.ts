@@ -1615,6 +1615,15 @@ const KOLOM_PASTI: readonly { tabel: string; kolom?: string; indeks?: string; sq
       );
     `,
   },
+  // Pencarian otomatis harian (src/lib/leads/otomatis.ts): lead-nya dikenali dari pencarian asalnya.
+  {
+    tabel: "lead_cari",
+    kolom: "otomatis",
+    sql: `
+      ALTER TABLE lead_cari ADD COLUMN IF NOT EXISTS otomatis boolean NOT NULL DEFAULT false;
+      CREATE INDEX IF NOT EXISTS lead_cari_otomatis_idx ON lead_cari (dibuat) WHERE otomatis;
+    `,
+  },
   // Belajar pintar (src/lib/rangkum-pelajaran.ts): tanya-jawab hasil rangkuman balasan admin.
   //   status 1 = dipakai, 2 = ditolak pemeriksa (alasan), 3 = dimatikan pemilik. sumber = id pelajaran asalnya.
   //   pelajaran_rangkum: sampai mana balasan admin sebuah nomor sudah dirangkum.
