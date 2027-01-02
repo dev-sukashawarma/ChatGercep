@@ -131,7 +131,7 @@ function disebut<P extends ProdukLink>(teks: string, daftar: Indeks<P>[]): P[] {
 }
 
 /** Awalan baris riwayat ("[22 Des 15.19] Kamu (AI): …") tidak ikut dinilai. */
-const tanpaAwalan = (t: string): string => t.replace(/^\[[^\]]{0,40}\]\s*/, "").replace(/^(?:Pelanggan|Kamu \(AI\)|Pemilik nomor)[^:]{0,20}:\s*/, "");
+export const tanpaAwalan = (t: string): string => t.replace(/^\[[^\]]{0,40}\]\s*/, "").replace(/^(?:Pelanggan|Kamu \(AI\)|Pemilik nomor)[^:]{0,20}:\s*/, "");
 
 /**
  * Produk yang sedang dibahas: disebut di pesan pelanggan sekarang, kalau tidak ada di pesan terbaru sebelumnya (paling
@@ -149,7 +149,7 @@ export function produkDibahas<P extends ProdukLink>(produk: P[], pesan: string, 
   return [];
 }
 
-const CARI_LAIN = /\b(?:lain(?:nya)?|selain|ganti|bukan|alternatif|(?:lebih|paling|ter)\s?-?(?:murah|mahal|bagus|kecil|besar|hemat)|murahan)\b/i;
+export const CARI_LAIN = /\b(?:lain(?:nya)?|selain|ganti|bukan|alternatif|(?:lebih|paling|ter)\s?-?(?:murah|mahal|bagus|kecil|besar|hemat)|murahan)\b/i;
 
 /**
  * Pelanggan beralih dari produk yang tadi dibahas walau namanya tidak lengkap: "mau yang serum aja", "yang 149rb", "ada yang
@@ -204,13 +204,13 @@ export interface Belanja {
 }
 
 const KATA_BELI = "(?:beli|pesan|pesen|order|checkout|co)(?:nya)?";
-const MINTA_LINK = new RegExp(
+export const MINTA_LINK = new RegExp(
   String.raw`\b(?:link|tautan|url)(?:nya|\s?ny)?\b|\b${KATA_BELI}\s+(?:(?:di|ke|lewat|lwt)\s*)?(?:mana|gimana|gmn|gmna|bagaimana)\b|\b(?:di\s*mana|dimana|dmn|gimana|gmn|gmna|bagaimana|cara)\s+(?:cara(?:nya)?\s+)?${KATA_BELI}\b`,
   "i"
 );
 /** Yang diminta link-nya bukan produk: "link member area", "link ig", "link cek resi". */
-const BUKAN_PRODUK = /\b(?:member|akun|login|password|resi|lacak|paket(?:nya)?\s+(?:saya|aku)|shopee|tik\s?tok|tokopedia|lazada|ig|instagram|grup|group|maps|lokasi|alamat|konsultasi|e-?book|panduan)\b/i;
-const MAU_BELI = new RegExp(
+export const BUKAN_PRODUK = /\b(?:member|akun|login|password|resi|lacak|paket(?:nya)?\s+(?:saya|aku)|shopee|tik\s?tok|tokopedia|lazada|ig|instagram|grup|group|maps|lokasi|alamat|konsultasi|e-?book|panduan)\b/i;
+export const MAU_BELI = new RegExp(
   String.raw`\b(?:mau|jadi|pengen|pingin|ingin|langsung|fix|deal|gas|gaskeun|oke|ok)\b[^?\n]{0,30}\b${KATA_BELI}\b|\b(?:mau|ambil|gas|oke|ok|fix)\b[\s,]*(?:deh\s+|aja\s+)?(?:yg|yang)?\s*(?:itu|ini|tadi)\b|^\s*(?:ok(?:e|ay)?|gas|mau|deal|boleh|sip)(?:[\s,!.]+(?:kak|min|mau|dong|deh|gas|ambil))*[\s!.]*$`,
   "i"
 );

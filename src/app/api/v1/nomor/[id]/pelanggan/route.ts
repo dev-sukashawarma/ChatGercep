@@ -8,10 +8,12 @@ type Ctx = { params: Promise<{ id: string }> };
 const MAKS_KIRIM = 500;
 
 /**
- * PUT /api/v1/nomor/{id}/pelanggan {data: [{telepon, pesanan: [{waktu, status?, produk: [nama]}], pesan?: [{id?, waktu, teks}]}]}
+ * PUT /api/v1/nomor/{id}/pelanggan {data: [{telepon, pesanan: [{waktu, status?, produk: [nama]}], pesan?: [{id?, waktu, teks}],
+ *     tagihan?: [{nomor, waktu, total?, produk: [{nama, link?}], bayar?, sampai?}]}]}
  *   -> {disimpan, dihapus, dilewati}
  * Pesanan pembeli dan pesan otomatis yang dikirim aplikasi toko di luar mesin ini, supaya AI tahu siapa yang sedang chat.
- * Kiriman mengganti data lama orang itu; `pesanan` dan `pesan` kosong = dihapus.
+ * `tagihan` = pesanan yang belum dibayar: `bayar` link pembayarannya, `sampai` detik epoch link itu berakhir.
+ * Kiriman mengganti data lama orang itu; `pesanan`, `tagihan`, dan `pesan` kosong = dihapus.
  */
 export async function PUT(req: Request, ctx: Ctx) {
   const k = await otorisasi(req, "percakapan");

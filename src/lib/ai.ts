@@ -11,6 +11,7 @@ import { buangTagTeruskan } from "./teruskan";
 import { type KirimProduk, ambilKirimProduk } from "./katalog-def";
 import { type Belanja, buangKodeInternal, gantiKodeTautan, periksaBelanja, rapikanBeranda, tautanProduk } from "./tautan-produk";
 import { type Nyambung, periksaNyambung } from "./pelanggan-def";
+import { type JagaTagihan, alamatTagihan, gantiKodeTagihan, pastikanLink, periksaTagihan, tukarLink } from "./tagihan-def";
 import { type Label, type Minat, ambilNilai, bakukanTag, buangTandaSistem } from "./prospek-def";
 
 export { bakukanTag, buangTandaSistem };
@@ -432,18 +433,26 @@ export interface JawabanTerjaga extends JawabanAi {
  * spesifik; bila tetap melanggar, dikirim jawaban aman. Biaya, token, dan waktu kedua panggilan dijumlahkan.
  * `belanja` (katalog + produk yang dibahas): kode link diganti alamat asli, dan jawaban yang meleset dari produk yang
  * sedang dibahas ikut ditulis ulang (tautan-produk.ts). `nyambung`: begitu juga yang mengelak atau mengulang (pelanggan-def.ts).
+ * `tagihan`: pelanggan yang melanjutkan pesanan belum dibayar pasti mendapat link pembayarannya (tagihan-def.ts).
  */
 export async function tanyaAiTerjaga(
   r: PermintaanAi,
   sumber: string,
-  opsiJaga: { saringSpam?: boolean; katalog?: boolean; gaya?: boolean; nilai?: boolean; belanja?: Belanja; nyambung?: Nyambung } = {}
+  opsiJaga: { saringSpam?: boolean; katalog?: boolean; gaya?: boolean; nilai?: boolean; belanja?: Belanja; nyambung?: Nyambung; tagihan?: JagaTagihan } = {}
 ): Promise<JawabanTerjaga> {
   const belanja = opsiJaga.belanja;
   // Link produk hanya tampil sebagai kode di pesan sistem: alamat aslinya ikut jadi sumber sah bagi pemeriksa tautan.
   if (belanja) sumber = [sumber, ...belanja.produk.map(tautanProduk).filter(Boolean)].join("\n");
-  const isiLink = (t: string): string => (belanja ? rapikanBeranda(gantiKodeTautan(t, belanja.produk), belanja) : t);
-  const adaLink = (t: string): boolean => !!belanja?.produk.some((p) => { const u = tautanProduk(p); return !!u && t.includes(u); });
-  const periksa = (t: string): Pelanggaran[] => [...periksaJawaban(t, sumber, { ...opsi, adaLink: adaLink(t) }), ...(belanja ? periksaBelanja(t, belanja) : []), ...(opsiJaga.nyambung ? periksaNyambung(t, opsiJaga.nyambung) : [])];
+  const tagihan = opsiJaga.tagihan?.daftar.length ? opsiJaga.tagihan : undefined;
+  const alamat = tagihan ? alamatTagihan(tagihan.daftar, tagihan.kini) : [];
+  if (alamat.length) sumber = [sumber, ...alamat].join("\n");
+  const isiLink = (t: string): string => {
+    const a = belanja ? gantiKodeTautan(t, belanja.produk) : t;
+    const b = tagihan ? tukarLink(gantiKodeTagihan(a, tagihan), tagihan) : a;
+    return belanja && !tagihan?.dibahas ? rapikanBeranda(b, belanja) : b;
+  };
+  const adaLink = (t: string): boolean => alamat.some((u) => t.includes(u)) || !!belanja?.produk.some((p) => { const u = tautanProduk(p); return !!u && t.includes(u); });
+  const periksa = (t: string): Pelanggaran[] => [...periksaJawaban(t, sumber, { ...opsi, adaLink: adaLink(t) }), ...(tagihan?.dibahas ? periksaTagihan(t, tagihan) : belanja ? periksaBelanja(t, belanja) : []), ...(opsiJaga.nyambung ? periksaNyambung(t, opsiJaga.nyambung) : [])];
   const j1 = await tanyaAi(r);
   // Tag penilaian pesan selalu dibuang dari teks pelanggan; labelnya dipakai hanya bila diminta.
   const n1 = ambilNilai(bakukanTag(j1.teks));
@@ -482,6 +491,7 @@ export async function tanyaAiTerjaga(
     biayaUsd: tambah(j1.biayaUsd, j2.biayaUsd),
   };
   j2.teks = isiLink(buangTagTeruskan(buangTagAbaikan(ambilNilai(bakukanTag(j2.teks)).teks)));
+  if (tagihan) j2.teks = pastikanLink(j2.teks, tagihan);
   const d2 = pisah(j2.teks);
   // Sisa pelanggaran hanya soal gaya atau link produk: tulisan ulang tetap lebih baik daripada jawaban aman.
   const p2 = periksaJawaban(j2.teks, sumber, { ...opsi, adaLink: adaLink(j2.teks) }).filter((x) => x.jenis !== "robotik");

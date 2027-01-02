@@ -9,6 +9,7 @@
  * Murni fungsi teks (tanpa I/O); baca/tulisnya di pelanggan.ts.
  */
 import type { Pelanggaran } from "./pemeriksa";
+import { type Tagihan, rapikanTagihan } from "./tagihan-def";
 
 export interface PesananPelanggan {
   /** Detik epoch. */
@@ -26,6 +27,8 @@ export interface PesanLuar {
 export interface DataPelanggan {
   /** Terbaru dulu. */
   pesanan: PesananPelanggan[];
+  /** Pesanan website yang belum dibayar, terbaru dulu (tagihan-def.ts). */
+  tagihan: Tagihan[];
   /** Pesan otomatis dari aplikasi toko, terbaru dulu. */
   pesan: PesanLuar[];
 }
@@ -51,6 +54,7 @@ export function rapikanPelanggan(v: Record<string, unknown>): DataPelanggan {
       .filter((p) => p.waktu && p.produk.length)
       .sort(baru)
       .slice(0, MAKS_PESANAN),
+    tagihan: rapikanTagihan(v.tagihan),
     pesan: daftar(v.pesan)
       .map((p) => ({ id: teks(p.id, 300) || null, waktu: detik(p.waktu), teks: teks(p.teks, 1_200) }))
       .filter((p) => p.waktu && p.teks)

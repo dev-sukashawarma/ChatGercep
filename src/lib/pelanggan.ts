@@ -12,8 +12,8 @@ export async function pelangganUntuk(numberId: number, telepon: string | null | 
 
 /** Simpan banyak pembeli sekaligus (satu pernyataan). Yang tidak punya pesanan maupun pesan lagi dihapus. */
 export async function simpanPelanggan(numberId: number, daftar: ReadonlyMap<string, DataPelanggan>): Promise<{ disimpan: number; dihapus: number }> {
-  const isi = [...daftar].filter(([, d]) => d.pesanan.length || d.pesan.length).map(([telepon, data]) => ({ telepon, data }));
-  const kosong = [...daftar].filter(([, d]) => !d.pesanan.length && !d.pesan.length).map(([t]) => t);
+  const isi = [...daftar].filter(([, d]) => d.pesanan.length || d.tagihan.length || d.pesan.length).map(([telepon, data]) => ({ telepon, data }));
+  const kosong = [...daftar].filter(([, d]) => !d.pesanan.length && !d.tagihan.length && !d.pesan.length).map(([t]) => t);
   const sql = await db();
   if (isi.length)
     await sql`

@@ -6,6 +6,8 @@ import { daftarProduk } from "@/lib/katalog";
 import { rapikanTelepon } from "@/lib/kontak";
 import { pelangganUntuk } from "@/lib/pelanggan";
 import { kueriObrolan, produkMilik } from "@/lib/pelanggan-def";
+import { tagihanDibahas } from "@/lib/tagihan-def";
+import { sekarang } from "@/lib/db";
 import { fokusBelanja } from "@/lib/tautan-produk";
 import { nomorById } from "@/lib/numbers";
 import { TOLAK_KODE, adaKode } from "@/lib/penjaga";
@@ -50,13 +52,15 @@ export async function POST(req: Request) {
     // Posisi obrolan dari riwayat pemanggil (waktu tidak diketahui): sudah ada balasan = jangan membuka dengan salam lagi.
     const posisi = { balasan: riwayat.filter((r) => r.startsWith("Kamu (AI)")).length, detikSejakBalasan: null };
     const fokus = fokusBelanja(katalog, pertanyaan, [...riwayat].reverse());
-    const { sistem } = await susunSistem(nomor, kueriObrolan(pertanyaan, "", riwayat), { pelanggan, riwayat: lengkap ? riwayat : [], riwayatLengkap: lengkap, saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog, fokus, posisi, obrolan: { pesan: pertanyaan, lalu: async () => [...riwayat].reverse() } });
+    const daftarTagihan = pelanggan?.tagihan ?? [];
+    const tagihan = tagihanDibahas(daftarTagihan, pertanyaan, [...riwayat].reverse(), katalog);
+    const { sistem } = await susunSistem(nomor, kueriObrolan(pertanyaan, "", riwayat), { pelanggan, tagihan, riwayat: lengkap ? riwayat : [], riwayatLengkap: lengkap, saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog, fokus, posisi, obrolan: { pesan: pertanyaan, lalu: async () => [...riwayat].reverse() } });
     let j;
     try {
       j = await tanyaAiTerjaga(
         { sessionId: `api-${nomor.id}-${sesi}`, sistem, pesan: pertanyaan, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes },
         [sistem, pertanyaan, ...riwayat].join("\n"),
-        { saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog: katalog.length > 0, gaya: true, belanja: fokus && { produk: katalog, fokus, pesan: pertanyaan }, nyambung: { pesan: pertanyaan, lalu: balasanLalu(riwayat), milik: produkMilik(pelanggan) } },
+        { saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog: katalog.length > 0, gaya: true, belanja: fokus && { produk: katalog, fokus, pesan: pertanyaan }, nyambung: { pesan: pertanyaan, lalu: balasanLalu(riwayat), milik: produkMilik(pelanggan) }, tagihan: { daftar: daftarTagihan, dibahas: tagihan, produk: katalog, kini: sekarang() } },
       );
     } catch (e) {
       console.error(`[api ${k.id}] AI tidak menjawab nomor=${nomor.id}: ${e instanceof Error ? e.message : e}`);

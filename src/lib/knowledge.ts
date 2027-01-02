@@ -14,6 +14,7 @@ import { aturanFunnel } from "./funnel-def";
 import { type Produk, blokKatalog } from "./katalog-def";
 import { blokDibahas } from "./tautan-produk";
 import { type DataPelanggan, blokPelanggan, kataProduk, pilihPotonganMilik, produkMilik, tanyaPemakaian } from "./pelanggan-def";
+import { type Tagihan, blokTagihan } from "./tagihan-def";
 import { ATURAN_SERAH_TIM } from "./teruskan";
 import { ATURAN_TOPIK } from "./penjaga";
 import { ATURAN_GAYA, type PosisiPercakapan, blokPosisi } from "./gaya";
@@ -460,6 +461,8 @@ export interface OpsiSistem {
   posisi?: PosisiPercakapan;
   /** Pesanan pelanggan ini dari aplikasi toko (pelanggan.ts): dipasang sebagai blok <pelanggan_ini>. */
   pelanggan?: DataPelanggan | null;
+  /** Pesanan belum dibayar yang sedang ingin dilanjutkan pelanggan (tagihan-def.ts). Pemanggil juga meneruskannya ke tanyaAiTerjaga. */
+  tagihan?: Tagihan | null;
   /** Nomor tempat chat ini berlangsung, bila bukan nomor pemilik pengetahuannya (numbers.otak_dari): balasan & gaya adminnya dipelajari di sana. */
   nomorChat?: Pick<Nomor, "id" | "belajar">;
   /**
@@ -563,10 +566,13 @@ export async function susunSistem(
   }
   if (opsi.posisi) bagian.push(ATURAN_GAYA, blokPosisi(opsi.posisi));
   if (gayaAdmin) bagian.push(gayaAdmin);
-  const dibahas = blokDibahas(opsi.fokus ?? []);
+  // Sedang melanjutkan pesanan yang belum dibayar: "mana linknya" berarti link pembayarannya, bukan halaman produk.
+  const dibahas = opsi.tagihan ? "" : blokDibahas(opsi.fokus ?? []);
   if (dibahas) bagian.push(dibahas);
   const pembeli = blokPelanggan(opsi.pelanggan);
   if (pembeli) bagian.push(pembeli);
+  const tagihan = blokTagihan(opsi.pelanggan?.tagihan ?? [], opsi.tagihan ?? null, sekarang());
+  if (tagihan) bagian.push(tagihan);
   if (opsi.obrolan?.tawaran) bagian.push(blokTawaran(opsi.obrolan.tawaran));
   if (opsi.adaFoto) bagian.push(PANDUAN_FOTO);
   const pengelola = blokAturanAdmin(global);
