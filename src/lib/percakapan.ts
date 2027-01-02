@@ -77,7 +77,8 @@ const BATAS_PESAN_DEFAULT = 50;
 const BATAS_PESAN_MAKS = 100;
 
 function bersihkanCuplikan(teks: string): string {
-  return teks.replace(/\s+/g, " ").trim().slice(0, MAKS_CUPLIKAN);
+  // Yang penting di daftar chat adalah ketikannya, bukan pesan yang dikutip.
+  return teks.replace(/^↩ "[\s\S]*?"\n/, "").replace(/\s+/g, " ").trim().slice(0, MAKS_CUPLIKAN);
 }
 
 /**
@@ -290,7 +291,7 @@ const RIWAYAT_TEKS_MAKS = 500;
 /** Seluruh percakapan (penyedia tanpa ingatan): pesan panjang tidak dipotong di tengah, tawaran & harga ada di akhirnya. */
 const RIWAYAT_TEKS_LENGKAP_MAKS = 1_200;
 const RIWAYAT_TOTAL_MAKS = 4_000;
-const LABEL_PERAN: Record<PeranPesan, string> = { 0: "Pelanggan", 1: "Kamu (AI)", 2: "Pemilik nomor" };
+const LABEL_PERAN: Record<PeranPesan | 3, string> = { 0: "Pelanggan", 1: "Kamu (AI)", 2: "Pemilik nomor", 3: "Pesan otomatis toko" };
 const jamWib = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /**
@@ -305,7 +306,7 @@ const jamWib = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day:
 /** Penyedia tanpa ingatan (Claude API): seluruh percakapan sesi ini, paling banyak 30 baris dan ±9.000 karakter. */
 const RIWAYAT_LENGKAP_MAKS = 9_000;
 
-export async function riwayatUntukAi(kunci: string, opsi: { sesiBaru: boolean; tertunda: number; lengkap?: boolean }): Promise<string[]> {
+export async function riwayatUntukAi(kunci: string, opsi: { sesiBaru: boolean; tertunda: number; lengkap?: boolean; luar?: readonly { waktu: number; teks: string }[] }): Promise<string[]> {
   const sql = await db();
   const baris = await sql<{ peran: PeranPesan; teks: string; waktu: number }[]>`
     SELECT peran, teks, waktu
@@ -313,13 +314,25 @@ export async function riwayatUntukAi(kunci: string, opsi: { sesiBaru: boolean; t
      WHERE percakapan_id = (SELECT id FROM percakapan WHERE kunci = ${kunci})
      ORDER BY id DESC
      LIMIT ${RIWAYAT_BARIS}`;
-  const urut = [...baris].reverse(); // lama -> baru
+  const urut: { peran: PeranPesan | 3; teks: string; waktu: number }[] = [...baris].reverse(); // lama -> baru
   let akhir = urut.length;
   for (let n = opsi.tertunda; n > 0 && akhir > 0 && urut[akhir - 1].peran === 0; n--) akhir--;
   let awal = 0; // lengkap: seluruh percakapan (paling banyak RIWAYAT_BARIS), obrolan tidak pernah dipotong karena lama diam
   if (opsi.lengkap) awal = 0;
   else if (opsi.sesiBaru) awal = Math.max(0, akhir - RIWAYAT_SESI_BARU);
   else for (let i = akhir - 1; i >= 0; i--) if (urut[i].peran === 1) { awal = i + 1; break; }
+
+  // Pesan otomatis toko yang tidak lewat mesin ini (pelanggan-def.ts), disisipkan menurut waktunya.
+  if (opsi.lengkap && opsi.luar?.length) {
+    const rapi = (t: string) => t.replace(/\s+/g, " ").trim();
+    const ada = new Set(urut.map((m) => rapi(m.teks)));
+    const penuh = baris.length === RIWAYAT_BARIS ? urut[0].waktu : 0;
+    const luar = opsi.luar.filter((p) => p.waktu >= penuh && !ada.has(rapi(p.teks))).map((p) => ({ ...p, peran: 3 as const }));
+    urut.splice(akhir);
+    urut.push(...luar);
+    urut.sort((a, b) => a.waktu - b.waktu);
+    akhir = urut.length;
+  }
 
   // Anggaran dihitung dari yang terbaru: bila terlalu panjang, yang paling lama dibuang.
   const keluar: string[] = [];

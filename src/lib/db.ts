@@ -1491,6 +1491,20 @@ const KOLOM_PASTI: readonly { tabel: string; kolom?: string; indeks?: string; sq
       );
     `,
   },
+  // Pesanan & pesan otomatis per pembeli, dikirim aplikasi toko (src/lib/pelanggan.ts): dibaca sekali per balasan AI.
+  {
+    tabel: "konteks_pelanggan",
+    kolom: "data",
+    sql: `
+      CREATE TABLE IF NOT EXISTS konteks_pelanggan (
+        number_id  integer NOT NULL REFERENCES numbers(id) ON DELETE CASCADE,
+        telepon    text NOT NULL,
+        data       jsonb NOT NULL,
+        diperbarui bigint NOT NULL,
+        PRIMARY KEY (number_id, telepon)
+      );
+    `,
+  },
   // Pesan pembuka yang dikirim aplikasi lain (LEADS lewat SendWia) dari nomor yang chat-nya dijawab AI di sini
   //   (src/lib/konteks-luar.ts). status: 0 = didaftarkan, 1 = terkirim, 2 = batal; `kunci` = chat tempat pembukanya
   //   tercatat di histori (tercatat_pada); dijawab_pada = balasan pertama kita sesudahnya. Dihapus setelah 30 hari.

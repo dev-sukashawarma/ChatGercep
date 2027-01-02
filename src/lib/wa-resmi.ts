@@ -4,6 +4,8 @@ import { db, getSetting, sekarang, setSetting, transaksi } from "./db";
 import { modeMesin } from "./mode";
 import { kirimNotif } from "./notifikasi";
 import { type Nomor, catatPercobaan, nomorById, semuaNomor, setJalur } from "./numbers";
+import { pelangganUntuk } from "./pelanggan";
+import { kutipanDikenal } from "./pelanggan-def";
 import { pancarkan } from "./peristiwa";
 import { dekripsiKredensial, enkripsiKredensial, samarkan } from "./rahasia";
 import { tandaSahSendwia } from "./sendwia";
@@ -386,6 +388,7 @@ async function kirimPesan(k: Kred, isi: Record<string, unknown>, padaId?: (id: s
   const j = await graph<{ messages?: { id?: string }[] }>(k.token, "POST", `${k.pnid}/messages`, { messaging_product: "whatsapp", recipient_type: "individual", ...isi });
   const id = idDari(j);
   padaId?.(id);
+  ingatIsi(id, { teks: (isi.text as { body?: string } | undefined)?.body ?? "", dariKami: true, foto: null });
   return id;
 }
 
@@ -515,6 +518,24 @@ function sudahTerlihat(id: string): boolean {
   return false;
 }
 
+type Kutipan = NonNullable<Extract<EventWa, { jenis: "pesan" }>["kutipan"]>;
+/** Isi pesan terakhir per id, karena kabar masuk hanya membawa id pesan yang dikutip. Hilang saat restart = tanpa kutipan. */
+const ingatan = ((globalThis as unknown as { __waIsiPesan?: Map<string, Kutipan> }).__waIsiPesan ??= new Map());
+const MAKS_INGATAN = 3_000;
+function ingatIsi(id: string, isi: Kutipan): void {
+  if (!isi.teks && !isi.foto) return;
+  ingatan.set(id, isi);
+  if (ingatan.size > MAKS_INGATAN) ingatan.delete(ingatan.keys().next().value!);
+}
+/** Pesan yang dikutip pelanggan: dari ingatan, atau pesan otomatis aplikasi toko (pelanggan.ts). null = tidak dikenal. */
+async function kutipanDari(numberId: number, telepon: string, id: string | null): Promise<Kutipan | null> {
+  if (!id) return null;
+  const ada = ingatan.get(id);
+  if (ada) return ada;
+  const teks = kutipanDikenal(await pelangganUntuk(numberId, telepon).catch(() => null), id);
+  return teks ? { teks, dariKami: true, foto: null } : null;
+}
+
 function antre(sesi: string, kerja: () => Promise<void>): void {
   const lalu = st.rantai.get(sesi) ?? Promise.resolve();
   const berikut = lalu.then(kerja).catch((e) => console.error(`[wa-resmi ${sesi}] gagal memproses webhook:`, e instanceof Error ? e.message : e));
@@ -572,7 +593,7 @@ function prosesIsi(w: IsiWebhook, dari: Kred): void {
     const k = kredUntuk(p.pnid, dari);
     if (!k || sudahTerlihat(`m:${p.id}`)) continue;
     const alamat = `${p.dari}@s.whatsapp.net`;
-    const ev: EventWa = {
+    const ev: Extract<EventWa, { jenis: "pesan" }> = {
       jenis: "pesan",
       sesi: k.sesi,
       id: p.id,
@@ -591,7 +612,8 @@ function prosesIsi(w: IsiWebhook, dari: Kred): void {
       kutipan: null,
       iklan: p.iklan ?? null,
     };
-    antre(k.sesi, () => kabariDariLuar(ev));
+    ingatIsi(p.id, { teks: ev.teks, dariKami: false, foto: ev.foto ?? null });
+    antre(k.sesi, async () => kabariDariLuar({ ...ev, kutipan: await kutipanDari(k.numberId, p.dari, p.konteks) }));
   }
   for (const s of w.status) {
     const k = kredUntuk(s.pnid, dari);
@@ -1118,6 +1140,7 @@ async function kirimLewatSw(k: Kred, alamat: string, badan: Record<string, unkno
   padaId?.(waId);
   const jenis = String(badan.type);
   const isi = badan[jenis] as { body?: string; caption?: string; link?: string } | undefined;
+  ingatIsi(waId, { teks: isi?.body ?? isi?.caption ?? "", dariKami: true, foto: null });
   kabariCrm((c) => c.terkirim(k.numberId, { telepon: to, waId, jenis, teks: isi?.body ?? isi?.caption ?? "", mediaUrl: isi?.link ?? null }));
   return waId;
 }
@@ -1283,9 +1306,11 @@ function masukSw(k: Kred, d: Record<string, unknown>): void {
     kutipan: null,
     iklan: null,
   };
+  ingatIsi(waId, { teks: isi, dariKami: false, foto: ev.foto ?? null });
+  const dikutip = teksSw(d.context_message_id, 300) || null;
   antre(k.sesi, async () => {
     if (await alihkanSw(k, ev, isi, pada)) return;
-    await kabariDariLuar(ev);
+    await kabariDariLuar({ ...ev, kutipan: await kutipanDari(k.numberId, tel, dikutip) });
   });
 }
 
@@ -1296,6 +1321,7 @@ function keluarSw(k: Kred, d: Record<string, unknown>): void {
   if (!/^\d{8,15}$/.test(tel) || !id || sudahTerlihat(`o:${id}`)) return;
   const alamat = `${tel}@s.whatsapp.net`;
   const isi = teksSw(d.text, 8000);
+  ingatIsi(id, { teks: isi, dariKami: true, foto: null });
   antre(k.sesi, () => kabariDariLuar({ jenis: "pesan", sesi: k.sesi, id, chat: alamat, alamat, dariSaya: true, teks: isi, lampiran: !isi, waktu: sekarang(), telepon: tel }));
 }
 

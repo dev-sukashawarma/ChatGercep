@@ -8,6 +8,8 @@ import { MEREK } from "./merek";
 import { adaKnowledge, susunSistem } from "./knowledge";
 import { type KirimProduk, bahanKirim, captionMateri, captionProduk, daftarProduk, katalogBoleh, namaBerkasMateri, perluDaftar, teksKatalog, teksRiwayatMateri, teksSapaan } from "./katalog";
 import { itemPanduan } from "./katalog-def";
+import { pelangganUntuk } from "./pelanggan";
+import { kueriObrolan, produkMilik } from "./pelanggan-def";
 import { fokusBelanja } from "./tautan-produk";
 import { ambilSapaan, catatMateriTerkirim, catatSapaanTerkirim, katalogPintarNomor } from "./katalog-pintar";
 import { catatTahap, funnelNomor } from "./funnel";
@@ -769,7 +771,6 @@ async function proses(kunci: string): Promise<void> {
       // Pesan sekarang di depan (kata kuncinya didahulukan), lalu pesan & jawaban sebelumnya: pesan pendek yang
       // menggantung ("cuma itu doang?") tetap menemukan potongan pengetahuan topik yang sedang dibahas.
       const sebelumnya = a.kueriLalu;
-      const kueri = `${pesan}\n${sebelumnya}`;
       a.kueriLalu = pesan;
       try {
         // Isi chat yang tidak dilihat AI (balasan manusia, pesan selagi AI diam) dibaca dari histori,
@@ -786,7 +787,7 @@ async function proses(kunci: string): Promise<void> {
         // Katalog Pintar juga selalu dinilai: tingkat minat dipakai laporan prospek ke Telegram (telegram.ts).
         // Funnel Lead juga (funnel.ts): tahap ikut dinilai lewat tag <tahap> di jawaban yang sama.
         const pintarP = katalogPintarNomor(otak.id).catch(() => false);
-        const [ai, saringSpam, katalog, penilaian, pintar, funnel, tawaran] = await Promise.all([
+        const [ai, saringSpam, katalog, penilaian, pintar, funnel, tawaran, pelanggan] = await Promise.all([
           aiUntukAkun(otak.user_id),
           nomor.saring_spam && fiturBoleh("spam") ? st.tulis.then(() => chatDipercaya(kunci)).then((p) => !p, () => false) : false,
           Promise.all([katalogBoleh(otak.user_id), pintarP]).then(([ok, pintar]) => (ok ? daftarProduk(otak.id, { materi: pintar }) : []), () => []),
@@ -795,6 +796,8 @@ async function proses(kunci: string): Promise<void> {
           funnelNomor(nomor.id).catch(() => null),
           // Pembuka dari aplikasi lain (konteks-luar.ts). Gagal membaca = giliran ini dicoba lagi, bukan dijawab tanpa konteks.
           tawaranChat(nomor.id, a),
+          // Pesanan pembeli ini dari aplikasi toko. Hanya pelengkap: gagal dibaca = tetap dijawab seperti biasa.
+          pelangganUntuk(nomor.id, a.telepon).catch((e) => (console.warn("[bridge] data pelanggan tidak terbaca:", e instanceof Error ? e.message : e), null)),
         ]);
         a.tawaranId = tawaran && !tawaran.dijawab ? tawaran.id : 0;
         if (a.tawaranId) sesi = sesiTawaran(kunci, a);
@@ -803,7 +806,7 @@ async function proses(kunci: string): Promise<void> {
         // Label "selesai" tanpa jawaban juga dipakai AI untuk diam pada pesan otomatis WhatsApp Business milik lead.
         const mintaNilai = !!tawaran || pakaiNilai || pintar || !!funnel || !!st.kaitCs?.nomorCs().ids.has(otak.id) || !!st.kaitCs?.nomorFollowup?.().has(nomor.id);
         const lengkap = tanpaIngatan(ai.penyedia);
-        const riwayat = st.tulis.then(() => riwayatUntukAi(kunci, { sesiBaru: sesi !== sesiLalu, tertunda, lengkap }));
+        const riwayat = st.tulis.then(() => riwayatUntukAi(kunci, { sesiBaru: sesi !== sesiLalu, tertunda, lengkap, luar: pelanggan?.pesan }));
         // Posisi obrolan (awal / sedang berjalan / kembali setelah lama): AI tidak membuka dengan salam di tengah obrolan.
         const posisiP = st.tulis.then(() => posisiPercakapan(kunci)).catch(() => undefined);
         // Foto baru diunduh sekarang (AI memang akan menjawab), bersamaan, langsung ke memori.
@@ -812,15 +815,15 @@ async function proses(kunci: string): Promise<void> {
         const isiPesan = gagalFoto ? `${pesan}\n[${gagalFoto} foto gagal dimuat sehingga tidak bisa kamu lihat; minta pelanggan mengirim ulang bila perlu]` : pesan;
         const posisi = await posisiP;
         // Seluruh chat sesi ini. Hermes hanya diberi yang belum ia lihat, jadi dibaca terpisah untuk pemeriksa & produk yang dibahas.
-        const riwayatPenuh = lengkap ? await riwayat : await riwayatUntukAi(kunci, { sesiBaru: false, tertunda, lengkap: true });
+        const riwayatPenuh = lengkap ? await riwayat : await riwayatUntukAi(kunci, { sesiBaru: false, tertunda, lengkap: true, luar: pelanggan?.pesan });
         // Produk yang sedang dibahas dikenali di kode, jadi "mana linknya" tidak meleset ke produk lain (tautan-produk.ts).
-        const fokus = fokusBelanja(katalog.filter((p) => !itemPanduan(p)), pesan, [...riwayatPenuh].reverse());
+        const fokus = fokusBelanja(katalog.filter((p) => !itemPanduan(p)), pesan, riwayatPenuh.filter((b) => !/^\[[^\]]*\] Pesan otomatis toko:/.test(b)).reverse());
         // Balasan pendek atas tawaran: isian pembukanya (produk, manfaat) ikut jadi petunjuk pencarian pengetahuan.
         const petunjuk = tawaran && !tawaran.dijawab ? [sebelumnya, ...isianTawaran(tawaran)].join("\n") : sebelumnya;
-        const { sistem } = await susunSistem(otak, petunjuk === sebelumnya ? kueri : `${pesan}\n${petunjuk}`, { catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, fokus, nilaiPesan: mintaNilai, funnel, posisi, nomorChat: nomor, obrolan: { pesan, sebelumnya: petunjuk, tawaran, lalu: () => st.tulis.then(() => obrolanTerakhir(kunci)) } });
+        const { sistem } = await susunSistem(otak, kueriObrolan(pesan, petunjuk, riwayatPenuh), { pelanggan, catatan, riwayat, adaFoto: gambar.length > 0, riwayatLengkap: lengkap, saringSpam, katalog, fokus, nilaiPesan: mintaNilai, funnel, posisi, nomorChat: nomor, obrolan: { pesan, sebelumnya: petunjuk, tawaran, lalu: () => st.tulis.then(() => obrolanTerakhir(kunci)) } });
         // Sumber fakta untuk pemeriksa: pesan sistem + pesan pelanggan + seluruh chat sesi ini (angka yang pernah disebut tetap sah).
         const sumber = [sistem, isiPesan, ...(lengkap ? [] : riwayatPenuh)].join("\n");
-        const hasil = await tanyaAiTerjaga({ sessionId: `wa-${kunci.slice(0, 24)}-${sesi}`, sistem, pesan: isiPesan, gambar, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes }, sumber, { saringSpam, katalog: katalog.length > 0, gaya: true, nilai: mintaNilai, belanja: fokus && { produk: katalog, fokus, pesan } });
+        const hasil = await tanyaAiTerjaga({ sessionId: `wa-${kunci.slice(0, 24)}-${sesi}`, sistem, pesan: isiPesan, gambar, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes }, sumber, { saringSpam, katalog: katalog.length > 0, gaya: true, nilai: mintaNilai, belanja: fokus && { produk: katalog, fokus, pesan }, nyambung: { pesan, lalu: balasanLalu(riwayatPenuh), milik: produkMilik(pelanggan) } });
         // AI menjawab lagi: chat lain yang tertunda selama gangguan dilepas bergiliran.
         aiPulih();
         const modeCek = a.modeCek;

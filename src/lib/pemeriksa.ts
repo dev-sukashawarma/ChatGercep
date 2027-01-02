@@ -15,8 +15,8 @@
 
 import { ambilKirimProduk } from "./katalog-def";
 
-/** "belanja" = produk/link yang dibahas meleset (tautan-produk.ts, periksaBelanja); jenis lain diperiksa di sini. */
-export type JenisPelanggaran = "identitas" | "janji" | "angka" | "robotik" | "mesin" | "belanja";
+/** "belanja" = produk/link yang dibahas meleset (tautan-produk.ts); "mengelak" = tidak menjawab (pelanggan-def.ts); jenis lain diperiksa di sini. */
+export type JenisPelanggaran = "identitas" | "janji" | "angka" | "robotik" | "mesin" | "belanja" | "mengelak";
 
 export interface Pelanggaran {
   jenis: JenisPelanggaran;
@@ -305,6 +305,8 @@ const PENJELASAN: Record<JenisPelanggaran, string> = {
   janji:
     'menjanjikan tindakan yang tidak bisa kamu lakukan sendiri (mengirim, meneruskan, mengecek, mencatat, menyiapkan, menyuruh menunggu). Ganti dengan arahan jujur seperti "tim kami bakal bantu cek langsung di chat ini" (jangan bilang aku/kami yang mengerjakannya, jangan sebut waktu), dan pertahankan bagian lain jawabanmu: empati, informasi, dan pertanyaan detail',
   angka: "menulis angka/nominal/nomor/tautan yang tidak ada di sumber",
+  mengelak:
+    "tidak menjawab pertanyaannya: balik bertanya hal yang sudah kamu tahu, menjawab mengambang, atau mengulang balasan sebelumnya. Jawab langsung dan konkret untuk barang yang ia punya, dengan isi dari pengetahuan",
   belanja: "tidak nyambung dengan produk yang sedang dibahas, atau tidak memberi link produknya",
   mesin:
     "menyebut nama mesin, model, atau perusahaan AI di balik jawabanmu. Jangan sebut sama sekali; bila ditanya kamu pakai AI apa, jawab bahwa kamu asisten dari tim ini dan detail teknisnya tidak bisa dibagikan",

@@ -13,6 +13,7 @@ import { ATURAN_NILAI } from "./prospek-def";
 import { aturanFunnel } from "./funnel-def";
 import { type Produk, blokKatalog } from "./katalog-def";
 import { blokDibahas } from "./tautan-produk";
+import { type DataPelanggan, blokPelanggan, kataProduk, pilihPotonganMilik, produkMilik, tanyaPemakaian } from "./pelanggan-def";
 import { ATURAN_SERAH_TIM } from "./teruskan";
 import { ATURAN_TOPIK } from "./penjaga";
 import { ATURAN_GAYA, type PosisiPercakapan, blokPosisi } from "./gaya";
@@ -304,6 +305,8 @@ export interface Obrolan {
   sebelumnya?: string;
   /** Isi chat sebelumnya dari semua pihak, terbaru dulu. Hanya dipanggil untuk nomor yang memakai otak produk. */
   lalu?: () => Promise<string[]>;
+  /** Produk di pesanan terakhir pelanggan ini (pelanggan-def.ts): pengetahuannya selalu ikut, apa pun kata di pesannya. */
+  milik?: string[];
   /** Pembuka dari aplikasi lain yang sedang dibalas (konteks-luar.ts): isiannya lebih tepat menunjuk produk daripada teksnya. */
   tawaran?: Tawaran | null;
 }
@@ -377,7 +380,9 @@ export async function konteksPengetahuan(numberId: number, kueri: string, obrola
     return hasil(semua, Infinity, "utuh", materi);
   }
 
-  const cari = kueriCari(kueri);
+  // Punya beberapa produk dan bertanya pemakaian: yang dicari juga urutannya, walau kata itu tidak ia ketik.
+  const cari = kueriCari((obrolan?.milik?.length ?? 0) > 1 && tanyaPemakaian(kueri) ? `urutan step\n${kueri}` : kueri);
+  const punya = obrolan?.milik?.length ? await potonganMilik(numberId, obrolan.milik, kueri) : [];
   let kena: Potongan[] = [];
   if (cari) {
     // Peringkat: potongan yang memuat lebih banyak / lebih sering kata kueri di atas. Angka 1 =
@@ -396,9 +401,24 @@ export async function konteksPengetahuan(numberId: number, kueri: string, obrola
     kena = await sql<Potongan[]>`
       SELECT d.judul, c.isi, ${prioritas} AS prioritas FROM chunks c JOIN documents d ON d.id = c.document_id
        WHERE c.number_id = ${numberId} AND c.urutan < 2 AND ${boleh} ORDER BY 3 DESC, d.created_at, d.id, c.urutan LIMIT 8`;
-    return hasil(kena, BATAS_TANPA_KUERI, "relevan", materi);
+    if (!punya.length) return hasil(kena, BATAS_TANPA_KUERI, "relevan", materi);
   }
-  return hasil(kena, BATAS_RELEVAN, "relevan", materi);
+  const sudah = new Set(punya.map((p) => p.isi));
+  return hasil([...kena.filter((p) => p.prioritas), ...punya, ...kena.filter((p) => !p.prioritas && !sudah.has(p.isi))], BATAS_RELEVAN, "relevan", materi);
+}
+
+/** Potongan tentang produk milik pelanggan. Kandidatnya satu query lewat indeks GIN, ketepatannya dinilai di pilihPotonganMilik. */
+async function potonganMilik(numberId: number, milik: string[], niat: string): Promise<Potongan[]> {
+  const kata = [...new Set(milik.flatMap(kataProduk))].filter((k) => k.length >= 2);
+  if (!kata.length) return [];
+  const sql = await db();
+  const kandidat = await sql<Potongan[]>`
+    SELECT d.judul, c.isi, false AS prioritas
+      FROM to_tsquery('simple', ${kata.map((k) => `${k}:*`).join(" | ")}) q,
+           chunks c JOIN documents d ON d.id = c.document_id
+     WHERE c.number_id = ${numberId} AND c.cari @@ q
+     ORDER BY ts_rank(c.cari, q) DESC, c.id LIMIT 200`;
+  return pilihPotonganMilik(kandidat, milik, niat);
 }
 
 const waktuWib = (): string =>
@@ -438,6 +458,8 @@ export interface OpsiSistem {
    * sistem. Tidak diisi untuk tugas lain (follow-up, merapikan dokumen) yang punya arahan gaya sendiri.
    */
   posisi?: PosisiPercakapan;
+  /** Pesanan pelanggan ini dari aplikasi toko (pelanggan.ts): dipasang sebagai blok <pelanggan_ini>. */
+  pelanggan?: DataPelanggan | null;
   /** Nomor tempat chat ini berlangsung, bila bukan nomor pemilik pengetahuannya (numbers.otak_dari): balasan & gaya adminnya dipelajari di sana. */
   nomorChat?: Pick<Nomor, "id" | "belajar">;
   /**
@@ -489,7 +511,7 @@ export async function susunSistem(
   const chat = opsi.nomorChat ?? nomor;
   const belajar = !langsung && nomor.belajar && chat.belajar && fiturBoleh("belajar");
   const [konteks, pelajaran, riwayat, global, gayaAdmin] = await Promise.all([
-    langsung ? ({ teks: langsung, mode: "utuh", karakter: langsung.length, prioritas: false, materi: false } as Konteks) : konteksPengetahuan(nomor.id, kueri, opsi.obrolan),
+    langsung ? ({ teks: langsung, mode: "utuh", karakter: langsung.length, prioritas: false, materi: false } as Konteks) : konteksPengetahuan(nomor.id, kueri, { pesan: kueri, ...opsi.obrolan, milik: produkMilik(opsi.pelanggan) }),
     belajar ? konteksPelajaran(nomor.id, kueriCari(saringKueri(kueri)), DOKUMEN_AKBARALATAS, chat.id) : { teks: "", n: 0 },
     opsi.riwayat ?? [],
     aturanGlobal(),
@@ -532,7 +554,7 @@ export async function susunSistem(
     if (riwayat.length)
       baris.push(
         opsi.riwayatLengkap
-          ? 'Percakapan di chat ini sejauh ini, urut waktu ("Kamu (AI)" = balasanmu sebelumnya; "Pemilik nomor" = balasan yang diketik manusia sendiri dari HP, anggap sudah dibaca lawan bicara). Pesan terakhir lawan bicara adalah lanjutan obrolan ini: pahami maksudnya dari konteks di sini, jangan mengulang salam atau jawaban yang sudah diberikan.'
+          ? 'Percakapan di chat ini sejauh ini, urut waktu ("Kamu (AI)" = balasanmu sebelumnya; "Pemilik nomor" = balasan yang diketik manusia sendiri dari HP, anggap sudah dibaca lawan bicara; "Pesan otomatis toko" = pesan dari toko kita yang sudah ia terima, jadi balasannya bisa menanggapi itu). Pesan terakhir lawan bicara adalah lanjutan obrolan ini: pahami maksudnya dari konteks di sini, jangan mengulang salam atau jawaban yang sudah diberikan.'
           : 'Isi chat ini yang belum ada di ingatanmu, urut waktu ("Pemilik nomor" = balasan yang diketik manusia sendiri dari HP; anggap sudah dibaca lawan bicara):',
         ...riwayat
       );
@@ -543,6 +565,8 @@ export async function susunSistem(
   if (gayaAdmin) bagian.push(gayaAdmin);
   const dibahas = blokDibahas(opsi.fokus ?? []);
   if (dibahas) bagian.push(dibahas);
+  const pembeli = blokPelanggan(opsi.pelanggan);
+  if (pembeli) bagian.push(pembeli);
   if (opsi.obrolan?.tawaran) bagian.push(blokTawaran(opsi.obrolan.tawaran));
   if (opsi.adaFoto) bagian.push(PANDUAN_FOTO);
   const pengelola = blokAturanAdmin(global);

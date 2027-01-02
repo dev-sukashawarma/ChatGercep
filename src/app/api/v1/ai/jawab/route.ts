@@ -3,6 +3,9 @@ import { buangTandaSistem, tanpaIngatan, tanyaAiTerjaga } from "@/lib/ai";
 import { aiUntukAkun } from "@/lib/langganan";
 import { adaKnowledge, susunSistem } from "@/lib/knowledge";
 import { daftarProduk } from "@/lib/katalog";
+import { rapikanTelepon } from "@/lib/kontak";
+import { pelangganUntuk } from "@/lib/pelanggan";
+import { kueriObrolan, produkMilik } from "@/lib/pelanggan-def";
 import { fokusBelanja } from "@/lib/tautan-produk";
 import { nomorById } from "@/lib/numbers";
 import { TOLAK_KODE, adaKode } from "@/lib/penjaga";
@@ -14,9 +17,10 @@ import { fiturBoleh } from "@/lib/mesin/lisensi";
 const AI_PER_MENIT = Math.max(1, Number(process.env.API_AI_PER_MENIT) || 60);
 
 /**
- * POST /api/v1/ai/jawab {nomor_id, pertanyaan, id_sesi?, riwayat?: [{ai, teks}]}
+ * POST /api/v1/ai/jawab {nomor_id, pertanyaan, telepon?, id_sesi?, riwayat?: [{ai, teks}]}
  *   -> {jawaban, ms, token: {masuk, keluar}}
  * Jalur yang sama dengan balasan WhatsApp & Uji bot: product knowledge nomor + penjaga jawaban, tanpa mengirim WA.
+ * `telepon` = pembeli yang bertanya: pesanannya (PUT /nomor/{id}/pelanggan) ikut dipakai seperti di WhatsApp.
  * Penyedia tanpa ingatan (Claude API / kompatibel OpenAI) memakai `riwayat` yang dikirim pemanggil.
  */
 export async function POST(req: Request) {
@@ -41,18 +45,18 @@ export async function POST(req: Request) {
           return `${m?.ai ? "Kamu (AI)" : "Pelanggan"}: ${(m?.ai ? buangTandaSistem(mentah) : mentah).replace(/\s*\n\s*/g, " / ").slice(0, 500)}`;
         })
       : [];
-    const [ai, katalog] = await Promise.all([aiUntukAkun(nomor.user_id), daftarProduk(nomor.id)]);
+    const [ai, katalog, pelanggan] = await Promise.all([aiUntukAkun(nomor.user_id), daftarProduk(nomor.id), pelangganUntuk(nomor.id, rapikanTelepon(b.data.telepon))]);
     const lengkap = tanpaIngatan(ai.penyedia);
     // Posisi obrolan dari riwayat pemanggil (waktu tidak diketahui): sudah ada balasan = jangan membuka dengan salam lagi.
     const posisi = { balasan: riwayat.filter((r) => r.startsWith("Kamu (AI)")).length, detikSejakBalasan: null };
     const fokus = fokusBelanja(katalog, pertanyaan, [...riwayat].reverse());
-    const { sistem } = await susunSistem(nomor, pertanyaan, { riwayat: lengkap ? riwayat : [], riwayatLengkap: lengkap, saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog, fokus, posisi, obrolan: { pesan: pertanyaan, lalu: async () => [...riwayat].reverse() } });
+    const { sistem } = await susunSistem(nomor, kueriObrolan(pertanyaan, "", riwayat), { pelanggan, riwayat: lengkap ? riwayat : [], riwayatLengkap: lengkap, saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog, fokus, posisi, obrolan: { pesan: pertanyaan, lalu: async () => [...riwayat].reverse() } });
     let j;
     try {
       j = await tanyaAiTerjaga(
         { sessionId: `api-${nomor.id}-${sesi}`, sistem, pesan: pertanyaan, paksa: { penyedia: ai.penyedia }, cadanganHermes: ai.cadanganHermes },
         [sistem, pertanyaan, ...riwayat].join("\n"),
-        { saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog: katalog.length > 0, gaya: true, belanja: fokus && { produk: katalog, fokus, pesan: pertanyaan } },
+        { saringSpam: nomor.saring_spam && fiturBoleh("spam"), katalog: katalog.length > 0, gaya: true, belanja: fokus && { produk: katalog, fokus, pesan: pertanyaan }, nyambung: { pesan: pertanyaan, lalu: balasanLalu(riwayat), milik: produkMilik(pelanggan) } },
       );
     } catch (e) {
       console.error(`[api ${k.id}] AI tidak menjawab nomor=${nomor.id}: ${e instanceof Error ? e.message : e}`);
